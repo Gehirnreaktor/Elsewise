@@ -42,7 +42,7 @@
   kopf.append(
     knopf("Check","Ask the engine whether it accepts this config",pruefen,1),
     knopf("Save","Save in Studio",speichern),
-    knopf("Save & start","Save, check and start the engine with this config",starten));
+    knopf("Save/start","Save, check and start the engine with this config",starten));
 
   // --- Fehlerliste --------------------------------------------------------------------------------------
   const liste=document.createElement("div");liste.className="probs";liste.hidden=true;kopf.after(liste);
