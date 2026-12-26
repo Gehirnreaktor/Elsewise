@@ -6,10 +6,8 @@
   --st-t-local: 180ms;
   --st-ease-standard: ease;
   --st-t-control: 140ms;
-  --st-accent: #079b70;
-  --st-accent-hover: #087e5d;
-  --st-accent-text: #087b59;
-  --st-focus: #14936e;
+  /* Die Akzentfarbe steht nur noch in strata/tokens.css, fuer hell und dunkel. */
+  --st-focus: var(--st-accent-text);
 }
 html,
 body,
@@ -144,8 +142,8 @@ input:disabled {
 }
 .st-btn--primary {
   box-shadow:
-    0 3px 6px #082a1d0d,
-    0 6px 12px #1461400c;
+    0 3px 6px #0000000d,
+    0 6px 12px #0000000c;
 }
 .st-btn--sm {
   height: 34px;
@@ -290,8 +288,8 @@ input:disabled {
 }
 .st-card {
   box-shadow:
-    0 2px 6px #1a332109,
-    0 1px 2px #1a332105;
+    0 2px 6px #00000009,
+    0 1px 2px #00000005;
 }
 .setup {
   width: min(100%, 670px);
@@ -304,7 +302,7 @@ input:disabled {
   margin: 0 -8px 24px;
   height: 205px;
   background:
-    radial-gradient(ellipse at 50% 80%, #10b98124, transparent 70%),
+    radial-gradient(ellipse at 50% 80%, color-mix(in srgb, var(--st-accent) 14%, transparent), transparent 70%),
     color-mix(in srgb, var(--st-accent) 4%, var(--st-bg));
 }
 .onboard-machine-screen {
@@ -897,11 +895,6 @@ article {
     animation: none !important;
     transition: none !important;
   }
-}
-[data-theme="dark"] {
-  --st-accent: #34d399;
-  --st-accent-hover: #58e0b0;
-  --st-accent-text: #5ce6b6;
 }
 [data-theme="dark"] .packIcon.Qwen,
 [data-theme="dark"] .packIcon.Inkling {

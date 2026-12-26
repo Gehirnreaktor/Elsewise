@@ -4,6 +4,7 @@
 
 - Basalt Studio becomes Elsewise, with its own name, data folder and installer. Both apps can be installed side by side.
 - The first start copies chats, settings and your own config from Basalt Studio.
+- The interface uses the orange of Basalt instead of the green of Strata. Green is still one click away under Settings.
 - Update checks look at this repository instead of the original project.
 - Building the app no longer risks deleting models stored beside a development build.
 

@@ -33,11 +33,12 @@
   --st-ink-muted:#6f6f6f;        /* Gainsty #7a7a7a darkened slightly for 4.5:1 on white */
   --st-icon:#2F384C;             /* Anron default */
 
-  --st-accent:#10b981;
-  --st-accent-hover:#0c8a60;
-  --st-accent-ink:#ffffff;
-  --st-accent-tint:#ecfdf5;
-  --st-accent-text:#0c8a60;      /* accent used as text on light */
+  /* Elsewise: das Orange aus Basalt (serve/web/app.css, dort --ember, --ember-deep und --accent) */
+  --st-accent:#f2662b;           /* Knoepfe, aktive Elemente */
+  --st-accent-hover:#ff7a3d;
+  --st-accent-ink:#1c0c04;       /* Schrift AUF Orange: dunkel, Weiss waere zu kontrastarm */
+  --st-accent-tint:#fff1ea;      /* zarter Hintergrund */
+  --st-accent-text:#b03c17;      /* Orange als Schrift auf hellem Grund, daher dunkler */
   --st-focus:#405de6;
 
   --st-info:#0f97ff;     --st-info-tint:#e8f4ff;    --st-info-text:#0668c2;
@@ -64,11 +65,11 @@
   --st-ink-muted:#8e979f;
   --st-icon:#c7cdd3;
 
-  --st-accent:#34d399;
-  --st-accent-hover:#4ade80;
-  --st-accent-ink:#052e20;
-  --st-accent-tint:rgba(52,211,153,.12);
-  --st-accent-text:#4ade80;
+  --st-accent:#ff7a3d;
+  --st-accent-hover:#ff9360;
+  --st-accent-ink:#1c0c04;
+  --st-accent-tint:rgba(255,122,61,.12);
+  --st-accent-text:#ff9360;
   --st-focus:#7b93ff;
 
   --st-info:#3aa9ff;     --st-info-tint:rgba(58,169,255,.12);  --st-info-text:#7cc4ff;
