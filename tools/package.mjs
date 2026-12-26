@@ -130,6 +130,13 @@ const uninstall = fs
       '"',
   );
 fs.writeFileSync(cache + "/uninstall.nsh", uninstall.join("\n") + "\n");
+
+// "npm run app" haengt --app an: Dann ist hier Schluss, der Installer entfaellt.
+if (process.argv.includes("--app")) {
+  console.log("Fertig: " + path.resolve(target, productName + ".exe"));
+  process.exit();
+}
+
 const nsis = path.resolve(cache, "nsis");
 const compiler = path.join(
   nsis,
