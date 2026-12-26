@@ -46,7 +46,7 @@ async function findEngines(repo, current) {
     {
       signal: AbortSignal.timeout(15000),
       redirect: "error",
-      headers: { "User-Agent": "Basalt-Studio" },
+      headers: { "User-Agent": "Elsewise" },
     },
   );
   if (!response.ok)

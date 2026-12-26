@@ -27,7 +27,7 @@ export function Setup({ s, go, run, prefs }) {
               ? "Your engine is ready"
               : s.ready
                 ? "Check your setup"
-                : "Set up Basalt Studio"}
+                : "Set up Elsewise"}
           </h1>
           <p>
             {ok

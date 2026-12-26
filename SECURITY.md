@@ -18,8 +18,8 @@ Settings exports contain hardware and generation preferences. Chat exports conta
 
 ## Protect your PC
 
-- Download Studio from [GitHub Releases](https://github.com/ProteusFR/Basalt-Studio/releases). Releases are unsigned. Compare the SHA-256 hash with the file listed in the same release. A matching hash helps detect corruption but does not authenticate the publisher.
+- Builds are unsigned. Compare the SHA-256 hash with the file listed in the same release. A matching hash helps detect corruption but does not authenticate the publisher.
 - Only import packs from publishers you trust. A valid header or checksum does not guarantee a safe model. Review the model card and license.
 - Keep API authentication enabled. The server listens on 127.0.0.1. Without a key, other programs on your PC can send requests and control models. Avoid exposing the port through a tunnel or proxy.
 - Setup and downloads contact external package and model hosts. Studio runs inference locally. External clients have their own network and privacy settings.
-- Chats and attached images are saved unencrypted under `%LOCALAPPDATA%\Basalt Studio`. Uninstalling Studio leaves local data and models in place. Back up what you need before removing these files.
+- Chats and attached images are saved unencrypted under `%LOCALAPPDATA%\Elsewise`. Uninstalling Studio leaves local data and models in place. Back up what you need before removing these files.

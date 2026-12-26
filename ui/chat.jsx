@@ -284,7 +284,7 @@ export function Chat({
                     ? "Connecting to your model…"
                     : s.ready
                       ? "Choose a model"
-                      : "Welcome to Basalt Studio"}
+                      : "Welcome to Elsewise"}
             </h1>
             <p>
               {ready

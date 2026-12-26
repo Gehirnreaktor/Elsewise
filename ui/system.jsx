@@ -1,3 +1,4 @@
+import { version } from "../package.json";
 import { Preferences } from "./preferences";
 import { useState } from "react";
 import fields from "../desktop/defaults.json";
@@ -391,7 +392,7 @@ export function Settings({ s, run, prefs, setPrefs, notice }) {
         </section>
         <Preferences {...{ prefs, setPrefs, s, run, notice, disabled }} />
         <div className="row small about">
-          Basalt Studio 1.0.9 · Independent desktop app using{" "}
+          Elsewise {version} · Based on Basalt Studio by ProteusFR, using{" "}
           <button className="link" onClick={() => run("docs", "basalt")}>
             Basalt
           </button>{" "}

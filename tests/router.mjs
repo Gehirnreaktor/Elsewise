@@ -8,7 +8,7 @@ import net from "node:net";
 import assert from "node:assert/strict";
 import runtime from "../desktop/runtime.cjs";
 const home = fs.mkdtempSync(resolve(".cache/router-"));
-const profile = resolve(home, "Basalt Studio");
+const profile = resolve(home, "Elsewise");
 const root = resolve(profile, runtime.folder);
 const models = resolve(home, "Basalt Models");
 const pack = Buffer.alloc(65536);

@@ -45,15 +45,15 @@ jobs:
       - run: node tools/portable.mjs
       - name: Verify packages and generate checksums
         run: |
-          cmp LICENSE .cache/windows/licenses/Basalt-Studio.txt
+          cmp LICENSE .cache/windows/licenses/Elsewise.txt
           cd release
-          base="Basalt-Studio-${GITHUB_REF_NAME#v}"
-          unzip -p "$base-Windows-x64.zip" licenses/Basalt-Studio.txt | cmp ../LICENSE -
+          base="Elsewise-${GITHUB_REF_NAME#v}"
+          unzip -p "$base-Windows-x64.zip" licenses/Elsewise.txt | cmp ../LICENSE -
           sha256sum "$base-Setup.exe" "$base-Windows-x64.zip" > SHA256SUMS.txt
       - name: Create draft for review
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release create "$GITHUB_REF_NAME" --verify-tag --draft \
-            --title "Basalt Studio ${GITHUB_REF_NAME#v}" --generate-notes \
+            --title "Elsewise ${GITHUB_REF_NAME#v}" --generate-notes \
             release/*.exe release/*.zip release/SHA256SUMS.txt

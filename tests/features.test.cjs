@@ -202,7 +202,7 @@ test("the portable app keeps new models beside itself and leaves used folders al
   const standard = path.join(home, "Basalt Models"),
     beside = path.join(app, "Basalt Models");
   const saved = (dir, rest) => preferences({ dir, imports: ["x"], ...rest });
-  const exe = path.join(app, "Basalt Studio.exe");
+  const exe = path.join(app, "Elsewise.exe");
   assert.equal(portableRoot(exe), app);
 
   // The installed app keeps its default.
@@ -235,5 +235,5 @@ test("the portable app keeps new models beside itself and leaves used folders al
   fs.writeFileSync(blocked, "");
   assert.equal(placeModels(saved(standard), home, blocked).dir, standard);
   fs.writeFileSync(path.join(moved, "Uninstall.exe"), "");
-  assert.equal(portableRoot(path.join(moved, "Basalt Studio.exe")), null);
+  assert.equal(portableRoot(path.join(moved, "Elsewise.exe")), null);
 });

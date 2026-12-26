@@ -30,6 +30,8 @@ function preferences(saved) {
 // The installer writes Uninstall.exe beside the app. The ZIP does not have it.
 function portableRoot(exe) {
   const dir = path.dirname(exe);
+  // Eigener Build aus "npm run package": Dieser Ordner wird bei jedem Bauen geloescht, also keine Modelle hinein.
+  if (path.basename(path.dirname(dir)) === ".cache") return null;
   return existsSync(path.join(dir, "Uninstall.exe")) ? null : dir;
 }
 function hasPacks(dir) {

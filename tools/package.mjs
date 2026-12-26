@@ -7,8 +7,21 @@ import { NtExecutable, NtExecutableResource, Resource, Data } from "resedit";
 import sharp from "sharp";
 import seven from "7zip-bin";
 
+// Name und Version stehen nur noch in package.json. Zum Erhoehen der Version genuegt eine Zeile dort.
+const { version, productName } = JSON.parse(
+  fs.readFileSync("package.json", "utf8"),
+);
 const cache = ".cache",
   target = cache + "/windows";
+// unpack() loescht den Zielordner gleich. Liegen dort Modelle (aus aelteren Builds), lieber abbrechen.
+const models = target + "/Basalt Models";
+if (
+  fs.existsSync(models) &&
+  fs
+    .readdirSync(models, { recursive: true })
+    .some((name) => /\.basalt(\.part)?$/i.test(name))
+)
+  throw Error("Move your models out of " + path.resolve(models) + " first.");
 for (const dir of [cache, "release"]) fs.mkdirSync(dir, { recursive: true });
 const hash = (file) =>
   createHash("sha256").update(fs.readFileSync(file)).digest("hex");
@@ -71,29 +84,30 @@ Resource.IconGroupEntry.replaceIconsForResource(
   Data.IconFile.from(ico).icons.map((item) => item.data),
 );
 const v = Resource.VersionInfo.fromEntries(res.entries)[0];
-v.setFileVersion(1, 0, 9, 0, 1033);
-v.setProductVersion(1, 0, 9, 0, 1033);
+const numbers = version.split(".").map(Number);
+v.setFileVersion(...numbers, 0, 1033);
+v.setProductVersion(...numbers, 0, 1033);
 v.setStringValues(
   { lang: 1033, codepage: 1200 },
   {
-    FileDescription: "Basalt Studio",
-    ProductName: "Basalt Studio",
-    OriginalFilename: "Basalt Studio.exe",
-    InternalName: "Basalt Studio",
-    CompanyName: "Basalt Studio contributors",
-    LegalCopyright: "Basalt Studio contributors",
+    FileDescription: productName,
+    ProductName: productName,
+    OriginalFilename: productName + ".exe",
+    InternalName: productName,
+    CompanyName: "Gehirnreaktor",
+    LegalCopyright: "ProteusFR and the Basalt Studio contributors",
   },
 );
 v.outputToResourceEntries(res.entries);
 res.outputResource(exe);
-fs.writeFileSync(target + "/Basalt Studio.exe", Buffer.from(exe.generate()));
+fs.writeFileSync(target + "/" + productName + ".exe", Buffer.from(exe.generate()));
 fs.unlinkSync(target + "/electron.exe");
 fs.unlinkSync(target + "/resources/default_app.asar");
 await createPackage("dist", target + "/resources/app.asar");
 fs.cpSync("licenses", target + "/licenses", { recursive: true });
 // The top-level LICENSE in the Electron distribution belongs to Electron.
-fs.copyFileSync("LICENSE", target + "/licenses/Basalt-Studio.txt");
-const docs = "https://github.com/ProteusFR/Basalt-Studio";
+fs.copyFileSync("LICENSE", target + "/licenses/Elsewise.txt");
+const docs = "https://github.com/Gehirnreaktor/Elsewise";
 const guide = fs
   .readFileSync("README.md", "utf8")
   .replace(/\]\(#/g, "](" + docs + "#")
@@ -124,11 +138,12 @@ const compiler = path.join(
   ],
 );
 if (process.platform !== "win32") fs.chmodSync(compiler, 0o755);
-run(compiler, [process.platform === "win32" ? "setup.nsi" : "build/setup.nsi"], {
+const script = process.platform === "win32" ? "setup.nsi" : "build/setup.nsi";
+run(compiler, ["-DVERSION=" + version, script], {
   ...(process.platform === "win32" && { cwd: "build" }),
   env: { ...process.env, NSISDIR: nsis },
 });
-const name = "Basalt-Studio-1.0.9-Setup.exe";
+const name = productName + "-" + version + "-Setup.exe";
 fs.writeFileSync(
   "release/SHA256SUMS.txt",
   hash("release/" + name) + "  " + name + "\n",

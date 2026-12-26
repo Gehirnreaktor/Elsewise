@@ -74,10 +74,10 @@ if (process.env.HTTPS_PROXY || process.env.https_proxy) {
     no_proxy: bypass,
   });
 }
-const profile = path.join(
-  process.env.LOCALAPPDATA || app.getPath("appData"),
-  "Basalt Studio",
-);
+const { adopt } = require("./adopt.cjs");
+const appData = process.env.LOCALAPPDATA || app.getPath("appData");
+const profile = path.join(appData, "Elsewise");
+adopt(path.join(appData, "Basalt Studio"), profile);
 const versionPath = path.join(profile, "runtime-version.json");
 const enginesPath = path.join(profile, "engine-releases.json");
 const rootFor = (v) => path.join(profile, releaseFor(v).folder);
@@ -99,7 +99,7 @@ let version = preferred,
 const chats = path.join(profile, "chats");
 const settings = path.join(profile, "library.json");
 app.setPath("userData", profile);
-app.setAppUserModelId("local.basalt.studio");
+app.setAppUserModelId("local.elsewise");
 if (!app.requestSingleInstanceLock()) {
   app.quit();
 } else {
@@ -112,7 +112,7 @@ if (!app.requestSingleInstanceLock()) {
     .whenReady()
     .then(boot)
     .catch((error) => {
-      dialog.showErrorBox("Basalt Studio", String(error));
+      dialog.showErrorBox("Elsewise", String(error));
       app.quit();
     });
 }
@@ -147,11 +147,11 @@ function setupTray(enabled, minimize) {
       win.restore();
       win.focus();
     };
-    tray.setToolTip("Basalt Studio");
+    tray.setToolTip("Elsewise");
     tray.on("click", show);
     tray.setContextMenu(
       Menu.buildFromTemplate([
-        { label: "Show Basalt Studio", click: show },
+        { label: "Show Elsewise", click: show },
         {
           label: "Quit",
           click: () => {
@@ -334,13 +334,15 @@ async function run(name, arg) {
       return;
     case "updates": {
       const response = await fetch(
-        "https://api.github.com/repos/ProteusFR/Basalt-Studio/releases/latest",
+        "https://api.github.com/repos/Gehirnreaktor/Elsewise/releases/latest",
         {
           signal: AbortSignal.timeout(9000),
           redirect: "error",
-          headers: { "User-Agent": "Basalt-Studio" },
+          headers: { "User-Agent": "Elsewise" },
         },
       );
+      // 404 heisst hier: Es gibt noch keine veroeffentlichte Version. Das ist kein Fehler.
+      if (response.status === 404) return { tag: null, newer: false };
       if (!response.ok)
         throw Error(
           "Update check unavailable (GitHub " + response.status + ").",
@@ -710,9 +712,9 @@ async function run(name, arg) {
     }
     case "docs": {
       const urls = {
-        releases: "https://github.com/ProteusFR/Basalt-Studio/releases/latest",
+        releases: "https://github.com/Gehirnreaktor/Elsewise/releases/latest",
         claude:
-          "https://github.com/ProteusFR/Basalt-Studio/blob/main/docs/claude-code.md",
+          "https://github.com/Gehirnreaktor/Elsewise/blob/main/docs/claude-code.md",
         basalt: "https://github.com/jesdga95/basalt/tree/v" + version,
         strata: "https://github.com/Niko1221/Strata",
         driver: "https://www.nvidia.com/en-us/drivers/",
@@ -798,7 +800,7 @@ async function boot() {
         buttons: ["Keep open", "Quit Studio"],
         defaultId: 0,
         cancelId: 0,
-        message: "Quit Basalt Studio?",
+        message: "Quit Elsewise?",
         detail:
           "The local server will stop. You can resume partial downloads later.",
       });

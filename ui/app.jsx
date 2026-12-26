@@ -244,7 +244,7 @@ function App() {
     return (
       <div className="empty">
         <img src={mark} height="48" />
-        {error || "Starting Basalt Studio…"}
+        {error || "Starting Elsewise…"}
       </div>
     );
   const shared = { s, run, go, prefs, setPrefs, notice, streaming };
@@ -262,7 +262,7 @@ function App() {
           {!rail && (
             <div className="nav__brand">
               <img src={mark} height="28" />
-              Basalt Studio
+              Elsewise
             </div>
           )}
           <IconBtn
@@ -528,7 +528,7 @@ function App() {
         {upgrade && !toast && (
           <div className="toast row" role="status">
             <button onClick={() => run("docs", "releases")}>
-              Studio {upgrade} available · View release
+              Elsewise {upgrade} available · View release
             </button>
             <button onClick={() => setUpgrade(null)}>Dismiss</button>
           </div>

@@ -69,7 +69,7 @@ try {
   await page.getByText("Nested", { exact: true }).waitFor();
   assert.deepEqual(await names(), ["Nested"]);
   assert.equal(
-    JSON.parse(fs.readFileSync(resolve(home, "Basalt Studio", "library.json")))
+    JSON.parse(fs.readFileSync(resolve(home, "Elsewise", "library.json")))
       .dir,
     second,
   );
@@ -170,7 +170,7 @@ try {
   const initialKey = await copyFixed();
   assert.ok(
     !fs
-      .readFileSync(resolve(home, "Basalt Studio", "api-key.bin"))
+      .readFileSync(resolve(home, "Elsewise", "api-key.bin"))
       .includes(initialKey),
   );
   assert.equal(await copyFixed(), initialKey);

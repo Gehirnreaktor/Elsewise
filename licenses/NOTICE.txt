@@ -1,3 +1,11 @@
+Elsewise
+
+Elsewise is a fork of Basalt Studio 1.0.9 by ProteusFR and contributors
+(MIT, see Elsewise.txt).
+Source https://github.com/ProteusFR/Basalt-Studio
+
+The notices of Basalt Studio follow unchanged.
+
 Basalt Studio 1.0.9
 
 This independent application adapts the app shell, navigation, controls,

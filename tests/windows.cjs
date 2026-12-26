@@ -8,7 +8,7 @@ const { setTimeout: wait } = require("node:timers/promises");
 const assert = require("node:assert/strict");
 fs.mkdirSync(".cache", { recursive: true });
 const profile = fs.mkdtempSync(path.resolve(".cache/diagnostic-"));
-const root = path.join(process.env.LOCALAPPDATA, "Basalt Studio", folder);
+const root = path.join(process.env.LOCALAPPDATA, "Elsewise", folder);
 const engine = new Engine(root, profile, () => {});
 (async () => {
   try {

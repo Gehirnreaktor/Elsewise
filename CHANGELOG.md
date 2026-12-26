@@ -1,3 +1,16 @@
+# Elsewise changelog
+
+## 0.2.0
+
+- Basalt Studio becomes Elsewise, with its own name, data folder and installer. Both apps can be installed side by side.
+- The first start copies chats, settings and your own config from Basalt Studio.
+- Update checks look at this repository instead of the original project.
+- Building the app no longer risks deleting models stored beside a development build.
+
+## 0.1.0
+
+- Config editor built into the app.
+
 # Basalt Studio changelog
 
 ## 1.0.9
