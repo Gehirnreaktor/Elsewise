@@ -773,6 +773,13 @@ async function boot() {
     },
   });
   win.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
+
+    // F12 oeffnet und schliesst die Entwicklerwerkzeuge.
+    win.webContents.on("before-input-event", (_event, input) => {
+      if (input.type === "keyDown" && input.key === "F12")
+        win.webContents.toggleDevTools();
+    });
+    
   win.webContents.on("will-navigate", (event) => event.preventDefault());
   ipcMain.handle("studio", async (e, name, arg) => {
     if (
