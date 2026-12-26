@@ -779,14 +779,23 @@ async function boot() {
       if (input.type === "keyDown" && input.key === "F12")
         win.webContents.toggleDevTools();
     });
-    
+
   win.webContents.on("will-navigate", (event) => event.preventDefault());
   ipcMain.handle("studio", async (e, name, arg) => {
-    if (
-      e.sender !== win.webContents ||
-      e.senderFrame?.url !== pathToFileURL(entry).href
-    )
-      throw new Error("Untrusted page");
+    // ############################################
+    //if (
+      //e.sender !== win.webContents ||
+      //e.senderFrame?.url !== pathToFileURL(entry).href
+    //)
+      //throw new Error("Untrusted page");
+    
+      // Windows unterscheidet bei Pfaden nicht zwischen gross und klein (d:\ und D:\), also hier auch nicht.
+    const from = (e.senderFrame?.url ?? "").toLowerCase();
+    const own = pathToFileURL(entry).href.toLowerCase();
+    if (e.sender !== win.webContents || from !== own)
+      throw new Error("Untrusted page: " + from + " | expected: " + own);
+    // ############################################
+
     try {
       return { data: await run(name, arg) };
     } catch (e) {
