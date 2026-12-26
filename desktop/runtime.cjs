@@ -5,6 +5,7 @@ const { execFile, execFileSync } = require("node:child_process");
 const { promisify } = require("node:util");
 const execute = promisify(execFile);
 const { download, extract, space } = require("./download.cjs");
+const { reuse, remember, forget } = require("./shared-files.cjs");
 
 // Engine builds come from this repository, including newer ones found later.
 const repo = "jesdga95/basalt";
@@ -37,6 +38,12 @@ const shared = [
     url: "https://developer.download.nvidia.com/compute/cuda/redist/libcublas/windows-x86_64/libcublas-windows-x86_64-13.1.0.3-archive.zip",
     bytes: 403672823,
     sha256: "4ac4847bbe4f7709b244956fcfc32197a2954ee70b155cb67eebd9ee26f7e339",
+    // Was davon am Ende im Engine-Ordner liegt. Diese Dateien teilen sich alle Versionen, siehe shared-files.cjs.
+    files: [
+      "bin/cublas64_13.dll",
+      "bin/cublasLt64_13.dll",
+      "cuBLAS-LICENSE.txt",
+    ],
   },
   {
     file: "uv.zip",
@@ -144,12 +151,24 @@ async function install(root, signal, report, selected = version) {
   const cache = path.join(root, "downloads");
   if ((await space(root)) < 2 * 2 ** 30)
     throw new Error("Free at least 2 GiB on the Windows drive for setup.");
+  // War die Engine schon fertig, ist das eine Reparatur. Dann bewusst alles frisch laden statt etwas zu teilen,
+  // denn die kaputte Datei koennte genau die geteilte sein.
+  const repair = installed(root);
   await fs.promises.rm(path.join(root, "installed.txt"), { force: true });
   for (let i = 0; i < dependencies.length; i++) {
     const spec = dependencies[i];
+    if (spec.files && !repair) {
+      const from = await reuse(root, spec, installed);
+      if (from) {
+        report("Reusing " + spec.file + " from " + path.basename(from));
+        continue;
+      }
+    }
     const archive = await download(cache, spec, signal, report);
     report("Unpacking " + spec.file);
+    if (spec.files) await forget(root, spec);
     await extract(archive, root, selectors[i], signal);
+    if (spec.files) await remember(root, spec);
   }
   signal.throwIfAborted();
   report("Setting up private Python and server packages");

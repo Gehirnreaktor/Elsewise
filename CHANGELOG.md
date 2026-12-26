@@ -1,5 +1,9 @@
 # Elsewise changelog
 
+## Unreleased
+
+- Installing another engine version reuses the cuBLAS files of an engine you already have. This saves the 400 MB download and the disk space. **Repair installation** still downloads everything again.
+
 ## 0.2.0
 
 - Basalt Studio becomes Elsewise, with its own name, data folder and installer. Both apps can be installed side by side.
