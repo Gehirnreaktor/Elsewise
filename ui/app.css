@@ -1071,3 +1071,13 @@ select.modelpick {
   border: 0;
   text-decoration: underline;
 }
+.configEditor {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  border: 0;
+  background: #0e1114;
+}
+.configEditor[hidden] {
+  display: none;
+}

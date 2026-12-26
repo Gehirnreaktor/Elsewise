@@ -1,0 +1,983 @@
+{
+  "_hint": "Hand-maintained companion to the generated catalog_*.js files. 'ignore': flags the editor deliberately does NOT offer (diagnostics, tests, parked); remove a key from the list and run 'catalog' to bring it back. 'cli_only_ok': keys the help marks 'command line only' but Basalt accepts in the config (tested). 'keys': scope (S server / E engine / M model), group, and optional overrides for type, def, options, desc.",
+  "ignore": [
+    "mock-engine",
+    "script",
+    "tokenizer",
+    "serve",
+    "config",
+    "api-key",
+    "api-key-file",
+    "totals-reset",
+    "decode-timing",
+    "draft-log",
+    "dump-mixed",
+    "dump-residual",
+    "dump-routing",
+    "exp",
+    "force-zero-doorbell",
+    "gpu-only-full",
+    "gpu-plan",
+    "gpu-stages",
+    "graph-only",
+    "no-capture",
+    "ppl-base",
+    "ppl-out",
+    "profile",
+    "reproducible",
+    "stage-timing",
+    "stats",
+    "wait-stats",
+    "trace-dir",
+    "trace-gap-ms",
+    "trace-ring",
+    "ple-delay-us",
+    "greedy",
+    "max-new",
+    "tokens",
+    "tokens-file",
+    "gap-warnings",
+    "conversation-cache-disk-min-tokens",
+    "conversation-cache-disk-queue-mib",
+    "conversation-cache-min-free-mib",
+    "conversation-cache-min-tokens",
+    "conversation-cache-prefault-mib",
+    "peer-adapt-swaps",
+    "peer-exclusive",
+    "peer-reserve-mib",
+    "pool-affinity",
+    "no-pool",
+    "resident-cpu-experts",
+    "shared-expert-arena",
+    "route-prior",
+    "route-tail-skip",
+    "rope-freq-base",
+    "rope-freq-scale",
+    "yarn-ext-factor",
+    "yarn-attn-factor",
+    "yarn-beta-fast",
+    "yarn-beta-slow",
+    "yarn-orig-ctx",
+    "stop-eos",
+    "eos-ids",
+    "turn-token",
+    "tail-role-token",
+    "no-prompt-skip",
+    "control-vector-scaled",
+    "control-vector-layer-range",
+    "cvec-mode",
+    "cvec-dir",
+    "vision-external",
+    "vision-exe",
+    "dmtp-weights",
+    "draft-vocab",
+    "dump-final-r",
+    "image",
+    "image-at",
+    "image-pad-id",
+    "listen-fd",
+    "no-prompt-split",
+    "plan-reclaim-mib",
+    "prefill-until",
+    "spec-corrupt",
+    "spec-oracle"
+  ],
+  "cli_only_ok": [
+    "more-samplers"
+  ],
+  "keys": {
+    "host": {
+      "scope": "S",
+      "group": "Network & security",
+      "def": "127.0.0.1"
+    },
+    "port": {
+      "scope": "S",
+      "group": "Network & security",
+      "type": "n",
+      "options": [
+        "1",
+        "65535",
+        "1"
+      ],
+      "def": 8080
+    },
+    "allowed-host": {
+      "scope": "S",
+      "group": "Network & security",
+      "def": []
+    },
+    "cors-origin": {
+      "scope": "S",
+      "group": "Network & security",
+      "def": []
+    },
+    "open": {
+      "scope": "S",
+      "group": "Network & security",
+      "def": false
+    },
+    "lazy": {
+      "scope": "S",
+      "group": "Network & security",
+      "def": false
+    },
+    "max-payload-mib": {
+      "scope": "S",
+      "group": "Network & security",
+      "def": 256
+    },
+    "model-cache-mib": {
+      "scope": "S",
+      "group": "Network & security",
+      "def": 0
+    },
+    "image-url-host": {
+      "scope": "S",
+      "group": "Network & security",
+      "def": []
+    },
+    "image-dir": {
+      "scope": "S",
+      "group": "Network & security",
+      "def": []
+    },
+    "image-remote-only": {
+      "scope": "S",
+      "group": "Network & security",
+      "def": false
+    },
+    "debug": {
+      "scope": "S",
+      "group": "Logging & stats",
+      "def": false
+    },
+    "request-lines": {
+      "scope": "S",
+      "group": "Logging & stats",
+      "def": false
+    },
+    "gbnf-grammar": {
+      "scope": "S",
+      "group": "Logging & stats",
+      "options": [
+        "on",
+        "off"
+      ],
+      "def": "off"
+    },
+    "more-samplers": {
+      "scope": "S",
+      "group": "Logging & stats",
+      "options": [
+        "on",
+        "off"
+      ],
+      "def": "off"
+    },
+    "session-headers": {
+      "scope": "S",
+      "group": "Logging & stats",
+      "def": "x-session-id"
+    },
+    "force-call-on-reopen": {
+      "scope": "S",
+      "group": "Logging & stats",
+      "def": false
+    },
+    "totals-file": {
+      "scope": "S",
+      "group": "Logging & stats",
+      "def": "off"
+    },
+    "cost-in": {
+      "scope": "S",
+      "group": "Logging & stats",
+      "def": 0
+    },
+    "cost-out": {
+      "scope": "S",
+      "group": "Logging & stats",
+      "def": 0
+    },
+    "cost-cache-write": {
+      "scope": "S",
+      "group": "Logging & stats",
+      "def": 0
+    },
+    "cost-cache-hit": {
+      "scope": "S",
+      "group": "Logging & stats",
+      "def": 0
+    },
+    "kv": {
+      "scope": "E",
+      "group": "Memory & KV cache",
+      "options": [
+        "fp16",
+        "int8",
+        "nvfp4",
+        "fp8",
+        "k8v4",
+        "k8v5"
+      ],
+      "def": "fp16"
+    },
+    "kv-resident": {
+      "scope": "E",
+      "group": "Memory & KV cache",
+      "def": 0
+    },
+    "vram-reserve-mib": {
+      "scope": "E",
+      "group": "Memory & KV cache",
+      "def": 1024
+    },
+    "ram-reserve-mib": {
+      "scope": "E",
+      "group": "Memory & KV cache",
+      "def": 2048
+    },
+    "ple-io": {
+      "scope": "E",
+      "group": "Memory & KV cache",
+      "options": [
+        "direct",
+        "ram"
+      ],
+      "def": "direct"
+    },
+    "ple-row-cache": {
+      "scope": "E",
+      "group": "Memory & KV cache",
+      "def": 1048576
+    },
+    "ple-inflight": {
+      "scope": "E",
+      "group": "Memory & KV cache",
+      "def": 256
+    },
+    "expert-cache": {
+      "scope": "E",
+      "group": "Experts (MoE) & swapping",
+      "def": "auto"
+    },
+    "resident-experts": {
+      "scope": "E",
+      "group": "Experts (MoE) & swapping",
+      "def": true
+    },
+    "resident-budget-gib": {
+      "scope": "E",
+      "group": "Experts (MoE) & swapping",
+      "type": "a",
+      "def": "auto"
+    },
+    "mmap-experts": {
+      "scope": "E",
+      "group": "Experts (MoE) & swapping",
+      "def": false
+    },
+    "expert-profile": {
+      "scope": "E",
+      "group": "Experts (MoE) & swapping",
+      "type": "s",
+      "def": ""
+    },
+    "expert-profile-save": {
+      "scope": "E",
+      "group": "Experts (MoE) & swapping",
+      "type": "s",
+      "def": ""
+    },
+    "expert-profile-save-every": {
+      "scope": "E",
+      "group": "Experts (MoE) & swapping",
+      "type": "n",
+      "def": 10,
+      "desc": "Minutes between automatic expert-profile saves (default 10; 0 = on QUIT only). Mentioned in the help of --expert-profile-save."
+    },
+    "vram-elastic": {
+      "scope": "E",
+      "group": "Experts (MoE) & swapping",
+      "def": false
+    },
+    "vram-segment-mib": {
+      "scope": "E",
+      "group": "Experts (MoE) & swapping",
+      "type": "n",
+      "def": 512,
+      "desc": "Segment size of the elastic expert cache in MiB (default 512). Mentioned in the help of --vram-elastic."
+    },
+    "adapt-every": {
+      "scope": "E",
+      "group": "Experts (MoE) & swapping",
+      "def": 0
+    },
+    "adapt-swaps": {
+      "scope": "E",
+      "group": "Experts (MoE) & swapping",
+      "def": 96
+    },
+    "adapt-decay": {
+      "scope": "E",
+      "group": "Experts (MoE) & swapping",
+      "options": [
+        "0",
+        "1",
+        "0.01"
+      ],
+      "def": 0.85
+    },
+    "prefill": {
+      "scope": "E",
+      "group": "Prefill & drafting",
+      "type": "a",
+      "def": "auto"
+    },
+    "prefill-cpu-share": {
+      "scope": "E",
+      "group": "Prefill & drafting",
+      "options": [
+        "0",
+        "1",
+        "0.05"
+      ],
+      "def": 0.6
+    },
+    "short-read": {
+      "scope": "E",
+      "group": "Prefill & drafting",
+      "def": 64
+    },
+    "spec": {
+      "scope": "E",
+      "group": "Prefill & drafting",
+      "def": 8
+    },
+    "drafter": {
+      "scope": "E",
+      "group": "Prefill & drafting",
+      "type": "e",
+      "options": [
+        "dflash2",
+        "mtp",
+        "dmtp"
+      ],
+      "def": "dflash2"
+    },
+    "suffix-draft": {
+      "scope": "E",
+      "group": "Prefill & drafting",
+      "def": 3
+    },
+    "mtp-window": {
+      "scope": "E",
+      "group": "Prefill & drafting",
+      "def": 32768
+    },
+    "relaxed-drafting": {
+      "scope": "E",
+      "group": "Prefill & drafting",
+      "type": "a",
+      "def": false
+    },
+    "draft-experts": {
+      "scope": "E",
+      "group": "Prefill & drafting",
+      "def": 32
+    },
+    "mtp-max-t": {
+      "scope": "E",
+      "group": "Prefill & drafting",
+      "type": "n",
+      "def": 0
+    },
+    "prompt-cache": {
+      "scope": "E",
+      "group": "Conversation cache",
+      "def": 6
+    },
+    "checkpoint-pool-mib": {
+      "scope": "E",
+      "group": "Conversation cache",
+      "def": 4096
+    },
+    "prompt-cache-every": {
+      "scope": "E",
+      "group": "Conversation cache",
+      "def": 16384
+    },
+    "prompt-cache-root": {
+      "scope": "E",
+      "group": "Conversation cache",
+      "def": 2048
+    },
+    "conversation-cache-mib": {
+      "scope": "E",
+      "group": "Conversation cache",
+      "def": 0
+    },
+    "conversation-cache-slots": {
+      "scope": "E",
+      "group": "Conversation cache",
+      "def": 4
+    },
+    "conversation-cache-eviction": {
+      "scope": "E",
+      "group": "Conversation cache",
+      "type": "e",
+      "options": [
+        "lru",
+        "value"
+      ],
+      "def": "lru"
+    },
+    "conversation-cache-disk-mib": {
+      "scope": "E",
+      "group": "Conversation cache",
+      "def": 0
+    },
+    "conversation-cache-dir": {
+      "scope": "E",
+      "group": "Conversation cache",
+      "def": ""
+    },
+    "script-filter": {
+      "scope": "E",
+      "group": "Filters, stability & RoPE",
+      "type": "e",
+      "options": [
+        "off",
+        "auto",
+        "ban-cjk"
+      ],
+      "def": "off"
+    },
+    "stall-seconds": {
+      "scope": "E",
+      "group": "Filters, stability & RoPE",
+      "def": 60
+    },
+    "rope-scaling": {
+      "scope": "E",
+      "group": "Filters, stability & RoPE",
+      "type": "a",
+      "def": "none"
+    },
+    "rope-scale": {
+      "scope": "E",
+      "group": "Filters, stability & RoPE",
+      "def": 1.0
+    },
+    "alias": {
+      "scope": "M",
+      "group": "Identity, hardware & vision",
+      "def": ""
+    },
+    "model": {
+      "scope": "M",
+      "group": "Identity, hardware & vision",
+      "def": ""
+    },
+    "gpu": {
+      "scope": "M",
+      "group": "Identity, hardware & vision",
+      "def": "0"
+    },
+    "gpu-mode": {
+      "scope": "M",
+      "group": "Identity, hardware & vision",
+      "type": "e",
+      "options": [
+        "peer",
+        "split",
+        "tensor",
+        "pool"
+      ],
+      "def": "peer"
+    },
+    "gpu-share": {
+      "scope": "M",
+      "group": "Identity, hardware & vision",
+      "def": ""
+    },
+    "vision": {
+      "scope": "M",
+      "group": "Identity, hardware & vision",
+      "type": "a",
+      "def": "off"
+    },
+    "media-cache": {
+      "scope": "M",
+      "group": "Identity, hardware & vision",
+      "def": false
+    },
+    "video-max-tokens": {
+      "scope": "M",
+      "group": "Identity, hardware & vision",
+      "def": 8192
+    },
+    "max-context": {
+      "scope": "M",
+      "group": "Context & resources",
+      "def": 8192
+    },
+    "max-running": {
+      "scope": "M",
+      "group": "Context & resources",
+      "def": 1
+    },
+    "kv-pool": {
+      "scope": "M",
+      "group": "Context & resources",
+      "def": true
+    },
+    "fit-max-tokens": {
+      "scope": "M",
+      "group": "Context & resources",
+      "def": false
+    },
+    "grammar": {
+      "scope": "M",
+      "group": "Context & resources",
+      "def": true
+    },
+    "idle-unload": {
+      "scope": "M",
+      "group": "Context & resources",
+      "def": 0
+    },
+    "idle-sleep": {
+      "scope": "M",
+      "group": "Context & resources",
+      "def": 0
+    },
+    "min-free-vram-mib": {
+      "scope": "M",
+      "group": "Context & resources",
+      "def": 0
+    },
+    "reasoning-effort": {
+      "scope": "M",
+      "group": "Thinking & sampling",
+      "options": [
+        "none",
+        "low",
+        "medium",
+        "high",
+        "xhigh",
+        "max"
+      ],
+      "def": "medium"
+    },
+    "reasoning-budget-tokens": {
+      "scope": "M",
+      "group": "Thinking & sampling",
+      "def": 0
+    },
+    "answer-room": {
+      "scope": "M",
+      "group": "Thinking & sampling",
+      "def": "auto"
+    },
+    "thinking-loop-tokens": {
+      "scope": "M",
+      "group": "Thinking & sampling",
+      "def": 256
+    },
+    "thinking-max-codeblocks": {
+      "scope": "M",
+      "group": "Thinking & sampling",
+      "def": 0
+    },
+    "temperature": {
+      "scope": "M",
+      "group": "Thinking & sampling",
+      "options": [
+        "0",
+        "2",
+        "0.05"
+      ],
+      "def": 1.0
+    },
+    "top-p": {
+      "scope": "M",
+      "group": "Thinking & sampling",
+      "options": [
+        "0",
+        "1",
+        "0.01"
+      ],
+      "def": 0.95
+    },
+    "top-k": {
+      "scope": "M",
+      "group": "Thinking & sampling",
+      "def": 20
+    },
+    "min-p": {
+      "scope": "M",
+      "group": "Thinking & sampling",
+      "options": [
+        "0",
+        "1",
+        "0.01"
+      ],
+      "def": 0
+    },
+    "repetition-penalty": {
+      "scope": "M",
+      "group": "Thinking & sampling",
+      "def": 1.0
+    },
+    "presence-penalty": {
+      "scope": "M",
+      "group": "Thinking & sampling",
+      "def": 0
+    },
+    "frequency-penalty": {
+      "scope": "M",
+      "group": "Thinking & sampling",
+      "def": 0
+    },
+    "penalty-last-n": {
+      "scope": "M",
+      "group": "Thinking & sampling",
+      "def": 64
+    },
+    "seed": {
+      "scope": "M",
+      "group": "Thinking & sampling",
+      "def": 0
+    },
+    "tfs": {
+      "scope": "S",
+      "group": "Sampling defaults (server)",
+      "options": [
+        "0",
+        "1",
+        "0.01"
+      ],
+      "def": 1
+    },
+    "typical": {
+      "scope": "S",
+      "group": "Sampling defaults (server)",
+      "options": [
+        "0",
+        "1",
+        "0.01"
+      ],
+      "def": 1
+    },
+    "top-a": {
+      "scope": "S",
+      "group": "Sampling defaults (server)",
+      "options": [
+        "0",
+        "1",
+        "0.01"
+      ],
+      "def": 0
+    },
+    "xtc-threshold": {
+      "scope": "S",
+      "group": "Sampling defaults (server)",
+      "options": [
+        "0",
+        "0.5",
+        "0.01"
+      ],
+      "def": 0.1
+    },
+    "xtc-probability": {
+      "scope": "S",
+      "group": "Sampling defaults (server)",
+      "options": [
+        "0",
+        "1",
+        "0.01"
+      ],
+      "def": 0
+    },
+    "dynatemp-min": {
+      "scope": "S",
+      "group": "Sampling defaults (server)",
+      "def": 0
+    },
+    "dynatemp-max": {
+      "scope": "S",
+      "group": "Sampling defaults (server)",
+      "def": 0
+    },
+    "dynatemp-exponent": {
+      "scope": "S",
+      "group": "Sampling defaults (server)",
+      "def": 1
+    },
+    "smoothing-factor": {
+      "scope": "S",
+      "group": "Sampling defaults (server)",
+      "def": 0
+    },
+    "smoothing-curve": {
+      "scope": "S",
+      "group": "Sampling defaults (server)",
+      "def": 1
+    },
+    "pool-workers": {
+      "scope": "E",
+      "group": "Experts (MoE) & swapping"
+    },
+    "conversation-cache-disk-min-tokens": {
+      "scope": "E",
+      "group": "Conversation cache"
+    },
+    "conversation-cache-disk-queue-mib": {
+      "scope": "E",
+      "group": "Conversation cache"
+    },
+    "conversation-cache-min-free-mib": {
+      "scope": "E",
+      "group": "Conversation cache"
+    },
+    "conversation-cache-min-tokens": {
+      "scope": "E",
+      "group": "Conversation cache"
+    },
+    "conversation-cache-prefault-mib": {
+      "scope": "E",
+      "group": "Conversation cache"
+    },
+    "peer-adapt-swaps": {
+      "scope": "E",
+      "group": "Experts (MoE) & swapping"
+    },
+    "peer-exclusive": {
+      "scope": "E",
+      "group": "Experts (MoE) & swapping"
+    },
+    "peer-reserve-mib": {
+      "scope": "E",
+      "group": "Experts (MoE) & swapping"
+    },
+    "pool-affinity": {
+      "scope": "E",
+      "group": "Experts (MoE) & swapping"
+    },
+    "no-pool": {
+      "scope": "E",
+      "group": "Experts (MoE) & swapping"
+    },
+    "resident-cpu-experts": {
+      "scope": "E",
+      "group": "Experts (MoE) & swapping"
+    },
+    "shared-expert-arena": {
+      "scope": "E",
+      "group": "Experts (MoE) & swapping"
+    },
+    "route-prior": {
+      "scope": "E",
+      "group": "Experts (MoE) & swapping"
+    },
+    "route-tail-skip": {
+      "scope": "E",
+      "group": "Experts (MoE) & swapping"
+    },
+    "rope-freq-base": {
+      "scope": "E",
+      "group": "Filters, stability & RoPE"
+    },
+    "rope-freq-scale": {
+      "scope": "E",
+      "group": "Filters, stability & RoPE"
+    },
+    "yarn-ext-factor": {
+      "scope": "E",
+      "group": "Filters, stability & RoPE"
+    },
+    "yarn-attn-factor": {
+      "scope": "E",
+      "group": "Filters, stability & RoPE"
+    },
+    "yarn-beta-fast": {
+      "scope": "E",
+      "group": "Filters, stability & RoPE"
+    },
+    "yarn-beta-slow": {
+      "scope": "E",
+      "group": "Filters, stability & RoPE"
+    },
+    "yarn-orig-ctx": {
+      "scope": "E",
+      "group": "Filters, stability & RoPE"
+    },
+    "stop-eos": {
+      "scope": "E",
+      "group": "Filters, stability & RoPE"
+    },
+    "eos-ids": {
+      "scope": "E",
+      "group": "Filters, stability & RoPE"
+    },
+    "turn-token": {
+      "scope": "E",
+      "group": "Filters, stability & RoPE"
+    },
+    "tail-role-token": {
+      "scope": "E",
+      "group": "Filters, stability & RoPE"
+    },
+    "no-prompt-skip": {
+      "scope": "E",
+      "group": "Filters, stability & RoPE"
+    },
+    "control-vector-scaled": {
+      "scope": "E",
+      "group": "Control vector"
+    },
+    "control-vector-layer-range": {
+      "scope": "E",
+      "group": "Control vector"
+    },
+    "cvec-mode": {
+      "scope": "E",
+      "group": "Control vector"
+    },
+    "cvec-dir": {
+      "scope": "E",
+      "group": "Control vector"
+    },
+    "vision-external": {
+      "scope": "E",
+      "group": "Identity, hardware & vision"
+    },
+    "vision-exe": {
+      "scope": "M",
+      "group": "Identity, hardware & vision"
+    },
+    "kv-disk": {
+      "scope": "E",
+      "group": "Memory & KV cache",
+      "def": ""
+    },
+    "conversation-cache-page-lock": {
+      "scope": "E",
+      "group": "Conversation cache",
+      "type": "e",
+      "options": [
+        "on",
+        "off"
+      ],
+      "def": "on"
+    },
+    "conversation-cache-park-mode": {
+      "scope": "E",
+      "group": "Conversation cache",
+      "type": "e",
+      "options": [
+        "auto",
+        "stream",
+        "image"
+      ],
+      "def": "auto"
+    },
+    "conversation-idle-seconds": {
+      "scope": "E",
+      "group": "Conversation cache",
+      "def": 0
+    },
+    "reasoning-wrap-up": {
+      "scope": "M",
+      "group": "Thinking & sampling",
+      "type": "e",
+      "options": [
+        "model",
+        "bare"
+      ],
+      "def": "model"
+    },
+    "terse": {
+      "scope": "M",
+      "group": "Thinking & sampling",
+      "type": "b",
+      "def": false
+    },
+    "vision-cache-mib": {
+      "scope": "M",
+      "group": "Identity, hardware & vision",
+      "type": "n",
+      "def": 1024
+    },
+    "thinking-temperature": {
+      "scope": "S",
+      "group": "Sampling defaults (server)",
+      "type": "n",
+      "def": 1
+    },
+    "web-host": {
+      "scope": "S",
+      "group": "Network & security",
+      "type": "s",
+      "def": "127.0.0.1"
+    },
+    "web-port": {
+      "scope": "S",
+      "group": "Network & security",
+      "type": "n",
+      "options": [
+        "1",
+        "65535",
+        "1"
+      ],
+      "def": 8081
+    },
+    "health-loading": {
+      "scope": "S",
+      "group": "Network & security",
+      "type": "e",
+      "options": [
+        "200",
+        "503"
+      ],
+      "def": "200"
+    },
+    "max-loaded-models": {
+      "scope": "S",
+      "group": "Queue & model pool",
+      "type": "n",
+      "def": 1
+    },
+    "max-queue": {
+      "scope": "S",
+      "group": "Queue & model pool",
+      "type": "n",
+      "def": 0
+    },
+    "queue-timeout": {
+      "scope": "S",
+      "group": "Queue & model pool",
+      "type": "n",
+      "def": 0
+    },
+    "pool-spread": {
+      "scope": "S",
+      "group": "Queue & model pool",
+      "type": "b",
+      "def": false
+    },
+    "log-colors": {
+      "scope": "S",
+      "group": "Logging & stats",
+      "type": "e",
+      "options": [
+        "auto",
+        "on",
+        "off"
+      ],
+      "def": "auto"
+    }
+  }
+}

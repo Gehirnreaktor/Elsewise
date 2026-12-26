@@ -168,6 +168,7 @@ function setupTray(enabled, minimize) {
   minimizeToTray = !!tray && !!minimize;
 }
 const { portable, newer, transcript } = require("./options.cjs");
+const ownConfig = require("./own-config.cjs");
 let benchmark = null;
 const snapshot = () => ({
   queue: queue.map((p) => p.file),
@@ -576,6 +577,38 @@ async function run(name, arg) {
       const savedKey =
         arg.prefs.auth === "fixed" ? persistentKey(profile, safeStorage) : null;
       return engine.start(primary, arg.prefs, [], extras, savedKey);
+    }
+    // --- Eigene Config aus dem Editor (ui/config.jsx) ---
+    case "ownConfig":
+      return ownConfig.load(
+        profile,
+        library.items.map((m) => m.file),
+      );
+    case "ownConfigModels":
+      return library.items.map((m) => m.file);
+    case "ownConfigCheck":
+      if (!ready) throw new Error("Set up the Basalt engine first.");
+      return ownConfig.check(root, profile, arg);
+    case "ownConfigSave":
+      ownConfig.save(profile, arg);
+      return true;
+    case "ownConfigStart": {
+      if (task && !job?.model)
+        throw new Error("Wait for the current task to finish.");
+      if (!ready) throw new Error("Set up the Basalt engine first.");
+      const { saved, config: mine } = ownConfig.load(profile, []);
+      if (!saved) throw new Error("Save your config first.");
+      const own = ownConfig.forStart(mine);
+      for (const m of own.models) inspect(m.model);
+      const { auth } = arg.prefs;
+      await engine.start(
+        own.server.lazy ? null : own.models[0].model,
+        { ...arg.prefs, own, port: own.server.port },
+        [],
+        [],
+        auth === "fixed" ? persistentKey(profile, safeStorage) : null,
+      );
+      return true;
     }
     case "refreshApi":
       return engine.refreshApi(arg);

@@ -23,6 +23,7 @@ import {
 import { Chat } from "./chat";
 import { Models, Setup } from "./models";
 import { Settings, Monitor } from "./system";
+import { ConfigEditor } from "./config";
 
 const empty = () => ({ id: crypto.randomUUID(), title: "", messages: [] });
 const defaults = {
@@ -52,6 +53,7 @@ function loadPrefs() {
 const pages = [
   ["Models", "models"],
   ["Download models", "download"],
+  ["Config editor", "sliders"],
   ["Monitor", "activity"],
   ["Settings", "settings"],
 ];
@@ -116,6 +118,11 @@ function App() {
     localStorage.setItem("prefs", JSON.stringify(prefs));
   }, [prefs]);
   const [upgrade, setUpgrade] = useState(null);
+  // Der Editor wird erst beim ersten Besuch geladen und bleibt danach im Hintergrund offen.
+  const [editorOpened, openEditor] = useState(false);
+  useEffect(() => {
+    if (page === "Config editor") openEditor(true);
+  }, [page]);
   useEffect(() => {
     if (s?.windows)
       run("tray", { enabled: prefs.tray, minimize: prefs.minimize });
@@ -406,7 +413,9 @@ function App() {
                   ? "Model manager"
                   : page === "Monitor"
                     ? "System activity"
-                    : "Preferences"}
+                    : page === "Config editor"
+                      ? "Config editor"
+                      : "Preferences"}
           </strong>
           {page === "Chat" ? (
             e.online ? (
@@ -503,6 +512,9 @@ function App() {
           />
         )}
         {page === "Settings" && <Settings {...shared} />}
+        {editorOpened && (
+          <ConfigEditor {...shared} visible={page === "Config editor"} />
+        )}
         {page === "Monitor" && <Monitor {...shared} samples={samples} />}
         <Chat
           {...shared}

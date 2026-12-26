@@ -1,0 +1,64 @@
+BASALT-UPDATE-BERICHT  Version 0.9.0  (2026-12-19)
+Geprüft wird gegen die Hilfetexte; 'OK' heißt nicht, dass Basalt garantiert startet.
+
+DEINE CONFIG
+  FEHLER: basalt_config.json lässt sich nicht lesen: [Errno 2] No such file or directory: 'basalt_config.json'
+
+ÄNDERUNGEN 0.7.3 -> 0.9.0
+  Server-Optionen (basalt serve --help)
+    NEU       --max-loaded-models  N
+    NEU       --max-queue  N
+    NEU       --pool-spread  
+    NEU       --queue-timeout  SECONDS
+    NEU       --reasoning-wrap-up  {model,bare}
+    NEU       --web-host  WEB_HOST
+    NEU       --web-port  WEB_PORT
+    GEÄNDERT  --gbnf-grammar: 'nur Kommandozeile' geändert: True -> False
+    GEÄNDERT  --kv-pool: Platzhalter: None -> on|full|N; Werte: +[full, on] -[]
+    GEÄNDERT  --more-samplers: 'nur Kommandozeile' geändert: True -> False
+    nur Beschreibung geändert: --max-running, --totals-file
+  Engine-Flags (basalt --help)
+    NEU       --conversation-idle-seconds  S
+    NEU       --dmtp-weights  FORMAT
+    NEU       --draft-vocab  FILE
+    NEU       --dump-final-r  FILE
+    NEU       --image  FILE
+    NEU       --image-at  N
+    NEU       --image-pad-id  N
+    NEU       --no-prompt-split  
+    NEU       --plan-reclaim-mib  CARD:MIB,..
+    NEU       --prefill-until  N
+    NEU       --spec-corrupt  N
+    NEU       --spec-oracle  FILE
+    GEÄNDERT  --kv: Werte: +[] -[q4_0]
+    GEÄNDERT  --kv-pool: Platzhalter: on|off -> on|full|N; Werte: +[full] -[off]; Default: on -> None
+    GEÄNDERT  --peer-reserve-mib: Platzhalter: N -> N[,N..]
+    nur Beschreibung geändert: --conversation-cache-disk-queue-mib, --decode-timing, --draft-experts, --drafter, --pool-affinity, --pool-workers, --prefill, --route-prior, --route-tail-skip, --script-filter
+
+KATALOG FÜR DEN EDITOR  (Basalt 0.9.0 -> A:\AI\Basalt_Editor)
+  Geschrieben: catalog_server.js, catalog_engine.js, catalog_model.js  (server 31, engine 55, model 40)
+  Ignoriert (catalog_meta.json): 68 Flags
+  UNSORTIERT (21) - landen im Editor in der Gruppe 'Unsorted (new)'; trage sie in catalog_meta.json ein (scope, group) oder setze sie auf 'ignore':
+    --conversation-idle-seconds S   <- neu seit 0.7.3
+    --dmtp-weights FORMAT   <- neu seit 0.7.3
+    --draft-vocab FILE   <- neu seit 0.7.3
+    --dump-final-r FILE   <- neu seit 0.7.3
+    --health-loading {200,503}
+    --image FILE   <- neu seit 0.7.3
+    --image-at N   <- neu seit 0.7.3
+    --image-pad-id N   <- neu seit 0.7.3
+    --max-loaded-models N   <- neu seit 0.7.3
+    --max-queue N   <- neu seit 0.7.3
+    --no-prompt-split    <- neu seit 0.7.3
+    --plan-reclaim-mib CARD:MIB,..   <- neu seit 0.7.3
+    --pool-spread    <- neu seit 0.7.3
+    --prefill-until N   <- neu seit 0.7.3
+    --queue-timeout SECONDS   <- neu seit 0.7.3
+    --reasoning-wrap-up {model,bare}   <- neu seit 0.7.3
+    --spec-corrupt N   <- neu seit 0.7.3
+    --spec-oracle FILE   <- neu seit 0.7.3
+    --thinking-temperature N
+    --web-host WEB_HOST   <- neu seit 0.7.3
+    --web-port WEB_PORT   <- neu seit 0.7.3
+  Ohne 'def' in catalog_meta.json (Startwert beim Hinzufügen ist neutral: 0 / leer / aus): pool-workers, conversation-idle-seconds, dmtp-weights, draft-vocab, dump-final-r, health-loading, image, image-at, image-pad-id, max-loaded-models, max-queue, no-prompt-split, plan-reclaim-mib, pool-spread, prefill-until, queue-timeout, reasoning-wrap-up, spec-corrupt, spec-oracle, thinking-temperature, web-host, web-port
+  ENUM      kv: Meta fp16,int8,nvfp4,q4_0,k8v4,k8v5, Hilfe fp16,int8,nvfp4,k8v4,k8v5,fp8

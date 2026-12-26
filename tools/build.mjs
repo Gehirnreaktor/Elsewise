@@ -1,5 +1,5 @@
 import { build } from "esbuild";
-import { mkdir, rm, copyFile, writeFile, readFile } from "node:fs/promises";
+import { mkdir, rm, copyFile, cp, writeFile, readFile } from "node:fs/promises";
 await rm("dist", { recursive: true, force: true });
 await mkdir("dist");
 await Promise.all([
@@ -21,6 +21,7 @@ await Promise.all([
     outfile: "dist/main.cjs",
   }),
   copyFile("desktop/preload.cjs", "dist/preload.cjs"),
+  cp("ui/editor", "dist/editor", { recursive: true }),
   writeFile(
     "dist/index.html",
     (await readFile("ui/index.html", "utf8")).replace(

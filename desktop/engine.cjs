@@ -9,6 +9,7 @@ const { bin, childOptions, terminate } = require("./runtime.cjs");
 const { apiDefaults, aliases, prepare } = require("./api.cjs");
 
 const { serverStatus, chatTarget } = require("./status.cjs");
+const { forStart } = require("./own-config.cjs");
 
 function inspect(file) {
   function header(name) {
@@ -258,7 +259,10 @@ class Engine {
       // A stopped process can still own the API port for a short time.
       if (this.closing) await this.closing;
       controller.signal.throwIfAborted();
-      const cfg = config(file, prefs, additional);
+      // prefs.own: Start mit der Config aus dem Editor statt mit Studios Einstellungen.
+      const cfg = prefs.own
+        ? forStart(prefs.own)
+        : config(file, prefs, additional);
       if (
         !["session", "fixed", "none"].includes(auth) ||
         (auth === "fixed" && !savedKey)
@@ -289,7 +293,8 @@ class Engine {
           this.state.models.find((m) => m.id === resume.chatId)?.file ?? null;
       }
       this.onChange();
-      for (const model of cfg.models) {
+      // Studio rechnet fehlende Kontextgroessen selbst aus. Deine Config bleibt dagegen, wie du sie geschrieben hast.
+      for (const model of prefs.own ? [] : cfg.models) {
         const spareRam = prefs.spareRam === true;
         if (model["max-context"] && !spareRam) continue;
         controller.signal.throwIfAborted();
@@ -405,6 +410,10 @@ class Engine {
       throw Error("Wait for the API to be ready.");
     if (this.request) throw Error("Wait for the current reply to finish.");
     const launch = this.launch;
+    if (launch.prefs.own)
+      throw Error(
+        "The API runs with your own config. Stop it, then change it in the Config editor.",
+      );
     const prefs = {
       ...launch.prefs,
       context,

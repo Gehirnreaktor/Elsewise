@@ -1,0 +1,23 @@
+BASALT-UPDATE-BERICHT  Version 0.7.3  (2026-12-13)
+Geprüft wird gegen die Hilfetexte; 'OK' heißt nicht, dass Basalt garantiert startet.
+
+DEINE CONFIG  (basalt_config.json gegen Basalt 0.7.3)
+  Ergebnis: 0 Fehler, 0 Warnungen, 0 Hinweise, 0 automatische Korrekturen
+  Keine Widersprüche zu den Hilfetexten gefunden.
+
+ÄNDERUNGEN 0.7.2 -> 0.7.3
+  Server-Optionen (basalt serve --help)
+    NEU       --health-loading  {200,503}
+    NEU       --thinking-temperature  N
+  Engine-Flags (basalt --help)
+    nur Beschreibung geändert: --conversation-cache-mib, --drafter, --kv
+
+KATALOG FÜR DEN EDITOR  (Basalt 0.7.3 -> A:\AI\Basalt_Editor)
+  Geschrieben: catalog_server.js, catalog_engine.js, catalog_model.js  (server 24, engine 43, model 40)
+  Ignoriert (catalog_meta.json): 68 Flags
+  UNSORTIERT (2) - landen im Editor in der Gruppe 'Unsorted (new)'; trage sie in catalog_meta.json ein (scope, group) oder setze sie auf 'ignore':
+    --health-loading {200,503}   <- neu seit 0.7.2
+    --thinking-temperature N   <- neu seit 0.7.2
+  Ohne 'def' in catalog_meta.json (Startwert beim Hinzufügen ist neutral: 0 / leer / aus): pool-workers, health-loading, thinking-temperature
+  ENUM      kv: Meta fp16,int8,nvfp4,q4_0,k8v4,k8v5, Hilfe fp16,int8,nvfp4,q4_0,k8v4,k8v5,fp8
+  CLI-ONLY  'gbnf-grammar' ist im Editor ein Feld, laut Hilfe aber nur für die Kommandozeile (testen, dann in cli_only_ok eintragen).
