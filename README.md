@@ -106,15 +106,17 @@ For the scripted user interface tests run `npm run test:ui` with CHROMIUM set to
 
 ## Contributors
 
-[Contributing guide](CONTRIBUTING.md) · [Verification notes](VERIFICATION.md)
+This fork: **Elsewise**, developed with Claude (Anthropic).
+
+Original project, [Basalt Studio](https://github.com/ProteusFR/Basalt-Studio):
 
 - **ProteusFR** directed the project and tested Basalt Studio on Windows.
 - **[OpenAI Codex](https://github.com/codex)** helped implement the desktop app, integrate Basalt, write tests and package Windows releases.
-
 ## Credits and licenses
 
 Basalt Studio is licensed under the [MIT License](LICENSE). Third-party components retain their own licenses.
 
+- [Basalt Studio](https://github.com/ProteusFR/Basalt-Studio) by ProteusFR and contributors is the basis of this fork. [MIT license](LICENSE)
 - [Strata](https://github.com/Niko1221/Strata) by Niko1221 and contributors provides the original interface components. [MIT license](licenses/Strata.txt)
 - [Basalt](https://github.com/jesdga95/basalt) by Jesús Gulfo provides the inference engine. [MIT license](licenses/Basalt.txt)
 
