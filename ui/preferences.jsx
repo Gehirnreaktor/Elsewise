@@ -22,11 +22,11 @@ export function Preferences({ prefs, setPrefs, s, run, notice, disabled }) {
             Accent color{" "}
             <input
               type="color"
-              value={prefs.accent || "#f2662b"}
+              value={prefs.accent || "#7c42cb"}
               onChange={(e) => setPrefs({ accent: e.target.value })}
             />
           </label>
-          {["#2463d7", "#7c42cb", "#10b981", "#c7296b"].map((c) => (
+          {["#2463d7", "#f2662b", "#10b981", "#c7296b"].map((c) => (
             <button
               key={c}
               className="swatch"
