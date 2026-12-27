@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Letters such as g and p are no longer cut off in the sidebar.
 - New logo in the app, the tray and the Windows icon.
 - Elsewise is purple now. Orange stays the color of Basalt and is one click away under Settings.
 - Remaining mentions of Studio in the app, its dialogs and export files now say Elsewise. Settings files exported from Basalt Studio can still be imported.

@@ -1074,3 +1074,8 @@ select.modelpick {
 .configEditor[hidden] {
   display: none;
 }
+/* Zeilenhoehe 1 schneidet Unterlaengen (g, p, y) ab, sobald der Text gekuerzt werden kann. */
+.navitem__text,
+.navsession__title {
+  line-height: 1.4;
+}
