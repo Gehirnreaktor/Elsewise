@@ -24,6 +24,7 @@ import { Chat } from "./chat";
 import { Models, Setup } from "./models";
 import { Settings, Monitor } from "./system";
 import { ConfigEditor } from "./config";
+import { Grip, useSidebarWidth } from "./grip";
 
 const empty = () => ({ id: crypto.randomUUID(), title: "", messages: [] });
 const defaults = {
@@ -124,6 +125,7 @@ function App() {
   const [headerSlot, setHeaderSlot] = useState(null);
   // Dasselbe fuer die linke Leiste. Seiten in dieser Liste ersetzen dort die Chats durch ihre eigene Navigation.
   const [sideSlot, setSideSlot] = useState(null);
+  const [sideWidth, setSideWidth] = useSidebarWidth();
   const ownSide = ["Config editor"].includes(page);
   useEffect(() => {
     if (page === "Config editor") openEditor(true);
@@ -261,7 +263,11 @@ function App() {
     .sort((a, b) => b.time - a.time);
   const problem = error || s.error || e.error;
   return (
-    <div className="app" data-rail={rail}>
+    <div
+      className="app"
+      data-rail={rail}
+      style={sideWidth ? { "--st-nav-w": sideWidth + "px" } : undefined}
+    >
       <aside className="nav" aria-label="Main navigation">
         <div className="nav__top">
           {!rail && (
@@ -408,6 +414,7 @@ function App() {
             </button>
           ))}
         </div>
+        {!rail && <Grip width={sideWidth} setWidth={setSideWidth} />}
       </aside>
       <main className="main">
         <header className="st-header">

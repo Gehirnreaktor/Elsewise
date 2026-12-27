@@ -1169,3 +1169,25 @@ select.modelpick {
 .add {
   color: var(--st-accent-text);
 }
+/* Anfasser der linken Leiste, siehe grip.jsx */
+.nav {
+  position: relative;
+}
+.grip {
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: 6px;
+  cursor: col-resize;
+  touch-action: none;
+}
+.grip:hover,
+.grip:focus-visible,
+.grip[data-active] {
+  background: var(--st-accent);
+  outline: none;
+}
+/* Beim Ziehen soll die Leiste der Maus sofort folgen, nicht animiert hinterherlaufen. */
+.app:has(.grip[data-active]) {
+  transition: none;
+  user-select: none;
+}

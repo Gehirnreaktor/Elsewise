@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- The sidebar can be resized by dragging its right edge. Double-click the edge to reset it.
 - On the config editor page the sidebar shows your model profiles instead of the chats, with room for long names. Drag them or press Alt+Up/Down to reorder.
 - The config editor no longer brings its own header. Its buttons and messages are part of the header of Elsewise. An imported config counts as modified until you save it.
 - Letters such as g and p are no longer cut off in the sidebar.
