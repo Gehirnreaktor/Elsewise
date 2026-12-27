@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="5.4 6.1 37.2 37.2">
+  <!-- Dasselbe Logo fuer 16 bis 32 Pixel: Ring und Punkte sind kraeftiger, sonst verschwinden sie. -->
+  <circle cx="24" cy="26" r="15.5" fill="none" stroke="#7C42CB" stroke-width="3.2"/>
+  <circle cx="24" cy="26" r="5.5" fill="#7C42CB"/>
+  <circle cx="24" cy="10.5" r="4.2" fill="#7C42CB"/>
+</svg>

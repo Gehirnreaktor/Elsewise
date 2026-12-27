@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- New logo in the app, the tray and the Windows icon.
 - Elsewise is purple now. Orange stays the color of Basalt and is one click away under Settings.
 - Remaining mentions of Studio in the app, its dialogs and export files now say Elsewise. Settings files exported from Basalt Studio can still be imported.
 - Installing another engine version reuses the cuBLAS files of an engine you already have. This saves the 400 MB download and the disk space. **Repair installation** still downloads everything again.

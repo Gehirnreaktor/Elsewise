@@ -38,7 +38,7 @@ await writeFile(
   JSON.stringify({ name, version, productName, main: "main.cjs" }),
 );
 const { default: sharp } = await import("sharp");
-await sharp("build/mark.svg", { density: 192 })
+await sharp("build/mark-small.svg", { density: 192 })
   .resize(32, 32)
   .png()
   .toFile("dist/tray.png");

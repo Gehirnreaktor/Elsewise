@@ -57,7 +57,9 @@ header[4] = sizes.length;
 let offset = header.length;
 const icons = [header];
 for (const [i, size] of sizes.entries()) {
-  const png = await sharp("build/mark.svg", { density: 384 })
+  // Windows nimmt je nach Stelle eine andere Groesse aus der .ico-Datei. Die kleinen bekommen das kraeftigere Logo.
+  const drawing = size <= 32 ? "build/mark-small.svg" : "build/mark.svg";
+  const png = await sharp(drawing, { density: 384 })
     .resize(size)
     .png()
     .toBuffer();
