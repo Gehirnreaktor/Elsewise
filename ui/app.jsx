@@ -25,7 +25,7 @@ import { Models, Setup } from "./models";
 import { Settings, Monitor } from "./system";
 import { ConfigEditor } from "./config";
 import { Grip, useSidebarWidth } from "./grip";
-
+import { version } from "../package.json";
 const empty = () => ({ id: crypto.randomUUID(), title: "", messages: [] });
 const defaults = {
   context: "auto",
@@ -274,6 +274,7 @@ function App() {
             <div className="nav__brand">
               <img src={mark} height="28" />
               Elsewise
+              <span className="version">{version}</span>
             </div>
           )}
           <IconBtn
