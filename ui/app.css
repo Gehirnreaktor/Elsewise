@@ -1141,3 +1141,31 @@ select.modelpick {
     display: none;
   }
 }
+/* Navigation des Config editors: lange Profilnamen duerfen zwei Zeilen haben. */
+.navsessions > .navgroup__label:not(:first-child) {
+  margin-top: 16px;
+}
+.navsessions > .navgroup__label {
+  padding-bottom: 4px;
+}
+.profile {
+  height: auto;
+  min-height: 36px;
+  padding-block: 7px;
+}
+.profile .navsession__title {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.profile[data-drop="before"] {
+  box-shadow: 0 -2px var(--st-accent);
+}
+.profile[data-drop="after"] {
+  box-shadow: 0 2px var(--st-accent);
+}
+.add {
+  color: var(--st-accent-text);
+}

@@ -27,9 +27,9 @@ const extras = [
   ["import", "Import …", "Open a config file"],
   ["export", "Export …", "Save a copy of this config"],
 ];
-export function ConfigEditor({ run, prefs, visible, headerSlot }) {
+export function ConfigEditor({ run, prefs, visible, headerSlot, sideSlot }) {
   const frame = useRef();
-  // Was der Editor zuletzt gemeldet hat: { file, message, error, dirty, busy }. Null, bis er fertig geladen ist.
+  // Was der Editor zuletzt gemeldet hat: { file, message, error, dirty, busy, selected, profiles }. Null, bis er fertig geladen ist.
   const [editor, setEditor] = useState(null);
   // Der Empfaenger unten wird nur einmal angemeldet. Ueber die Ref sieht er trotzdem immer die neuesten Werte.
   const latest = useRef();
@@ -64,8 +64,17 @@ export function ConfigEditor({ run, prefs, visible, headerSlot }) {
       { basaltStudio: 1, befehl, wert },
       "*",
     );
+  // Ist die linke Leiste eingeklappt, passen dort keine Profilnamen hinein. Dann zeigt der Editor wieder seine eigene.
+  const ownNav = !sideSlot;
+  useEffect(() => {
+    if (editor) send("nav", ownNav);
+  }, [!!editor, ownNav]);
   return (
     <>
+      {visible &&
+        editor &&
+        sideSlot &&
+        createPortal(<Profiles editor={editor} send={send} />, sideSlot)}
       {visible &&
         editor &&
         headerSlot &&
@@ -133,5 +142,74 @@ function Actions({ editor, send }) {
         Save/start
       </Btn>
     </>
+  );
+}
+// Die Navigation des Editors in der linken Leiste. "S", "E" und "J" sind die Kuerzel aus editor.js fuer
+// server, engine und JSON preview. Profile haben ihre Nummer: 0, 1, 2 ...
+function Profiles({ editor, send }) {
+  const [drag, setDrag] = useState(null); // { from, to } waehrend ein Profil gezogen wird
+  const entry = (value, text, more) => (
+    <button
+      key={value}
+      className="navsession profile"
+      title={text}
+      aria-current={editor.selected === value ? "page" : undefined}
+      onClick={() => send("select", value)}
+      {...more}
+    >
+      <span className="navsession__title">{text}</span>
+    </button>
+  );
+  const move = (from, to) => {
+    if (to >= 0 && to < editor.profiles.length && to !== from)
+      send("move", { from, to });
+  };
+  return (
+    <div className="navsessions">
+      <div className="navgroup__label">Config</div>
+      {entry("S", "server")}
+      {entry("E", "engine")}
+      <div className="navgroup__label" title="Drag or Alt+Up/Down to reorder">
+        Models
+      </div>
+      {editor.profiles.map((name, i) =>
+        entry(i, name, {
+          draggable: true,
+          "data-drop":
+            drag && drag.to === i && drag.from !== i
+              ? drag.from < i
+                ? "after"
+                : "before"
+              : undefined,
+          onDragStart: (e) => {
+            e.dataTransfer.effectAllowed = "move";
+            e.dataTransfer.setData("text/plain", name);
+            setDrag({ from: i, to: i });
+          },
+          onDragOver: (e) => {
+            if (!drag) return;
+            e.preventDefault(); // sonst laesst der Browser hier kein Ablegen zu
+            if (drag.to !== i) setDrag({ ...drag, to: i });
+          },
+          onDrop: (e) => {
+            e.preventDefault();
+            if (drag) move(drag.from, i);
+            setDrag(null);
+          },
+          onDragEnd: () => setDrag(null),
+          onKeyDown: (e) => {
+            const step = { ArrowUp: -1, ArrowDown: 1 }[e.key];
+            if (!e.altKey || !step) return;
+            e.preventDefault();
+            move(i, i + step);
+          },
+        }),
+      )}
+      <button className="navsession add" onClick={() => send("new")}>
+        <span className="navsession__title">+ New profile</span>
+      </button>
+      <div className="navgroup__label">Output</div>
+      {entry("J", "JSON preview")}
+    </div>
   );
 }

@@ -33,12 +33,26 @@
   // --- Befehle von Elsewise -------------------------------------------------------------------------------
   // Der Header des Editors ist hier ausgeblendet (studio.css). Die Knoepfe sitzen im Header von Elsewise und
   // schicken nur noch einen dieser Namen.
+  // Navigation: Auch die Liste links zeichnet Elsewise, siehe Profiles in ui/config.jsx. Das hier wirkt sofort,
+  // auch waehrend gerade geprueft oder gestartet wird.
+  const sofort={
+    nav:an=>document.body.classList.toggle("ownnav",an), // eigene Leiste zeigen, wenn die von Elsewise zu schmal ist
+    select:wert=>{if(["S","E","J"].includes(wert)||cfg.models[wert]){sel=wert;q="";$("#q").value="";render()}},
+    new:()=>$("[data-new]").click(),
+    move:({from,to})=>{
+      const aktiv=cfg.models[sel];              // das ausgewaehlte Profil soll ausgewaehlt bleiben
+      cfg.models.splice(to,0,...cfg.models.splice(from,1));
+      if(aktiv)sel=cfg.models.indexOf(aktiv);
+      render();
+    },
+  };
   const befehle={
     reset:()=>$("[data-reset]").click(), // der alte Knopf ist unsichtbar, funktioniert aber noch
     import:importieren,export:exportieren,check:pruefen,save:speichern,start:starten,
   };
   let beschaeftigt=false;
   async function ausfuehren(name,wert){
+    if(Object.hasOwn(sofort,name)){sofort[name](wert);return}
     if(!Object.hasOwn(befehle,name)||beschaeftigt)return;
     beschaeftigt=true;zeige([]);melden();
     try{await befehle[name](wert)}catch(err){msg(err.message,1);zeige([{path:"error",message:err.message}])}
@@ -54,9 +68,16 @@
     error:$("#msg").classList.contains("e"),
     dirty:!!$("#dirty").textContent,
     busy:beschaeftigt,
+    selected:sel,
+    profiles:cfg.models.map(m=>m.alias||m.model||"(empty)"),
   }},"*");
   const kopf=$(".top");
-  new MutationObserver(melden).observe(kopf.querySelector(".st"),{childList:true,subtree:true,characterData:true,attributes:true});
+  const waechter=new MutationObserver(melden);
+  waechter.observe(kopf.querySelector(".st"),{childList:true,subtree:true,characterData:true,attributes:true});
+  waechter.observe($("#nav"),{childList:true}); // render() baut die Navigation jedes Mal neu auf
+  // Ein Profil, das ueber den Editor gezogen wird, ist keine Datei. Sonst wuerde der Editor "Datei ablegen" anzeigen.
+  for(const art of ["dragover","drop"])
+    window.addEventListener(art,e=>{if(!e.dataTransfer.types.includes("Files"))e.stopImmediatePropagation()},true);
   hexGen++; // die Waben im ausgeblendeten Header muessen nicht weiter leuchten
 
   // --- Fehlerliste --------------------------------------------------------------------------------------

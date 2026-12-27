@@ -122,6 +122,9 @@ function App() {
   const [editorOpened, openEditor] = useState(false);
   // Platzhalter im Header: Jede Seite kann hier mit createPortal eigene Knoepfe hineinhaengen, siehe config.jsx.
   const [headerSlot, setHeaderSlot] = useState(null);
+  // Dasselbe fuer die linke Leiste. Seiten in dieser Liste ersetzen dort die Chats durch ihre eigene Navigation.
+  const [sideSlot, setSideSlot] = useState(null);
+  const ownSide = ["Config editor"].includes(page);
   useEffect(() => {
     if (page === "Config editor") openEditor(true);
   }, [page]);
@@ -284,7 +287,9 @@ function App() {
           >
             {!rail && "New chat"}
           </Btn>
-          {!rail ? (
+          {ownSide ? (
+            <div ref={setSideSlot} />
+          ) : !rail ? (
             <div>
               <div className="row searchline">
                 {query === null ? (
@@ -520,6 +525,7 @@ function App() {
             {...shared}
             visible={page === "Config editor"}
             headerSlot={headerSlot}
+            sideSlot={rail ? null : sideSlot}
           />
         )}
         {page === "Monitor" && <Monitor {...shared} samples={samples} />}
