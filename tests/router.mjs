@@ -235,7 +235,7 @@ try {
   await side("B");
   await ask("B");
   await click("New chat");
-  assert.equal(await page.getByLabel("Studio chat model").inputValue(), "A");
+  assert.equal(await page.getByLabel("Elsewise chat model").inputValue(), "A");
   await page.getByLabel("Message", { exact: true }).fill("Hello");
   await click("Send");
   await page.getByText("answer of A", { exact: false }).waitFor();
@@ -244,7 +244,7 @@ try {
   await click("Run benchmark");
   await page.getByText(/s total/).waitFor();
   await click("Chat");
-  await page.getByLabel("Studio chat model").selectOption("B");
+  await page.getByLabel("Elsewise chat model").selectOption("B");
   await click("Monitor");
   await status("A", "Loaded");
   await status("B", "On demand");

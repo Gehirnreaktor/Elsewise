@@ -34,7 +34,7 @@ export function Setup({ s, go, run, prefs }) {
               ? "Choose a model to start chatting on this PC."
               : s.ready
                 ? "Review the checks below before starting a model."
-                : "Run language models on your own NVIDIA GPU. Studio installs Basalt " +
+                : "Run language models on your own NVIDIA GPU. Elsewise installs Basalt " +
                   s.version +
                   ", cuBLAS and a private copy of Python for you."}
           </p>
@@ -338,7 +338,7 @@ export function Models({
               </div>
             ))}
             <div className="small">
-              Downloads run one at a time. Closing Studio clears this list.
+              Downloads run one at a time. Closing Elsewise clears this list.
               Partial files can be resumed later.
             </div>
           </section>
@@ -801,9 +801,9 @@ export function Models({
             <Folder s={s} run={run} />
             {hasCache && !owned(choice) && (
               <p>
-                Studio found a possible match in the Hugging Face cache. It
+                Elsewise found a possible match in the Hugging Face cache. It
                 will verify the file and use it in place if it matches.
-                Otherwise, Studio will try to download the pack.
+                Otherwise, Elsewise will try to download the pack.
               </p>
             )}
             {!checkingCache && needsSpace && (

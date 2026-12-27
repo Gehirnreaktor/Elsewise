@@ -77,7 +77,7 @@ export function Settings({ s, run, prefs, setPrefs, notice }) {
               <p className="small">
                 Versions install side by side. Stop the API before switching.
                 Legacy builds may lack support for newer packs. New builds came
-                out after this Studio release and have not been tested with it.
+                out after this Elsewise release and have not been tested with it.
                 Allow 2 GiB free for setup.
               </p>
               <div className="row wrap">
@@ -193,7 +193,7 @@ export function Settings({ s, run, prefs, setPrefs, notice }) {
                 {prefs.auth === "session"
                   ? "A fresh key for each launch. Copy it in Monitor."
                   : prefs.auth === "fixed"
-                    ? "Studio reuses a key protected by your Windows account."
+                    ? "Elsewise reuses a key protected by your Windows account."
                     : "Requests from this PC can connect without a key."}
               </p>
             </div>
@@ -264,7 +264,7 @@ export function Settings({ s, run, prefs, setPrefs, notice }) {
             </Btn>
           </div>
           <p>
-            Applies to all served models, including Studio chat. Explicit
+            Applies to all served models, including Elsewise chat. Explicit
             request values take priority.{" "}
             {disabled
               ? "Stop the server and finish any downloads to make changes."
@@ -361,7 +361,7 @@ export function Settings({ s, run, prefs, setPrefs, notice }) {
           <div className="formrow">
             <div>
               <strong>Temperature</strong>
-              <p>Overrides API temperature in Studio chat only.</p>
+              <p>Overrides API temperature in Elsewise chat only.</p>
             </div>
             <input
               aria-label="Temperature"
@@ -479,7 +479,7 @@ export function Monitor({ s, run, samples, notice, prefs, go, streaming }) {
               )}
             </div>
             <p className="small">
-              Load the Studio chat model first. One fixed prompt, up to 128 new
+              Load the Elsewise chat model first. One fixed prompt, up to 128 new
               tokens, temperature 0. Stop other requests for consistent results.
             </p>
             {bench && (

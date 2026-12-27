@@ -1,4 +1,4 @@
-# Contributing to Basalt Studio
+# Contributing to Elsewise
 
 For setup problems, check the [hardware requirements](README.md#before-you-download) first. Search existing issues before opening a bug, model compatibility report or feature request. For anything sensitive, follow [SECURITY.md](SECURITY.md).
 

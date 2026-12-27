@@ -7,7 +7,7 @@ Remove keys, personal paths and chat content before posting. For security concer
 
 ### Public model card, pack filename and revision
 
-### Studio and Basalt versions, GPU, VRAM, RAM and driver
+### Elsewise and Basalt versions, GPU, VRAM, RAM and driver
 
 ### Context, KV cache, vision and RAM guard settings
 

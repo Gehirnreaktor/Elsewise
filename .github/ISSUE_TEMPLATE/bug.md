@@ -9,6 +9,6 @@ Remove keys, personal paths and chat content before posting. For security concer
 
 ### Expected and actual result
 
-### Studio version, Windows version, GPU, VRAM, RAM and driver
+### Elsewise version, Windows version, GPU, VRAM, RAM and driver
 
 ### Relevant error text with personal details removed

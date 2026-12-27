@@ -420,7 +420,7 @@ function App() {
           {page === "Chat" ? (
             e.online ? (
               <select
-                aria-label="Studio chat model"
+                aria-label="Elsewise chat model"
                 className="modelpick"
                 value={e.modelId || ""}
                 disabled={streaming || e.refreshing}

@@ -21,7 +21,7 @@ Tested so far on RTX 5090; reports from other compatible GPUs are welcome.
 
 RTX 30 and 40 series, AMD, Intel and CPU-only systems cannot run this engine. Check the model card for RAM and VRAM requirements.
 
-## Inside Studio
+## Inside Elsewise
 
 ![Local chat with a JavaScript example and generation speed](docs/screenshots/chat.png)
 
@@ -34,7 +34,7 @@ These screenshots use sample conversations and simulated hardware readings. Clic
 
 ## How it works
 
-[Basalt](https://github.com/jesdga95/basalt) is the inference engine that runs the models and generates replies. Studio uses Basalt 0.11.0, optimized for NVIDIA Blackwell GPUs. It supports quantized models, which use less memory, and can offload parts of supported models to system RAM when they don’t fit entirely in GPU memory.
+[Basalt](https://github.com/jesdga95/basalt) is the inference engine that runs the models and generates replies. Elsewise uses Basalt 0.11.0, optimized for NVIDIA Blackwell GPUs. It supports quantized models, which use less memory, and can offload parts of supported models to system RAM when they don’t fit entirely in GPU memory.
 
 Basalt Studio adapts the interface from [Strata](https://github.com/Niko1221/Strata). You can adjust context length and memory settings, track generation speed in tokens per second, and monitor GPU usage as you chat.
 
@@ -45,15 +45,15 @@ This independent project is unaffiliated with the Basalt and Strata teams.
 ## Install
 
 1. Download the file ending in **-Setup.exe** from the latest release and run it. It installs for your account and creates Start menu and desktop shortcuts. Alternatively, extract the entire app ZIP and run **Elsewise.exe** inside the extracted folder. Keep the adjacent files together. Both builds are unsigned. Windows may show an unknown-publisher warning.
-2. Open Studio and choose **Install engine**. Allow about 600 MB of downloads and 2 GiB free for setup. Studio installs Basalt, CUDA 13 cuBLAS and uv locally, then uv sets up Python 3.13 and Basalt’s locked packages. No separate developer tools, CUDA toolkit or Python installation is needed. The NVIDIA graphics driver must already be installed. The app shows Basalt’s diagnostics after setup.
+2. Open Elsewise and choose **Install engine**. Allow about 600 MB of downloads and 2 GiB free for setup. Elsewise installs Basalt, CUDA 13 cuBLAS and uv locally, then uv sets up Python 3.13 and Basalt’s locked packages. No separate developer tools, CUDA toolkit or Python installation is needed. The NVIDIA graphics driver must already be installed. The app shows Basalt’s diagnostics after setup.
 3. Choose **Models → Import .basalt** or use **Models → Discover**. Check the model card and hardware requirements before choosing Download. The smallest listed pack uses about 13.4 GiB on disk. A pack’s file size does not tell you how much memory it needs. With a split pack, put every part in the same folder and import part 01. Strata packs and raw GGUF files require separate conversion to a Basalt pack.
 4. In **Library**, start with Auto context, automatic KV cache and Vision off. For chat, click **Load** and wait for Model loaded. For API use, check the packs and choose **Start API**. Press Enter to send a message or Shift+Enter for a line break. Use New chat or Ctrl+N for another conversation. Search with Ctrl+F.
 
-## Using Studio 1.0.9
+## Using Elsewise
 
 ### Check a model before loading
 
-In **Models → Library**, select **Check fit** beside a local pack. After installing Basalt, choose **Estimate RAM and VRAM**. Studio checks the pack headers, driver and selected GPUs, then asks Basalt to plan the load. With Auto context it plans again at the selected context size. Allow up to a minute.
+In **Models → Library**, select **Check fit** beside a local pack. After installing Basalt, choose **Estimate RAM and VRAM**. Elsewise checks the pack headers, driver and selected GPUs, then asks Basalt to plan the load. With Auto context it plans again at the selected context size. Allow up to a minute.
 
 ![Example memory plan with simulated data](docs/screenshots/plan.png)
 
@@ -65,34 +65,34 @@ If Mistral 5 Nano stops with a low RAM error after a few replies, try **Settings
 
 ### Manage resources
 
-- **Downloads** — Confirm another download while one runs to queue it. Move a waiting item first or remove it. A pause or failure keeps the unfinished item at the front for retry. Closing Studio clears the waiting list. Partial files remain on disk.
+- **Downloads** — Confirm another download while one runs to queue it. Move a waiting item first or remove it. A pause or failure keeps the unfinished item at the front for retry. Closing Elsewise clears the waiting list. Partial files remain on disk.
 - **Idle unloading** — In Settings, set **Unload idle models** before starting the API. The default is Never. When the timer expires, Basalt releases the model and keeps the API available. The next request can take longer.
-- **Engine versions** — In Settings, stop the API and choose an engine. Basalt 0.11.0 is recommended. After updating Studio, your installed engine stays selected until you switch. The optional 0.10.0 and 0.9.0 legacy builds install separately and may lack newer model support. Choose **Check for engine updates** to look for later Basalt releases on GitHub. They are marked New because they came out after your Studio release and have not been tested with it. Switch back by selecting the installed version.
-- **Benchmark** — Load the Studio chat model and open Monitor. Run the fixed prompt with no other requests active. Compare results with the same model, engine and context. Each run requests up to 128 tokens at temperature zero. Overall speed includes prompt processing when decode timings are unavailable. The test does not save a chat.
+- **Engine versions** — In Settings, stop the API and choose an engine. Basalt 0.11.0 is recommended. After updating Elsewise, your installed engine stays selected until you switch. The optional 0.10.0 and 0.9.0 legacy builds install separately and may lack newer model support. Choose **Check for engine updates** to look for later Basalt releases on GitHub. They are marked New because they came out after your Elsewise release and have not been tested with it. Switch back by selecting the installed version.
+- **Benchmark** — Load the Elsewise chat model and open Monitor. Run the fixed prompt with no other requests active. Compare results with the same model, engine and context. Each run requests up to 128 tokens at temperature zero. Overall speed includes prompt processing when decode timings are unavailable. The test does not save a chat.
 
 ### Personalize and export
 
-- Choose a light or dark theme and a custom accent in Settings. On Windows, enable the tray icon before turning on minimize to tray. Closing the window quits Studio. Startup at sign-in is optional.
+- Choose a light or dark theme and a custom accent in Settings. On Windows, enable the tray icon before turning on minimize to tray. Closing the window quits Elsewise. Startup at sign-in is optional.
 - Export shared settings to JSON and import them while the server is stopped. This excludes credentials, authentication mode, system prompts, chats, model paths, per-file profiles and Windows startup options.
 - Open a conversation and select **Export** for a Markdown transcript. Images and separate reasoning fields are omitted. Review the text before sharing.
-- Automatic update checks are off by default. Turn them on under **Settings → Studio updates** to check GitHub for a newer published release when the Windows app starts and every 24 hours while running, or use **Check now**. No update is installed automatically. Private repositories may return a 404 for anonymous checks.
+- Automatic update checks are off by default. Turn them on under **Settings → Elsewise updates** to check GitHub for a newer published release when the Windows app starts and every 24 hours while running, or use **Check now**. No update is installed automatically. Private repositories may return a 404 for anonymous checks.
 
 ## Using the local API
 
 [Connect Claude Code on Windows](docs/claude-code.md) · [API security and privacy](SECURITY.md)
 
-Copy the base URL and key in Monitor. Send the key as a bearer token in the Authorization header unless you disabled authentication. GET /v1/models returns IDs, context lengths and supported reasoning efforts. Use the exact ID as the model field for POST /v1/chat/completions. With one model the ID remains basalt. With several, Studio derives IDs from filenames. For example, with a model named Example.basalt among several packs, a request body could be
+Copy the base URL and key in Monitor. Send the key as a bearer token in the Authorization header unless you disabled authentication. GET /v1/models returns IDs, context lengths and supported reasoning efforts. Use the exact ID as the model field for POST /v1/chat/completions. With one model the ID remains basalt. With several, Elsewise derives IDs from filenames. For example, with a model named Example.basalt among several packs, a request body could be
 
     {"model":"Example","messages":[{"role":"user","content":"Hello"}],"reasoning_effort":"low","reasoning_budget_tokens":1024,"temperature":0.5}
 
 ## Local data and the server
 
-- Studio listens only on 127.0.0.1. While the API runs, **Monitor** shows the OpenAI API URL and lets you copy the active key and model IDs. The default base URL is `http://127.0.0.1:8080/v1`. Basalt also provides its native Anthropic endpoint. Keep the key private. Stop the server to end the session.
+- Elsewise listens only on 127.0.0.1. While the API runs, **Monitor** shows the OpenAI API URL and lets you copy the active key and model IDs. The default base URL is `http://127.0.0.1:8080/v1`. Basalt also provides its native Anthropic endpoint. Keep the key private. Stop the server to end the session.
 - With the installer, the model folder defaults to `%USERPROFILE%\Basalt Models`. The portable ZIP uses a `Basalt Models` folder beside **Elsewise.exe**, unless you already chose a folder or have models in the default one. If you move to a new portable folder, move `Basalt Models` along with it before deleting the old one. Change the folder under Models or Download models. Existing files stay where they are. Paused downloads resume by choosing the same pack and folder again. A server that does not honor ranges may restart a transfer. The app verifies the full SHA-256 digest before making a download available. Local imports check the pack header, length and split parts. Import only files you trust.
-- Studio checks the Hugging Face Hub cache when you choose a pack to download. If a cached `.basalt` file matches the pack's size and SHA-256 digest, Studio adds it to the library at its existing path. It checks `HF_HUB_CACHE` or the cache under `HF_HOME` when configured. The default on Windows is `%USERPROFILE%\.cache\huggingface\hub`. Clearing an imported pack from the Hugging Face cache makes it unavailable in Studio.
+- Elsewise checks the Hugging Face Hub cache when you choose a pack to download. If a cached `.basalt` file matches the pack's size and SHA-256 digest, Elsewise adds it to the library at its existing path. It checks `HF_HUB_CACHE` or the cache under `HF_HOME` when configured. The default on Windows is `%USERPROFILE%\.cache\huggingface\hub`. Clearing an imported pack from the Hugging Face cache makes it unavailable in Elsewise.
 - Settings, runtime files, the current server configuration and chats live in `%LOCALAPPDATA%\Elsewise`, including with the portable ZIP. Chats and attached images are saved as plain JSON on this PC. Select the trash icon by a chat to delete it. Removing a library entry leaves the model on disk.
-- At installation and model download time Studio contacts package hosts including GitHub, NVIDIA, PyPI and Hugging Face. Internet is required for these steps. No hosted inference service or account is required.
-- To remove the desktop program, use Windows Installed apps or delete the extracted ZIP folder. Models in the ZIP folder are deleted with it, so move them first if you want to keep them. Other model files, runtime and chats stay on disk. To reclaim that space, back up anything you want to keep, close Studio and remove the relevant data folders separately.
+- At installation and model download time Elsewise contacts package hosts including GitHub, NVIDIA, PyPI and Hugging Face. Internet is required for these steps. No hosted inference service or account is required.
+- To remove the desktop program, use Windows Installed apps or delete the extracted ZIP folder. Models in the ZIP folder are deleted with it, so move them first if you want to keep them. Other model files, runtime and chats stay on disk. To reclaim that space, back up anything you want to keep, close Elsewise and remove the relevant data folders separately.
 
 ## Troubleshooting
 

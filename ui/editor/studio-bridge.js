@@ -41,7 +41,7 @@
   laden.textContent="Import …";down.textContent="Export";down.classList.add("q");
   kopf.append(
     knopf("Check","Ask the engine whether it accepts this config",pruefen,1),
-    knopf("Save","Save in Studio",speichern),
+    knopf("Save","Save in Elsewise",speichern),
     knopf("Save/start","Save, check and start the engine with this config",starten));
 
   // --- Fehlerliste --------------------------------------------------------------------------------------
@@ -73,7 +73,7 @@
   async function speichern(){
     const stand=JSON.stringify(cfg); // merken, was wirklich gespeichert wird
     await frage("save",JSON.parse(stand));
-    orig=stand;dirty();msg("Saved in Studio");
+    orig=stand;dirty();msg("Saved in Elsewise");
   }
   async function starten(){
     await speichern();

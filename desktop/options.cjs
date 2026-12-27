@@ -40,7 +40,7 @@ function portable(p) {
     typeof api !== "object" ||
     Array.isArray(api)
   )
-    throw Error("Invalid Studio preferences.");
+    throw Error("Invalid Elsewise preferences.");
   config("preview.basalt", {
     context,
     kv,

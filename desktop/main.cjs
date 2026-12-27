@@ -370,13 +370,14 @@ async function run(name, arg) {
       const text = chat
         ? transcript(arg)
         : JSON.stringify(
+            // Die Kennung bleibt wie im Original. So lassen sich auch alte Studio-settings.json weiter importieren.
             { format: "Basalt-Studio-1", settings: portable(arg) },
             null,
             2,
           );
       const ext = chat ? "md" : "json";
       const result = await dialog.showSaveDialog(win, {
-        defaultPath: chat ? "Studio-chat.md" : "Studio-settings.json",
+        defaultPath: chat ? "Elsewise-chat.md" : "Elsewise-settings.json",
         filters: [{ name: chat ? "Markdown" : "JSON", extensions: [ext] }],
       });
       if (result.canceled) return false;
@@ -386,7 +387,7 @@ async function run(name, arg) {
     case "importSettings": {
       const pick = await dialog.showOpenDialog(win, {
         properties: ["openFile"],
-        filters: [{ name: "Studio settings", extensions: ["json"] }],
+        filters: [{ name: "Elsewise settings", extensions: ["json"] }],
       });
       if (pick.canceled) return false;
       const file = pick.filePaths[0];
@@ -394,7 +395,7 @@ async function run(name, arg) {
         throw Error("Settings file too large.");
       const data = JSON.parse(await fs.promises.readFile(file, "utf8"));
       if (data?.format !== "Basalt-Studio-1")
-        throw Error("Choose an exported Studio settings file.");
+        throw Error("Choose an exported Elsewise settings file.");
       return portable(data.settings);
     }
     case "load": {
@@ -813,7 +814,7 @@ async function boot() {
     if (!quitting && (task || engine.child)) {
       const answer = dialog.showMessageBoxSync(win, {
         type: "question",
-        buttons: ["Keep open", "Quit Studio"],
+        buttons: ["Keep open", "Quit Elsewise"],
         defaultId: 0,
         cancelId: 0,
         message: "Quit Elsewise?",

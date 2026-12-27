@@ -221,7 +221,7 @@ export function Hardware({ s, run }) {
       </div>
       {s.device && !ok && (
         <div className="warning">
-          Studio couldn’t confirm a compatible GPU and driver. Check your
+          Elsewise couldn’t confirm a compatible GPU and driver. Check your
           hardware before downloading models.{" "}
           <button className="link" onClick={() => run("docs", "driver")}>
             NVIDIA drivers

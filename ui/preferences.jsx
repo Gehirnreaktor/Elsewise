@@ -51,12 +51,12 @@ export function Preferences({ prefs, setPrefs, s, run, notice, disabled }) {
               !prefs.tray,
             )}
             {toggle(
-              "Start Studio when I sign in to Windows",
+              "Start Elsewise when I sign in to Windows",
               s.startup,
               (start) => run("startup", start),
             )}
             <div className="small">
-              Minimizing keeps the API running. Closing Studio quits the app.
+              Minimizing keeps the API running. Closing Elsewise quits the app.
             </div>
           </>
         )}
@@ -108,7 +108,7 @@ export function Preferences({ prefs, setPrefs, s, run, notice, disabled }) {
         </div>
       </section>
       <section className="st-card">
-        <h2>Studio updates</h2>
+        <h2>Elsewise updates</h2>
         {toggle(
           "Check GitHub at startup and once a day",
           prefs.autoUpdates,
