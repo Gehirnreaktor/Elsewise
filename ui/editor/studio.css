@@ -1,5 +1,5 @@
-/* Gilt nur, wenn der Editor in Basalt Studio steckt (body.studio): Dort ist weniger Platz als im Browser. */
-.studio .top{padding:0 18px;gap:12px}
+/* Gilt nur, wenn der Editor in Elsewise steckt (body.studio): Dort ist weniger Platz als im Browser. */
+.studio .top{display:none} /* Knoepfe und Meldungen zeigt der Header von Elsewise */
 .studio .wrap{grid-template-columns:var(--nw,180px) 6px minmax(0,1fr) 270px}
 .studio .wrap.j{grid-template-columns:var(--nw,180px) 6px minmax(0,1fr)}
 .studio .nav,.studio .cat{padding:18px 12px}
@@ -8,16 +8,8 @@
 .studio .k b{overflow-wrap:anywhere}
 .studio .sl{grid-template-columns:90px minmax(0,1fr) 120px}
 .studio .btn{white-space:nowrap;flex:none}
-.studio .ver{white-space:nowrap}
-.studio .st{min-width:0}
-.studio .msg{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.studio .btn:disabled{opacity:.4;cursor:default}
-/* Schmales Fenster: Wortmarke weg, Parameterliste unter den Editor */
+/* Schmales Fenster: Parameterliste unter den Editor */
 @media(max-width:1000px){
-  .studio .brand,.studio .sep,.studio .logo{display:none}
-  .studio .top{gap:6px;padding:0 12px}
-  .studio .top .btn{padding:0 9px;font-size:12px}
-  .studio .fn{white-space:nowrap;font-size:12px}
   .studio .wrap{grid-template-columns:var(--nw,150px) 6px minmax(0,1fr);grid-template-rows:minmax(0,3fr) minmax(0,2fr)}
   .studio .wrap.j{grid-template-rows:1fr}
   .studio .nav,.studio .rs{grid-row:1/-1}

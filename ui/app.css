@@ -1079,3 +1079,65 @@ select.modelpick {
 .navsession__title {
   line-height: 1.4;
 }
+/* Platz fuer Knoepfe der jeweiligen Seite. Ist er leer, soll er auch keinen Platz verbrauchen. */
+.st-header {
+  container: header / inline-size;
+  position: relative;
+  z-index: 5;
+}
+.headerslot:empty {
+  display: none;
+}
+.headerslot {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1;
+  min-width: 0;
+}
+.st-header:has(> .headerslot:not(:empty)) > strong {
+  flex: none;
+}
+.unsaved {
+  color: var(--st-accent-text);
+}
+.failed {
+  color: var(--st-danger);
+}
+.extras {
+  display: flex;
+  gap: 8px;
+}
+.more {
+  display: none;
+  position: relative;
+}
+.more summary {
+  list-style: none;
+}
+.more > div {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  display: grid;
+  gap: 6px;
+  padding: 8px;
+  background: var(--st-surface);
+  border: 1px solid var(--st-line);
+  border-radius: 12px;
+  box-shadow: 0 8px 24px #0003;
+}
+/* Gemessen wird der Header selbst, nicht das Fenster: Er ist je nach Seitenleiste verschieden breit. */
+@container header (max-width: 1050px) {
+  .extras {
+    display: none;
+  }
+  .more {
+    display: block;
+  }
+}
+@container header (max-width: 800px) {
+  .headerslot:not(:empty) ~ .st-pill {
+    display: none;
+  }
+}

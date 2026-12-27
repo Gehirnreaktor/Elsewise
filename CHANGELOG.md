@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- The config editor no longer brings its own header. Its buttons and messages are part of the header of Elsewise. An imported config counts as modified until you save it.
 - Letters such as g and p are no longer cut off in the sidebar.
 - New logo in the app, the tray and the Windows icon.
 - Elsewise is purple now. Orange stays the color of Basalt and is one click away under Settings.

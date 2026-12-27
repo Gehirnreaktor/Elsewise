@@ -61,6 +61,18 @@ function save(profile, cfg) {
   fs.renameSync(draft, file);
 }
 
+// Import: eine Config-Datei von irgendwo. Gespeichert wird sie erst mit Save.
+function read(file) {
+  if (fs.statSync(file).size > 1048576) throw Error("Config file too large.");
+  let cfg;
+  try {
+    cfg = JSON.parse(fs.readFileSync(file, "utf8").replace(/^\uFEFF/, ""));
+  } catch (e) {
+    throw Error("This file is not valid JSON: " + e.message);
+  }
+  return { name: path.basename(file), config: shape(cfg) };
+}
+
 // Fragt die Engine selbst: "basalt config check DATEI --json". Das startet nichts und braucht keine GPU.
 // Exit-Code 1 heisst "Fehler gefunden". Node meldet das als Ausnahme, die Antwort steht dann trotzdem in stdout.
 async function check(root, profile, cfg) {
@@ -110,4 +122,4 @@ function forStart(cfg) {
   }
   return copy;
 }
-module.exports = { load, save, check, forStart };
+module.exports = { load, save, read, check, forStart };

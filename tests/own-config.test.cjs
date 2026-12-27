@@ -4,7 +4,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
-const { load, save, forStart } = require("../desktop/own-config.cjs");
+const { load, save, read, forStart } = require("../desktop/own-config.cjs");
 const { Engine } = require("../desktop/engine.cjs");
 
 const temp = (t) => {
@@ -40,6 +40,15 @@ test("saving keeps unknown settings and the previous version", (t) => {
   assert.equal(prev.engine["brand-new-flag"], 7);
   assert.throws(() => save(dir, { version: 1 }), /version must be 2/);
   assert.deepEqual(load(dir, []).config, cfg());
+});
+test("importing accepts only a Basalt config", (t) => {
+  const file = path.join(temp(t), "mine.json");
+  fs.writeFileSync(file, "\uFEFF" + JSON.stringify(cfg())); // Windows-Editoren setzen gern ein BOM davor
+  assert.deepEqual(read(file), { name: "mine.json", config: cfg() });
+  fs.writeFileSync(file, "{ kaputt");
+  assert.throws(() => read(file), /not valid JSON/);
+  fs.writeFileSync(file, '{"version":1}');
+  assert.throws(() => read(file), /version must be 2/);
 });
 test("the start copy is local, named and leaves the original alone", () => {
   const mine = cfg({ server: { host: "0.0.0.0", port: "9000" } });

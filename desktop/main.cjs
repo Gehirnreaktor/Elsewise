@@ -595,6 +595,25 @@ async function run(name, arg) {
     case "ownConfigSave":
       ownConfig.save(profile, arg);
       return true;
+    case "ownConfigImport": {
+      const pick = await dialog.showOpenDialog(win, {
+        properties: ["openFile"],
+        filters: [{ name: "Basalt config", extensions: ["json"] }],
+      });
+      return !pick.canceled && ownConfig.read(pick.filePaths[0]);
+    }
+    case "ownConfigExport": {
+      const result = await dialog.showSaveDialog(win, {
+        defaultPath: "basalt_config.json",
+        filters: [{ name: "Basalt config", extensions: ["json"] }],
+      });
+      if (result.canceled) return false;
+      await fs.promises.writeFile(
+        result.filePath,
+        JSON.stringify(arg, null, 2) + "\n",
+      );
+      return true;
+    }
     case "ownConfigStart": {
       if (task && !job?.model)
         throw new Error("Wait for the current task to finish.");

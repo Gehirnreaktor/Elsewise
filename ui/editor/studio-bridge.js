@@ -1,8 +1,8 @@
-// studio-bridge.js: die Bruecke zwischen deinem Editor und Basalt Studio.
+// studio-bridge.js: die Bruecke zwischen deinem Editor und Elsewise.
 //
 // WARUM EINE BRUECKE?
-// Der Editor laeuft in Studio in einem <iframe>, also als eigene kleine Seite in der Seite. Er kann weder
-// Dateien lesen noch die Engine starten, und das ist Absicht: Nur Studio selbst darf das. Der Editor schickt
+// Der Editor laeuft in Elsewise in einem <iframe>, also als eigene kleine Seite in der Seite. Er kann weder
+// Dateien lesen noch die Engine starten, und das ist Absicht: Nur Elsewise selbst darf das. Der Editor schickt
 // deshalb Nachrichten ("bitte speichern") und bekommt Antworten zurueck. Der Weg ist immer:
 //
 //   editor (hier)  --postMessage-->  ui/config.jsx  --IPC-->  desktop/main.cjs  -->  desktop/own-config.cjs
@@ -24,25 +24,40 @@
     window.parent.postMessage({basaltEditor:1,nr,aktion,daten},"*");
   });
   window.addEventListener("message",e=>{
-    if(e.source!==window.parent||!e.data?.basaltStudio)return; // nur Studio darf antworten
+    if(e.source!==window.parent||!e.data?.basaltStudio)return; // nur Elsewise darf mitreden
+    if(e.data.befehl){ausfuehren(e.data.befehl,e.data.wert);return}
     const w=offen.get(e.data.nr);if(!w)return;offen.delete(e.data.nr);
     e.data.fehler?w.fehler(new Error(e.data.fehler)):w.ok(e.data.antwort);
   });
 
-  // --- Knoepfe ------------------------------------------------------------------------------------------
-  // Bewusst ohne data-save o. ae., damit der Klick-Verteiler in editor.js sie in Ruhe laesst.
-  const knopf=(text,titel,fn,leise)=>{
-    const b=document.createElement("button");
-    b.className="btn"+(leise?" q":"");b.textContent=text;b.title=titel;
-    b.onclick=async()=>{b.disabled=true;try{await fn()}catch(err){msg(err.message,1)}finally{b.disabled=false}};
-    return b;
+  // --- Befehle von Elsewise -------------------------------------------------------------------------------
+  // Der Header des Editors ist hier ausgeblendet (studio.css). Die Knoepfe sitzen im Header von Elsewise und
+  // schicken nur noch einen dieser Namen.
+  const befehle={
+    reset:()=>$("[data-reset]").click(), // der alte Knopf ist unsichtbar, funktioniert aber noch
+    import:importieren,export:exportieren,check:pruefen,save:speichern,start:starten,
   };
-  const kopf=$(".top"),down=$("[data-save]"),laden=$("[data-load]");
-  laden.textContent="Import …";down.textContent="Export";down.classList.add("q");
-  kopf.append(
-    knopf("Check","Ask the engine whether it accepts this config",pruefen,1),
-    knopf("Save","Save in Elsewise",speichern),
-    knopf("Save/start","Save, check and start the engine with this config",starten));
+  let beschaeftigt=false;
+  async function ausfuehren(name,wert){
+    if(!Object.hasOwn(befehle,name)||beschaeftigt)return;
+    beschaeftigt=true;zeige([]);melden();
+    try{await befehle[name](wert)}catch(err){msg(err.message,1);zeige([{path:"error",message:err.message}])}
+    finally{beschaeftigt=false;melden()}
+  }
+
+  // --- Zustand an Elsewise melden --------------------------------------------------------------------------
+  // editor.js schreibt Meldungen und "modified" weiter in seinen (unsichtbaren) Header. Der MutationObserver
+  // ruft uns bei jeder Aenderung dort auf. So muss editor.js nichts von Elsewise wissen.
+  const melden=()=>window.parent.postMessage({basaltEditor:1,zustand:{
+    file:$("#fn").textContent,
+    message:$("#msg").textContent,
+    error:$("#msg").classList.contains("e"),
+    dirty:!!$("#dirty").textContent,
+    busy:beschaeftigt,
+  }},"*");
+  const kopf=$(".top");
+  new MutationObserver(melden).observe(kopf.querySelector(".st"),{childList:true,subtree:true,characterData:true,attributes:true});
+  hexGen++; // die Waben im ausgeblendeten Header muessen nicht weiter leuchten
 
   // --- Fehlerliste --------------------------------------------------------------------------------------
   const liste=document.createElement("div");liste.className="probs";liste.hidden=true;kopf.after(liste);
@@ -79,6 +94,23 @@
     await speichern();
     if(await pruefen()){msg("Starting …");await frage("start");msg("Started, see Monitor")}
   }
+
+  // Importiertes gilt als "modified", bis du es speicherst. Reset fuehrt zum zuletzt gespeicherten Stand zurueck.
+  function uebernehmen(name,neu){
+    if(neu?.version!==2)throw new Error("version must be 2");
+    cfg=neu;cfg.server??={};cfg.engine??={};cfg.models??=[];
+    sel=cfg.models.length?0:"S";q="";$("#q").value="";zeige([]);
+    msg("Imported "+name+", not saved yet");render();
+  }
+  async function importieren(){
+    const r=await frage("import");
+    if(r)uebernehmen(r.name,r.config); // false: Dialog abgebrochen
+  }
+  async function exportieren(){
+    if(await frage("export",cfg))msg("Exported");
+  }
+  // Auch eine Datei, die du auf den Editor ziehst, laeuft jetzt ueber uebernehmen().
+  load=async f=>{try{uebernehmen(f.name,JSON.parse(await f.text()))}catch(err){msg("Error while loading: "+err.message,1)}};
 
   // --- Vorschlagsliste mit den Modellen aus der Bibliothek ------------------------------------------------
   const vorschlag=document.createElement("datalist");vorschlag.id="modelle";document.body.append(vorschlag);

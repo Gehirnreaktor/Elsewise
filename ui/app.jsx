@@ -120,6 +120,8 @@ function App() {
   const [upgrade, setUpgrade] = useState(null);
   // Der Editor wird erst beim ersten Besuch geladen und bleibt danach im Hintergrund offen.
   const [editorOpened, openEditor] = useState(false);
+  // Platzhalter im Header: Jede Seite kann hier mit createPortal eigene Knoepfe hineinhaengen, siehe config.jsx.
+  const [headerSlot, setHeaderSlot] = useState(null);
   useEffect(() => {
     if (page === "Config editor") openEditor(true);
   }, [page]);
@@ -417,6 +419,7 @@ function App() {
                       ? "Config editor"
                       : "Preferences"}
           </strong>
+          <div className="headerslot" ref={setHeaderSlot} />
           {page === "Chat" ? (
             e.online ? (
               <select
@@ -513,7 +516,11 @@ function App() {
         )}
         {page === "Settings" && <Settings {...shared} />}
         {editorOpened && (
-          <ConfigEditor {...shared} visible={page === "Config editor"} />
+          <ConfigEditor
+            {...shared}
+            visible={page === "Config editor"}
+            headerSlot={headerSlot}
+          />
         )}
         {page === "Monitor" && <Monitor {...shared} samples={samples} />}
         <Chat
