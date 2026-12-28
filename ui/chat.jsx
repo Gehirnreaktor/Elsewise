@@ -4,6 +4,7 @@ import remarkGfm from "remark-gfm";
 import { Btn, Icon, IconBtn, mark, running, modelName } from "./common";
 import { Logo } from "./logo";
 import { highlight } from "./highlight.mjs";
+import { Topics } from "./topics";
 
 const plugins = [remarkGfm];
 // Zwischen Message und Code liegt react-markdown, das unser "copy" nicht weiterreichen wuerde. Ein Context geht daran vorbei:
@@ -186,7 +187,9 @@ export function Chat({
   const scroller = useRef(),
     box = useRef(),
     input = useRef(),
-    follow = useRef(true);
+    follow = useRef(true),
+    jumped = useRef(false);
+  const [overview, setOverview] = useState(0); // Hoehe der Uebersicht, 0 ist zu
   const e = s.engine,
     ready =
       !e.refreshing &&
@@ -209,7 +212,7 @@ export function Chat({
   useEffect(() => {
     if (visible && follow.current && scroller.current)
       scroller.current.scrollTop = scroller.current.scrollHeight;
-  }, [chat.messages, visible]);
+  }, [chat.messages, visible, overview]);
   async function send(retry = false) {
     if (streaming || !ready || (!retry && !draft.trim())) return;
     const previous = retry
@@ -308,6 +311,18 @@ export function Chat({
   const latest = useRef();
   latest.current = { send, run, notice };
   const [actions] = useState(() => ({
+    // Zu einer Nachricht springen (topics.jsx). Danach folgt der Chat dem Ende erst wieder, wenn du selbst dorthin scrollst.
+    jump: (index) => {
+      const el = scroller.current,
+        message = el.querySelector(".thread").children[index],
+        before = el.scrollTop;
+      follow.current = false;
+      message.scrollIntoView();
+      jumped.current = el.scrollTop !== before; // Dieses eine Scrollen war nicht deins, siehe onScroll.
+      message
+        .querySelector(".bubble")
+        .animate([{ background: "var(--st-accent-tint)", borderColor: "var(--st-accent)" }, {}], { duration: 1200, easing: "ease-in" });
+    },
     retry: () => latest.current.send(true),
     copy: async (text, done) => {
       if (await latest.current.run("copy", text)) latest.current.notice(done);
@@ -319,6 +334,10 @@ export function Chat({
         className="scroll"
         ref={scroller}
         onScroll={(ev) => {
+          if (jumped.current) {
+            jumped.current = false;
+            return;
+          }
           const el = ev.target;
           follow.current =
             el.scrollTop + el.clientHeight >= el.scrollHeight - 60;
@@ -389,6 +408,7 @@ export function Chat({
           </div>
         )}
       </div>
+      <Topics messages={chat.messages} height={overview} setHeight={setOverview} jump={actions.jump} />
       <div className="composer">
         <div className="st-composer">
           {image && (

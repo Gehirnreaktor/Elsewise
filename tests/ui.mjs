@@ -446,6 +446,51 @@ try {
   await button("Send").waitFor();
   assert.equal(await page.evaluate(() => window.changes), 0);
   assert.ok((await reasoningSent("x".repeat(13000))).every((r) => !r));
+  // Uebersicht: aufziehen, zu einer Frage springen, und das Modell holt einen nicht zurueck.
+  const grip = page.getByRole("separator", { name: "Chat overview" });
+  const topics = page.getByRole("navigation", { name: "Questions in this chat" });
+  const scroller = page.locator(".chat .scroll");
+  const atEnd = () => scroller.evaluate((el) => el.scrollTop + el.clientHeight >= el.scrollHeight - 2);
+  const drag = async (way) => {
+    const { x, y, width, height } = await grip.boundingBox();
+    await page.mouse.move(x + width / 2, y + height / 2);
+    await page.mouse.down();
+    await page.mouse.move(x + width / 2, y + height / 2 - way, { steps: 5 });
+    await page.mouse.up();
+  };
+  assert.equal(await topics.isVisible(), false);
+  assert.equal(await atEnd(), true);
+  await drag(150);
+  assert.equal(await grip.getAttribute("aria-valuenow"), "150");
+  assert.equal(await topics.getByRole("button").count(), 3);
+  assert.equal(await atEnd(), true); // das Ende bleibt sichtbar, auch wenn der Verlauf kleiner wird
+  await drag(2000);
+  assert.ok((await scroller.boundingBox()).height > 100);
+  await drag(-2000);
+  assert.equal(await topics.isVisible(), false);
+  await grip.click();
+  await page.getByLabel("Message", { exact: true }).fill("And now?");
+  await click("Send");
+  await button("Stop").waitFor();
+  await topics.getByRole("button", { name: "Continue" }).click();
+  const top = () =>
+    page.evaluate(() => {
+      const bubble = [...document.querySelectorAll(".bubble")].find((el) => el.textContent === "Continue");
+      return Math.round(bubble.getBoundingClientRect().top - document.querySelector(".chat .scroll").getBoundingClientRect().top);
+    });
+  assert.equal(await top(), 20);
+  await page.waitForTimeout(100);
+  await page.evaluate(() => window.finishReply()); // die Antwort waechst und wird fertig
+  await button("Send").waitFor();
+  assert.equal(await top(), 20);
+  await shot("topics");
+  // Wer selbst ans Ende scrollt, ist wieder dabei.
+  await scroller.evaluate((el) => (el.scrollTop = el.scrollHeight));
+  await page.waitForTimeout(100);
+  await grip.click();
+  await page.waitForTimeout(100);
+  assert.equal(await topics.isVisible(), false);
+  assert.equal(await atEnd(), true);
   await click("Monitor");
   await page.getByText("On demand").waitFor();
   assert.equal(await button("Copy API key").count(), 0);
