@@ -64,7 +64,7 @@ select {
   padding: 7px 10px;
   border: 1px solid var(--st-line);
   background: var(--st-surface);
-  border-radius: 8px;
+  border-radius: var(--st-r);
   cursor: pointer;
 }
 button {
@@ -136,20 +136,15 @@ input:disabled {
   max-width: 100%;
 }
 .st-btn {
-  border-radius: 12px;
+  border-radius: var(--st-r);
   flex-shrink: 0;
   white-space: nowrap;
-}
-.st-btn--primary {
-  box-shadow:
-    0 3px 6px #0000000d,
-    0 6px 12px #0000000c;
 }
 .st-btn--sm {
   height: 34px;
   padding: 0 13px;
   font-size: 13px;
-  border-radius: 10px;
+  border-radius: var(--st-r);
   gap: 7px;
 }
 .st-btn--sm .st-icon {
@@ -157,7 +152,7 @@ input:disabled {
   height: 16px;
 }
 .st-btn--icon {
-  border-radius: 9px;
+  border-radius: var(--st-r);
 }
 .nav__brand {
   font-weight: 860;
@@ -212,7 +207,7 @@ input:disabled {
   border: 1px solid var(--st-line);
   height: 60px;
   margin-bottom: 7px;
-  border-radius: 13px;
+  border-radius: var(--st-r);
   gap: 13px;
   padding: 0 13px;
 }
@@ -286,14 +281,12 @@ input:disabled {
   padding: 24px;
 }
 .st-card {
-  box-shadow:
-    0 2px 6px #00000009,
-    0 1px 2px #00000005;
+  box-shadow: none;
 }
 .setup {
   width: min(100%, 670px);
   padding: 24px 32px 28px;
-  border-radius: 25px;
+  border-radius: var(--st-r);
   box-shadow: var(--st-sh-card);
   background: var(--st-surface);
 }
@@ -303,7 +296,7 @@ input:disabled {
   width: calc(100% + 16px);
   height: 245px;
   margin: 0 -8px 24px;
-  border-radius: 20px;
+  border-radius: var(--st-r);
   background: #0b0d0f;
 }
 /* "What's new": durchsichtige Box vor dem Meer. */
@@ -322,7 +315,7 @@ input:disabled {
   overflow: auto;
   padding: 14px 18px;
   border: 1px solid #ffffff1f;
-  border-radius: 18px;
+  border-radius: var(--st-r);
   background: rgb(14 17 19 / 0.66);
   color: var(--st-ink);
 }
@@ -369,7 +362,7 @@ input:disabled {
   background: var(--st-bg);
   padding: 15px 16px;
   border: 1px solid var(--st-line-soft);
-  border-radius: 14px;
+  border-radius: var(--st-r);
   margin: 18px 0;
 }
 .hardware > .row > .st-icon,
@@ -385,7 +378,7 @@ input:disabled {
   font-size: 13px;
   color: var(--st-warn-text);
   background: var(--st-warn-tint);
-  border-radius: 10px;
+  border-radius: var(--st-r);
   padding: 11px 13px;
   margin-top: 10px;
   overflow-wrap: anywhere;
@@ -470,7 +463,7 @@ input:disabled {
   font-size: 13px;
 }
 .st-tabs {
-  border-radius: 12px;
+  border-radius: var(--st-r);
 }
 .st-tab {
   height: 32px;
@@ -483,7 +476,7 @@ input:disabled {
   background: var(--st-surface);
   color: var(--st-ink-muted);
   border: 1px solid var(--st-line);
-  border-radius: 12px;
+  border-radius: var(--st-r);
   height: 40px;
   padding: 0 13px;
   width: 230px;
@@ -520,7 +513,7 @@ input:disabled {
   z-index: 4;
   width: 320px;
   padding: 12px 15px;
-  border-radius: 12px;
+  border-radius: var(--st-r);
   background: var(--st-ink);
   color: var(--st-surface);
   font-weight: 400;
@@ -535,7 +528,7 @@ input:disabled {
   width: 76px;
   height: 34px;
   padding: 0 8px;
-  border-radius: 8px;
+  border-radius: var(--st-r);
   text-align: right;
   font: inherit;
 }
@@ -547,7 +540,7 @@ input:disabled {
 .collection {
   padding: 0;
   overflow: hidden;
-  border-radius: 16px;
+  border-radius: var(--st-r);
 }
 .pack {
   min-height: 78px;
@@ -580,7 +573,7 @@ input:disabled {
   place-items: center;
   background: var(--st-accent-tint);
   color: var(--st-accent-text);
-  border-radius: 12px;
+  border-radius: var(--st-r);
   width: 40px;
   height: 40px;
   flex: none;
@@ -608,7 +601,7 @@ dialog {
   background: var(--st-surface);
   color: inherit;
   border: 1px solid var(--st-line);
-  border-radius: 22px;
+  border-radius: var(--st-r);
   max-width: min(510px, 90%);
   width: 100%;
   box-shadow: var(--st-sh-pop);
@@ -644,7 +637,7 @@ dialog .link {
 .formrow .st-input,
 .formrow select {
   width: 128px;
-  border-radius: 10px;
+  border-radius: var(--st-r);
   height: 38px;
   flex: none;
 }
@@ -659,7 +652,7 @@ dialog .link {
   padding: 12px;
   border: 1px solid var(--st-line);
   background: var(--st-bg);
-  border-radius: 10px;
+  border-radius: var(--st-r);
   font-weight: 400;
   resize: vertical;
 }
@@ -693,7 +686,7 @@ h3 + .metrics {
   background: var(--st-code-bg);
   color: var(--st-code-ink);
   padding: 16px;
-  border-radius: 12px;
+  border-radius: var(--st-r);
   overflow: auto;
   font: 13px/1.6 var(--st-font-mono);
 }
@@ -708,7 +701,7 @@ code {
   padding: 3px 6px;
   background: var(--st-surface-2);
   border: 1px solid var(--st-line);
-  border-radius: 6px;
+  border-radius: var(--st-r);
   overflow-wrap: anywhere;
 }
 .chat {
@@ -720,7 +713,7 @@ code {
 .modelpick {
   height: 32px;
   background: var(--st-surface);
-  border-radius: 8px;
+  border-radius: var(--st-r);
   border: 1px solid var(--st-line);
   color: var(--st-ink-muted);
   font-size: 13px;
@@ -749,8 +742,7 @@ code {
 .welcome .st-btn {
   margin-top: 7px;
 }
-.thread,
-.composer {
+.thread {
   width: 100%;
   max-width: 860px;
   margin: 0 auto;
@@ -765,24 +757,51 @@ code {
 article {
   overflow-wrap: anywhere;
 }
-.user {
-  align-self: flex-end;
-  max-width: 86%;
-}
-.bubble {
+/* Eine Frage ist die Ueberschrift ihrer Antwort, die Linie trennt beide. Die Antwort erkennt man an der Linie links. */
+.question {
   white-space: pre-wrap;
-  padding: 14px 18px;
-  background: var(--st-surface);
-  border: 1px solid var(--st-line);
-  border-radius: 20px 20px 6px;
-  font-size: 15px;
+  padding: 2px 0 12px;
+  border-bottom: 1px solid var(--st-line);
+  font-size: 16px;
+  font-weight: 650;
+  line-height: 1.5;
+}
+.assistant {
+  padding-left: 18px;
+  border-left: 2px solid var(--st-accent);
+}
+.assistant:not(:last-child) {
+  margin-bottom: 22px;
 }
 .author {
-  line-height: 1.4;
-  font-weight: 700;
-  font-size: 13px;
-  margin-bottom: 14px;
-  gap: 7px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 26px;
+  font: 12px var(--st-font-mono);
+  color: var(--st-ink-muted);
+}
+.author .st-btn {
+  width: 26px;
+  height: 26px;
+  opacity: 0;
+}
+.user:hover .st-btn,
+.author .st-btn:focus-visible {
+  opacity: 1;
+}
+/* Ueberschriften in Antworten, nicht groesser als noetig */
+.markdown h1 {
+  font-size: 21px;
+}
+.markdown h1,
+.markdown h2,
+.markdown h3 {
+  margin: 20px 0 8px;
+  letter-spacing: -0.01em;
+}
+.markdown > :first-child {
+  margin-top: 0;
 }
 .markdown {
   font-size: 15px;
@@ -798,7 +817,7 @@ article {
   background: var(--st-code-bg);
   color: var(--st-code-ink);
   border: 1px solid var(--st-code-line);
-  border-radius: 12px;
+  border-radius: var(--st-r);
 }
 .codeblock pre {
   margin: 0;
@@ -891,28 +910,36 @@ article {
   height: 28px;
   width: 28px;
 }
+/* Fragen haben ihren Knopf oben, die leere Zeile faellt weg. */
 .user .meta {
-  justify-content: flex-end;
+  display: none;
 }
 .attachment,
 .thumb {
   max-height: 260px;
   max-width: 100%;
-  border-radius: 10px;
+  border-radius: var(--st-r);
 }
 .thumb {
   max-height: 60px;
 }
+/* Alles unter dem Verlauf gehoert zur Anwendung: eigene Flaeche, volle Breite, klare Linie. */
 .composer {
   flex: none;
-  padding-top: 10px;
+  background: var(--st-surface);
+  border-top: 1px solid var(--st-line);
+}
+.composer:focus-within {
+  border-color: var(--st-accent);
 }
 /* Uebersicht ueber einen langen Chat, siehe topics.jsx */
 .topicsGrip {
   flex: none;
-  height: 16px;
+  height: 9px;
   display: grid;
   place-items: center;
+  background: var(--st-surface-2);
+  border-top: 1px solid var(--st-line);
   cursor: row-resize;
   touch-action: none;
   outline: none;
@@ -920,9 +947,8 @@ article {
 .topicsGrip::before {
   content: "";
   width: 44px;
-  height: 4px;
-  border-radius: 2px;
-  background: color-mix(in srgb, var(--st-ink-muted) 45%, transparent);
+  height: 2px;
+  background: var(--st-ink-muted);
 }
 .topicsGrip:hover::before,
 .topicsGrip:focus-visible::before,
@@ -937,21 +963,20 @@ article {
   flex: none;
   max-height: 60%;
   overflow: auto;
-  border-block: 1px solid var(--st-line-soft);
+  background: var(--st-surface);
+  border-top: 1px solid var(--st-line);
 }
 .topics > div {
-  max-width: 860px;
-  margin: 0 auto;
-  padding: 8px 20px;
+  padding: 6px;
 }
 .topic {
   display: flex;
   align-items: baseline;
   gap: 12px;
   width: 100%;
-  padding: 7px 12px;
+  padding: 5px 14px;
   border: 0;
-  border-radius: 9px;
+  border-radius: var(--st-r);
   background: none;
   color: var(--st-ink-soft);
   font: 14px/1.4 var(--st-font);
@@ -967,7 +992,7 @@ article {
   flex: none;
   min-width: 20px;
   text-align: right;
-  font-size: 12px;
+  font: 12px var(--st-font-mono);
   color: var(--st-ink-muted);
 }
 .topic__text {
@@ -979,9 +1004,12 @@ article {
 .thread > article {
   scroll-margin-top: 20px;
 }
-.st-composer {
-  padding: 14px;
-  border-radius: 22px;
+.composer .st-composer {
+  padding: 10px 18px 12px;
+  background: none;
+  border: 0;
+  box-shadow: none;
+  border-radius: var(--st-r);
 }
 .st-composer textarea {
   field-sizing: content;
@@ -991,9 +1019,6 @@ article {
   line-height: 1.5;
   resize: none;
   font-size: 15px;
-}
-.st-composer:focus-within {
-  border-color: var(--st-accent);
 }
 .st-composer select {
   font-size: 12px;
@@ -1005,7 +1030,7 @@ article {
   bottom: 26px;
   left: 50%;
   transform: translateX(-50%);
-  border-radius: 12px;
+  border-radius: var(--st-r);
   background: var(--st-ink);
   color: var(--st-surface);
   padding: 12px 18px;
@@ -1064,6 +1089,24 @@ article {
   font-size: 13px;
   font-weight: 550;
 }
+/* Messwerte unter einer Antwort, durch feine Striche getrennt */
+.meta:has(.stats) {
+  margin-top: 10px;
+}
+.stats {
+  display: flex;
+  flex-wrap: wrap;
+  row-gap: 4px;
+  margin-left: 6px;
+  font: 12px/1.3 var(--st-font-mono);
+}
+.stats > span {
+  padding: 0 10px;
+  border-left: 1px solid var(--st-line);
+}
+.stats > span:first-child {
+  color: var(--st-accent-text);
+}
 .speed {
   display: inline-flex;
   align-items: center;
@@ -1075,7 +1118,7 @@ article {
 }
 .hf {
   padding: 7px 8px 7px 15px;
-  border-radius: 14px;
+  border-radius: var(--st-r);
   border: 1px solid var(--st-line);
   background: var(--st-surface);
   color: var(--st-ink-muted);
@@ -1100,7 +1143,7 @@ article {
   font-size: 13px;
   padding: 12px 14px;
   background: var(--st-accent-tint);
-  border-radius: 12px;
+  border-radius: var(--st-r);
 }
 .apiHint .small {
   margin-top: 3px;
@@ -1147,7 +1190,7 @@ article {
   padding: 4px 9px;
   border: 1px solid var(--st-line);
   color: var(--st-ink-muted);
-  border-radius: 20px;
+  border-radius: var(--st-r);
   font-size: 12px;
   font-weight: 600;
 }
@@ -1199,7 +1242,7 @@ select.modelpick {
 .fitReport {
   background: var(--st-surface);
   border: 1px solid var(--st-line);
-  border-radius: 12px;
+  border-radius: var(--st-r);
   padding: 14px;
 }
 .fitPanel [role="alert"] {
@@ -1283,7 +1326,7 @@ select.modelpick {
   padding: 8px;
   background: var(--st-surface);
   border: 1px solid var(--st-line);
-  border-radius: 12px;
+  border-radius: var(--st-r);
   box-shadow: 0 8px 24px #0003;
 }
 /* Gemessen wird der Header selbst, nicht das Fenster: Er ist je nach Seitenleiste verschieden breit. */
@@ -1400,7 +1443,7 @@ dialog:has(.idea) {
   color: var(--st-ink);
   background: var(--st-bg);
   border: 1px solid var(--st-line);
-  border-radius: 12px;
+  border-radius: var(--st-r);
   font: 14px/1.55 var(--st-font);
 }
 .idea label {

@@ -179,7 +179,7 @@ try {
               data: {
                 reason: "stop",
                 tokensPerSecond: 32.56,
-                usage: { completion_tokens: 13 },
+                usage: { prompt_tokens: 187, completion_tokens: 13 },
               },
             };
           case "windowColors":
@@ -370,7 +370,11 @@ try {
   await page.getByText("Live · 44.2 tok/s").waitFor();
   await page.evaluate(() => window.finishReply());
   await page.getByText("32.6 tok/s").waitFor();
-  assert.equal(await page.locator(".speed").count(), 1);
+  assert.equal(await page.locator(".speed").count(), 0);
+  const stats = await page.locator(".stats").innerText();
+  assert.match(stats, /13 tokens/);
+  assert.match(stats, /first token \d+\.\d\d s/);
+  assert.match(stats, /context 200/);
   // Code ist eingefaerbt, und der Text bleibt dabei vollstaendig.
   assert.equal(await page.locator(".markdown pre .code-kw").innerText(), "const");
   assert.equal(await page.locator(".markdown pre .code-num").innerText(), "1");
@@ -475,8 +479,8 @@ try {
   await topics.getByRole("button", { name: "Continue" }).click();
   const top = () =>
     page.evaluate(() => {
-      const bubble = [...document.querySelectorAll(".bubble")].find((el) => el.textContent === "Continue");
-      return Math.round(bubble.getBoundingClientRect().top - document.querySelector(".chat .scroll").getBoundingClientRect().top);
+      const question = [...document.querySelectorAll(".question")].find((el) => el.textContent === "Continue");
+      return Math.round(question.closest("article").getBoundingClientRect().top - document.querySelector(".chat .scroll").getBoundingClientRect().top);
     });
   assert.equal(await top(), 20);
   await page.waitForTimeout(100);

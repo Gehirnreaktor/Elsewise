@@ -77,7 +77,7 @@
   height: 36px;
   padding: 0 10px;
   border: 0;
-  border-radius: 10px;
+  border-radius: var(--st-r);
   background: transparent;
   color: var(--st-ink-soft);
   font: 500 var(--st-fs-md)/1 var(--st-font);
@@ -122,7 +122,7 @@
   height: 32px;
   padding: 0 10px;
   border: 0;
-  border-radius: 8px;
+  border-radius: var(--st-r);
   background: transparent;
   color: var(--st-ink-muted);
   font: 400 var(--st-fs-sm)/1 var(--st-font);

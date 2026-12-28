@@ -16,8 +16,9 @@
   --st-s-1:4px; --st-s-2:8px; --st-s-3:12px; --st-s-4:16px; --st-s-5:20px;
   --st-s-6:24px; --st-s-8:32px; --st-s-10:40px; --st-s-12:48px; --st-s-16:64px;
 
-  /* radius */
-  --st-r-sm:8px; --st-r-md:14px; --st-r-lg:20px; --st-r-xl:24px; --st-r-pill:9999px;
+  /* radius: Elsewise ist geradlinig. Diese eine Zahl gilt ueberall, 0px macht alles eckig. */
+  --st-r:6px;
+  --st-r-sm:var(--st-r); --st-r-md:var(--st-r); --st-r-lg:var(--st-r); --st-r-xl:var(--st-r); --st-r-pill:var(--st-r);
 
   /* motion (derived) */
   --st-ease:cubic-bezier(.2,.7,.2,1); --st-dur:160ms;

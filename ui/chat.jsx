@@ -1,7 +1,7 @@
 import { createContext, memo, useContext, useEffect, useMemo, useRef, useState } from "react";
 import Markdown from "react-markdown";
 import remarkGfm from "remark-gfm";
-import { Btn, Icon, IconBtn, mark, running, modelName } from "./common";
+import { Btn, Icon, IconBtn, running, modelName } from "./common";
 import { Logo } from "./logo";
 import { highlight } from "./highlight.mjs";
 import { Topics } from "./topics";
@@ -50,18 +50,45 @@ const components = {
     </span>
   ),
 };
+// Die Messwerte unter einer fertigen Antwort. Was die Engine nicht meldet, faellt weg.
+// Neuer Wert: eine Zeile [Text, Erklaerung] dazu, sie erscheint als eigenes Feld.
+function Stats({ m }) {
+  const number = (n) => n.toLocaleString("en-US");
+  const { prompt_tokens: read, completion_tokens: written } = m.usage || {};
+  const used = read + written;
+  const values = [
+    m.tokensPerSecond > 0 && [
+      m.tokensPerSecond.toFixed(1) + " tok/s" + (m.average ? " overall" : ""),
+      m.average ? "Average output per second including prompt processing" : "Decode speed reported by Basalt for this reply",
+    ],
+    written >= 0 && [number(written) + " tokens", "Length of this reply, including reasoning"],
+    m.firstToken && ["first token " + m.firstToken + " s", "Time until the model started to answer"],
+    m.seconds && ["total " + m.seconds + " s", "Time for the whole reply"],
+    used > 0 && [
+      "context " + number(used) + (m.context ? ` / ${number(m.context)} (${Math.round((used / m.context) * 100)} %)` : ""),
+      "How much of the context this chat fills after this reply",
+    ],
+  ].filter(Boolean);
+  return (
+    <span className="stats">
+      {values.map(([text, title]) => (
+        <span key={title} title={title}>
+          {text}
+        </span>
+      ))}
+    </span>
+  );
+}
 // memo: Waehrend das Modell schreibt, kommt bei jedem Bild ein neuer Stand. Neu gezeichnet wird nur die Nachricht, die sich
 // geaendert hat. Das klappt nur, wenn auch copy und retry dieselben bleiben, siehe "latest" in Chat.
-const Message = memo(function Message({ m, copy, retry }) {
+const Message = memo(function Message({ m, number, copy, retry }) {
   const user = m.role === "user";
   return (
     <article className={user ? "user" : "assistant"}>
-      {!user && (
-        <div className="author row">
-          <img src={mark} height="21" />
-          {m.model}
-        </div>
-      )}
+      <div className="author">
+        {user ? "Question " + number : m.model}
+        {user && <IconBtn name="copy" size={14} title="Copy message" onClick={() => copy(m.text, "Message copied")} />}
+      </div>
       {m.thinking && (
         <details className="thought">
           <summary>Reasoning</summary>
@@ -70,7 +97,7 @@ const Message = memo(function Message({ m, copy, retry }) {
       )}
       {m.image && <img className="attachment" src={m.image} />}
       {user ? (
-        <div className="bubble">{m.text}</div>
+        <div className="question">{m.text}</div>
       ) : (
         <div className="markdown">
           <Copy value={copy}>
@@ -87,7 +114,7 @@ const Message = memo(function Message({ m, copy, retry }) {
       )}
       {m.error && <div className="warning">{m.error}</div>}
       <div className="row meta">
-        {m.text && (
+        {!user && m.text && (
           <IconBtn
             name="copy"
             size={16}
@@ -117,28 +144,13 @@ const Message = memo(function Message({ m, copy, retry }) {
             Live · {m.liveRate.toFixed(1)} tok/s
           </span>
         )}
-        {!m.pending && m.tokensPerSecond > 0 && (
-          <span
-            className="speed"
-            title={
-              m.average
-                ? "Average output per second including prompt processing"
-                : "Decode speed reported by Basalt for this reply"
-            }
-          >
-            <Icon name="activity" size={14} />
-            {m.tokensPerSecond.toFixed(1)} tok/s{m.average ? " overall" : ""}
-          </span>
-        )}
-        {m.usage && (
-          <span>
-            {m.usage.completion_tokens} output tokens · {m.seconds}s
-          </span>
-        )}
+        {!user && !m.pending && <Stats m={m} />}
       </div>
     </article>
   );
 });
+// Die wievielte Frage steht an dieser Stelle? Dieselbe Nummer steht in der Uebersicht.
+const questions = (messages, index) => messages.slice(0, index + 1).filter((m) => m.role === "user").length;
 function toAPI(m) {
   const content = m.image
     ? [
@@ -231,6 +243,7 @@ export function Chat({
       thinking: "",
       pending: true,
       model: modelName(e.info),
+      context: e.context,
     };
     const next = {
       ...chat,
@@ -252,6 +265,8 @@ export function Chat({
     incoming.current = (delta) => {
       if (delta.requestId !== requestId) return;
       if ("liveRate" in delta) answer.liveRate = delta.liveRate;
+      if (!answer.firstToken && (delta.text || delta.thinking))
+        answer.firstToken = ((performance.now() - start) / 1000).toFixed(2);
       answer.text += delta.text || "";
       answer.thinking += delta.thinking || "";
       if (!frame)
@@ -320,8 +335,8 @@ export function Chat({
       message.scrollIntoView();
       jumped.current = el.scrollTop !== before; // Dieses eine Scrollen war nicht deins, siehe onScroll.
       message
-        .querySelector(".bubble")
-        .animate([{ background: "var(--st-accent-tint)", borderColor: "var(--st-accent)" }, {}], { duration: 1200, easing: "ease-in" });
+        .querySelector(".question")
+        .animate([{ color: "var(--st-accent-text)" }, {}], { duration: 1200, easing: "ease-in" });
     },
     retry: () => latest.current.send(true),
     copy: async (text, done) => {
@@ -394,6 +409,7 @@ export function Chat({
               <Message
                 m={m}
                 key={i}
+                number={m.role === "user" ? questions(chat.messages, i) : 0}
                 copy={actions.copy}
                 retry={
                   i === chat.messages.length - 1 &&

@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Straighter look: small corners everywhere instead of round shapes.
+- The chat shows your question as a heading above its answer, and clear lines separate the conversation from the controls.
+- Each reply shows its measurements: speed, tokens, time to the first token, total time and how full the context is.
 - Code in the chat is colored, and code blocks stand out from the text in the dark design too. Long chats stay smooth while the model writes.
 - Code blocks name their language. Point at a block to copy only its code.
 - Overview for long chats: drag up the handle above the message box, or click it, to see all your questions. Click one to jump there.
