@@ -127,6 +127,9 @@ export function Agent({ run, model, visible, headerSlot, sideSlot, incoming, new
         createPortal(
           <div className="navsessions">
             <div className="navgroup__label">Projects</div>
+            <button className="navsession" onClick={add}>
+              <span className="navsession__title">+ Add project folder</span>
+            </button>
             {projects.map((folder) => {
               const here = folder === session?.folder;
               return (
@@ -151,9 +154,6 @@ export function Agent({ run, model, visible, headerSlot, sideSlot, incoming, new
                 </div>
               );
             })}
-            <button className="navsession" onClick={add}>
-              <span className="navsession__title">+ Add project folder</span>
-            </button>
           </div>,
           sideSlot,
         )}
