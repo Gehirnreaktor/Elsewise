@@ -51,9 +51,18 @@ function find(profile, folder) {
   if (!fs.existsSync(folder)) throw Error("This folder no longer exists: " + folder);
   return entry;
 }
+// Wo der Dialog fuer einen neuen Ordner aufgehen soll: dort, wo das neueste Projekt liegt. Liegt es direkt auf einem
+// Laufwerk wie E:\Projekte, dann in dem Ordner selbst. Undefined ueberlaesst Windows die Wahl.
+function startFolder(profile) {
+  const [newest] = list(profile);
+  if (!newest) return undefined;
+  const parent = path.dirname(newest);
+  const place = path.dirname(parent) === parent ? newest : parent;
+  return fs.existsSync(place) ? place : undefined;
+}
 const markUsed = (profile, folder) =>
   save(
     profile,
     read(profile).map((e) => (e.folder === folder ? { ...e, used: true } : e)),
   );
-module.exports = { list, add, remove, find, markUsed };
+module.exports = { list, add, remove, find, startFolder, markUsed };

@@ -4,7 +4,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
-const { list, add, remove, find, markUsed } = require("../desktop/projects.cjs");
+const { list, add, remove, find, startFolder, markUsed } = require("../desktop/projects.cjs");
 
 test("projects are separate folders and leave the list without being deleted", (t) => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "projects-"));
@@ -14,8 +14,10 @@ test("projects are separate folders and leave the list without being deleted", (
   const [a, b] = ["a", "b"].map((name) => path.join(home, name));
   for (const dir of [profile, a, b]) fs.mkdirSync(dir, { recursive: true });
   assert.deepEqual(list(profile), []);
+  assert.equal(startFolder(profile), undefined);
   assert.equal(add(profile, a, home), a);
   add(profile, b, home);
+  assert.equal(startFolder(profile), home); // dort liegt b
   markUsed(profile, a);
   add(profile, a, home); // schon dabei: Reihenfolge und "used" bleiben
   assert.deepEqual(list(profile), [b, a]);
@@ -28,4 +30,8 @@ test("projects are separate folders and leave the list without being deleted", (
   assert.ok(fs.existsSync(a));
   fs.rmdirSync(b);
   assert.throws(() => find(profile, b), /no longer exists/);
+  // Direkt auf dem Laufwerk: der Ordner selbst, nicht das ganze Laufwerk
+  const top = path.join(path.parse(root).root, path.relative(path.parse(root).root, root).split(path.sep)[0]);
+  fs.writeFileSync(path.join(profile, "agent-projects.json"), JSON.stringify([{ folder: top }]));
+  assert.equal(startFolder(profile), top);
 });

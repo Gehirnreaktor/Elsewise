@@ -680,6 +680,7 @@ async function run(name, arg) {
     case "agentAdd": {
       const pick = await dialog.showOpenDialog(win, {
         title: "Choose or create a project folder",
+        defaultPath: projects.startFolder(profile),
         properties: ["openDirectory", "createDirectory"],
       });
       if (pick.canceled) return false;
