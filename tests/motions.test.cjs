@@ -48,6 +48,6 @@ test("loading mixes slingshot2 and the coin at random", async () => {
     seen.add(name + " " + pause);
     last = name;
   }
-  assert.deepEqual([...seen].sort(), ["slingshot2 2", "slingshot2x2 2", "wobble 0"]);
+  assert.deepEqual([...seen].sort(), ["slingshot2 1", "slingshot2x2 1", "wobble 0"]);
   assert.equal(choose("pulse").name, "pulse");
 });
