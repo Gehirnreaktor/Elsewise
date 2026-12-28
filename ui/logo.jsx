@@ -11,8 +11,8 @@ const color = "#7C42CB";
 const tail = 40; // aus so vielen Teilen besteht er
 const step = 0.005; // Sekunden zwischen zwei Teilen. Groesser heisst laenger.
 const tailEnd = "white"; // Am Elektron ist er lila, ab der Haelfte hat er diese Farbe.
-const fade = 2; // Wie frueh er durchsichtig wird. 1: erst spaet und hart, 5: sehr frueh
-const blur = 0.4; // Unschaerfe am Rand. 0 ist gestochen scharf.
+const fade = 3.75; // Wie frueh er durchsichtig wird. 1: erst spaet und hart, 5: sehr frueh
+const blur = 0.95; // Unschaerfe am Rand. 0 ist gestochen scharf.
 const calm = matchMedia("(prefers-reduced-motion: reduce)");
 
 // Setzt das Bild direkt im SVG. React bekommt davon nichts mit, sonst muesste es 60-mal pro Sekunde alles neu pruefen.
