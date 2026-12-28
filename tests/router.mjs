@@ -234,7 +234,7 @@ try {
   assert.equal(await ctx.inputValue(), "32768");
   await side("B");
   await ask("B");
-  await click("New chat");
+  await click("+ Add new chat");
   assert.equal(await page.getByLabel("Elsewise chat model").inputValue(), "A");
   await page.getByLabel("Message", { exact: true }).fill("Hello");
   await click("Send");

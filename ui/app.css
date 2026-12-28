@@ -254,8 +254,7 @@ input:disabled {
 .app[data-rail="true"] .nav__scroll {
   justify-content: flex-start;
 }
-.app[data-rail="true"] .navitem,
-.app[data-rail="true"] .nav-new {
+.app[data-rail="true"] .navitem {
   justify-content: center;
   height: 44px;
   width: 44px;

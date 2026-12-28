@@ -334,7 +334,7 @@ try {
   assert.equal(await page.locator(".speed").count(), 1);
   await page.setViewportSize({ width: 1280, height: 820 });
   await shot("chat");
-  await click("New chat");
+  await click("+ Add new chat");
   await click("Explain this function");
   await page.getByText("Test reply", { exact: true }).waitFor();
   await page.getByText("32.6 tok/s").waitFor();
@@ -446,8 +446,14 @@ try {
   await load({ phase: "loading", online: true, loadingId: "basalt", percent: 99 });
   await page.getByText(/^Almost ready · \d+ s$/).waitFor();
   await page.locator(".loadingBar .finishing").waitFor();
-  await click("New chat");
+  await side.getByRole("button", { name: "Chat", exact: true }).click();
+  await click("+ Add new chat");
   await page.locator('.welcome .logo[data-motion="loading"]').waitFor();
+  // Eingeklappte Leiste: Auch dort gibt es den Weg zu einem neuen Chat.
+  await click("Hide sidebar");
+  await button("Add new chat").waitFor();
+  await shot("rail");
+  await click("Show sidebar");
   await shot("connecting");
   await load({ phase: "ready", online: true, modelId: "basalt", info: { status: "loaded" } });
   await page.locator('.welcome .logo[data-motion="idle"]').waitFor();

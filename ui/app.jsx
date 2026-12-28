@@ -295,16 +295,6 @@ function App() {
           />
         </div>
         <div className="nav__scroll">
-          <Btn
-            className="nav-new"
-            variant="primary"
-            icon="new-chat"
-            title="New chat"
-            aria-label="New chat"
-            onClick={newChat}
-          >
-            {!rail && "New chat"}
-          </Btn>
           {ownSide ? (
             <div ref={setSideSlot} />
           ) : !rail ? (
@@ -340,6 +330,9 @@ function App() {
                 )}
               </div>
               <div className="navsessions">
+                <button className="navsession" title="Ctrl+N" onClick={newChat}>
+                  <span className="navsession__title">+ Add new chat</span>
+                </button>
                 {chats.map((c) => (
                   <div key={c.id} className="row">
                     <button
@@ -369,14 +362,17 @@ function App() {
               </div>
             </div>
           ) : (
-            <IconBtn
-              name="search"
-              title="Search chats"
-              onClick={() => {
-                search("");
-                collapse(false);
-              }}
-            />
+            <>
+              <IconBtn name="new-chat" title="Add new chat" onClick={newChat} />
+              <IconBtn
+                name="search"
+                title="Search chats"
+                onClick={() => {
+                  search("");
+                  collapse(false);
+                }}
+              />
+            </>
           )}
         </div>
         <div className="nav__foot">
