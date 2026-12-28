@@ -126,7 +126,8 @@ export function Agent({ run, model, visible, headerSlot, incoming }) {
               {model
                 ? "It uses the model loaded in Elsewise: " + model + "."
                 : "No model is loaded in Elsewise, so it starts with the one from your Pi settings."}{" "}
-              Like in any other terminal, it can change files and run commands without asking.
+              It asks before it runs a command or changes a file outside that folder. A command you allow can reach your
+              whole PC.
             </p>
             <Btn variant="primary" icon="folder" onClick={() => start({})}>
               Choose folder and start Pi

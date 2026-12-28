@@ -46,10 +46,11 @@ function args({ dir, model, resume }) {
   // Pi kann nicht in app.asar hineinsehen. Deshalb bekommt es jedes Mal eine frische Kopie der Erweiterung.
   const extension = path.join(dir, "elsewise-pi.ts");
   fs.mkdirSync(dir, { recursive: true });
-  fs.writeFileSync(
-    extension,
-    fs.readFileSync(path.join(__dirname, "pi-extension.mjs")),
-  );
+  for (const [from, to] of [
+    ["pi-extension.mjs", extension],
+    ["pi-guard.mjs", path.join(dir, "pi-guard.mjs")],
+  ])
+    fs.writeFileSync(to, fs.readFileSync(path.join(__dirname, from)));
   return [
     ...["--extension", extension],
     ...(model ? ["--provider", "elsewise", "--model", model.id] : []),

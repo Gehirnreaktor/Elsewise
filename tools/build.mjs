@@ -21,8 +21,9 @@ await Promise.all([
     outfile: "dist/main.cjs",
   }),
   copyFile("desktop/preload.cjs", "dist/preload.cjs"),
-  // Laeuft in Pi, nicht in Elsewise. Deshalb eine eigene Datei statt ein Teil von main.cjs.
+  // Beide laufen in Pi, nicht in Elsewise. Deshalb eigene Dateien statt ein Teil von main.cjs.
   copyFile("desktop/agents/pi-extension.mjs", "dist/pi-extension.mjs"),
+  copyFile("desktop/agents/pi-guard.mjs", "dist/pi-guard.mjs"),
   cp("ui/editor", "dist/editor", { recursive: true }),
   writeFile(
     "dist/index.html",

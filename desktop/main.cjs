@@ -181,15 +181,14 @@ const modelFile = path.join(agentDir, "model.json");
 let sharedModel = null; // was zuletzt in modelFile stand
 // Das Modell, das im Chat gewaehlt ist, so wie ein Agent es braucht. Null, solange keines geladen ist.
 function agentModel() {
-  const { online, modelId, context } = engine.state;
+  const { online, modelId, context, info } = engine.state;
   if (!online || !modelId) return null;
-  const size = context || 32768;
   return {
     url: engine.url + "/v1",
     key: engine.key,
     id: modelId,
-    context: size,
-    maxTokens: Math.min(16384, Math.floor(size / 2)), // Rest bleibt fuer Dateien und Verlauf
+    context,
+    efforts: info?.reasoning?.supported_efforts, // Denkstufen, z. B. none, low, high
   };
 }
 // Haelt modelFile aktuell, solange der Agent laeuft. Danach verschwindet sie, denn darin steht der Schluessel.
