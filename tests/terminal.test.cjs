@@ -132,7 +132,7 @@ test("Pi gets the model from Elsewise and notices a new key", async (t) => {
     setModel: async (id) => chosen.push(id),
     on: (name, fn) => (on[name] = fn),
   });
-  on.session_start({}, ctx);
+  on.session_start({ reason: "startup" }, ctx);
   await tick();
   assert.deepEqual([keys, chosen], [["old"], []]); // nichts Neues
   fs.writeFileSync(file, JSON.stringify({ ...model, key: "new", id: "m2" }));
@@ -193,7 +193,8 @@ test("files outside the folder and commands need a yes", async (t) => {
   const cwd = path.join(root, "app");
   for (const dir of [cwd, path.join(root, "app-2")]) fs.mkdirSync(dir);
   fs.symlinkSync(path.join(root, "app-2"), path.join(cwd, "link"), "junction");
-  const guard = createGuard();
+  const memory = path.join(root, "allowed.json");
+  const guard = createGuard(memory);
   const asked = [];
   let choice = 2; // 0: einmal, 1: fuer diese Sitzung, 2: nein
   const ctx = {
@@ -231,7 +232,16 @@ test("files outside the folder and commands need a yes", async (t) => {
   choice = 2;
   assert.equal(await may("bash", { command: "del x" }), true);
   assert.equal(await may("other", {}), false);
+  // Pi wird beendet und neu gestartet: Ein neuer Waechter mit derselben Datei weiss noch Bescheid.
+  const later = createGuard(memory);
+  assert.equal((await later.check({ toolName: "bash", input: { command: "dir" } }, ctx))?.block, true);
+  later.restore();
+  assert.equal(await later.check({ toolName: "bash", input: { command: "dir" } }, ctx), undefined);
+  assert.equal(await later.check({ toolName: "write", input: { path: "../app-2/x" } }, ctx), undefined);
   guard.reset();
+  const fresh = createGuard(memory);
+  fresh.restore();
+  assert.equal((await fresh.check({ toolName: "bash", input: { command: "dir" } }, ctx))?.block, true);
   assert.equal(await may("bash", { command: "dir" }), false);
 
   choice = undefined; // Esc

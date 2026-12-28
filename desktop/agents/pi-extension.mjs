@@ -100,10 +100,14 @@ export default function (pi) {
     const found = ctx.modelRegistry.find("elsewise", next.id);
     if (found) await pi.setModel(found);
   }
-  const guard = createGuard();
+  const guard = createGuard(process.env.ELSEWISE_ALLOWED_FILE);
   pi.on("tool_call", guard.check);
-  pi.on("session_start", (_event, ctx) => {
-    guard.reset();
+  pi.on("session_start", ({ reason, previousSessionFile }, ctx) => {
+    // Pi ist gerade gestartet oder hat sich neu geladen: Dann gilt weiter, was du erlaubt hast.
+    // Hast du in Pi selbst die Sitzung gewechselt, z. B. mit /new, faengt es von vorn an.
+    const started = ["startup", "reload"].includes(reason) || (reason === "resume" && !previousSessionFile);
+    if (started) guard.restore();
+    else guard.reset();
     clearInterval(timer);
     if (model)
       ctx.ui?.notify(

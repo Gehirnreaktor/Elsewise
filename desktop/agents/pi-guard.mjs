@@ -40,16 +40,26 @@ const once = "Allow once";
 const deny = "Deny";
 const no = (reason) => ({ block: true, reason });
 
-export function createGuard() {
-  // Was du "for this session" erlaubt hast. Mit jeder neuen Sitzung beginnt es wieder leer.
+// file: Hier merkt sich der Waechter, was du "for this session" erlaubt hast. Wechselst du das Projekt, wird Pi beendet
+// und spaeter neu gestartet. Ohne die Datei haette es deine Antwort dann vergessen. Elsewise loescht sie, wenn du eine
+// neue Sitzung beginnst oder Elsewise neu startest (siehe main.cjs).
+export function createGuard(file) {
   const tools = new Set(),
     folders = new Set();
+  function save() {
+    try {
+      fs.writeFileSync(file, JSON.stringify({ tools: [...tools], folders: [...folders] }));
+    } catch {} // Dann fragt Pi nach dem naechsten Wechsel eben noch einmal.
+  }
 
   // Fragt dich in Pi. Esc zaehlt wie Deny, und ohne Oberflaeche kann niemand antworten.
   async function ask(ctx, title, always, remember) {
     if (!ctx.hasUI) return false;
     const answer = await ctx.ui.select(title, [once, always, deny]);
-    if (answer === always) remember();
+    if (answer === always) {
+      remember();
+      save();
+    }
     return answer === once || answer === always;
   }
   // Gibt nichts zurueck, wenn Pi weitermachen darf, sonst { block: true, reason }. Den Grund liest das Modell.
@@ -87,9 +97,19 @@ export function createGuard() {
     return no("The user did not allow this. Do not try it another way. Ask what to do instead.");
   }
   return {
+    // Eine neue Sitzung: Alles wieder auf Anfang.
     reset() {
       tools.clear();
       folders.clear();
+      save();
+    },
+    // Dieselbe Sitzung geht weiter.
+    restore() {
+      try {
+        const saved = JSON.parse(fs.readFileSync(file, "utf8"));
+        for (const name of saved.tools) tools.add(name);
+        for (const folder of saved.folders) folders.add(folder);
+      } catch {} // noch nichts erlaubt
     },
     async check(event, ctx) {
       try {

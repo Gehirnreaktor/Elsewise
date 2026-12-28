@@ -14,6 +14,7 @@ const {
 const path = require("node:path");
 const { pathToFileURL } = require("node:url");
 const fs = require("node:fs");
+const { createHash } = require("node:crypto");
 const { persistentKey } = require("./api.cjs");
 const { inspect, Engine } = require("./engine.cjs");
 const { download, space } = require("./download.cjs");
@@ -179,6 +180,18 @@ const terminal = new Terminal((event) => {
 let agentFolder = null; // Ordner, in dem der Agent zuletzt gestartet wurde
 const agentDir = path.join(profile, "agents");
 const modelFile = path.join(agentDir, "model.json");
+// Was du Pi "for this session" erlaubt hast, eine Datei je Projekt. Gilt hoechstens, bis du Elsewise beendest.
+const allowedDir = path.join(agentDir, "allowed");
+const allowedFile = (folder) =>
+  path.join(allowedDir, createHash("sha256").update(folder).digest("hex").slice(0, 16) + ".json");
+let allowedReady = false;
+function prepareAllowed(folder, resume) {
+  // Beim ersten Start nach dem Oeffnen von Elsewise: alte Erlaubnisse weg
+  if (!allowedReady) fs.rmSync(allowedDir, { recursive: true, force: true });
+  allowedReady = true;
+  fs.mkdirSync(allowedDir, { recursive: true });
+  if (!resume) fs.rmSync(allowedFile(folder), { force: true });
+}
 let sharedModel = null; // was zuletzt in modelFile stand
 // Das Modell, das im Chat gewaehlt ist, so wie ein Agent es braucht. Null, solange keines geladen ist.
 function agentModel() {
@@ -702,12 +715,14 @@ async function run(name, arg) {
           await new Promise((resolve) => setTimeout(resolve, 100));
       }
       const model = agentModel();
-      const args = pi.args({ dir: agentDir, model, resume: arg.resume && used });
+      const resume = !!arg.resume && used;
+      const args = pi.args({ dir: agentDir, model, resume });
+      prepareAllowed(folder, resume);
       fs.rmSync(modelFile, { force: true }); // Rest von einem Absturz
       terminal.start([...command, ...args], {
         ...arg,
         cwd: folder,
-        env: { ELSEWISE_MODEL_FILE: modelFile },
+        env: { ELSEWISE_MODEL_FILE: modelFile, ELSEWISE_ALLOWED_FILE: allowedFile(folder) },
       });
       agentFolder = folder;
       projects.markUsed(profile, folder);
