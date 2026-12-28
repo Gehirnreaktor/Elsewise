@@ -159,6 +159,22 @@ try {
                 usage: { completion_tokens: 13 },
               },
             };
+          case "terminalStart": {
+            window.agentStart = arg;
+            const say = (event) => window.listener({ terminal: event });
+            say({ started: { name: "Pi", folder: "D:\\Projects\\Todo app" } });
+            say({ data: "\x1b[36mWelcome to Pi\x1b[0m\r\n> " });
+            return { data: true };
+          }
+          case "terminalInput":
+            window.typed = (window.typed || "") + arg;
+            return {};
+          case "terminalSize":
+            window.terminalSize = arg;
+            return {};
+          case "terminalStop":
+            window.listener({ terminal: { exit: 0 } });
+            return {};
           case "save":
             history.set(arg.id, arg);
             break;
@@ -317,6 +333,34 @@ try {
   assert.equal(await page.evaluate(() => window.copied), "Gemma-4-12B-it-F8");
   await click("Switch theme");
   await shot("monitor");
+  await click("Agent");
+  await page.getByText("It uses the model loaded in Elsewise").waitFor();
+  await click("Choose folder and start Pi");
+  await page.locator(".xterm-rows").getByText("Welcome to Pi").waitFor();
+  // Tasten gehen an Pi, auch die, die Elsewise sonst selbst benutzt (Strg+F: Chats suchen).
+  await page.keyboard.type("hi");
+  await page.keyboard.press("Control+f");
+  assert.equal(await page.evaluate(() => window.typed), "hi\x06");
+  assert.equal(await page.getByRole("textbox", { name: "Search chats" }).count(), 0);
+  // Weniger Platz: Das Terminal bekommt weniger Spalten. Der Inhalt bleibt beim Seitenwechsel stehen.
+  const { cols } = await page.evaluate(() => window.terminalSize);
+  await click("Settings");
+  await click("Agent");
+  await page.setViewportSize({ width: 920, height: 660 });
+  await page.waitForFunction((n) => window.terminalSize.cols < n, cols);
+  await page.locator(".xterm-rows").getByText("Welcome to Pi").waitFor();
+  await shot("agent");
+  await click("End");
+  await button("Continue session").waitFor();
+  await page.locator(".xterm-rows").getByText("Pi has ended").waitFor();
+  // Tasten gehen jetzt ins Leere, nur Enter macht weiter.
+  await page.keyboard.type("x");
+  assert.equal(await page.evaluate(() => window.agentStart.resume), undefined);
+  await page.keyboard.press("Enter");
+  await button("End").waitFor();
+  assert.equal(await page.evaluate(() => window.agentStart.resume), true);
+  assert.equal(await page.evaluate(() => window.typed), "hi\x06");
+  await page.setViewportSize({ width: 1280, height: 840 });
   await click("Stop API");
   await click("Settings");
   await shot("settings");

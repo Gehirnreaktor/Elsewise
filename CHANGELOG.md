@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- New page **Agent**: Pi, a coding agent, runs in a terminal inside Elsewise. Choose a folder and work with Pi as usual. It keeps running while you are on another page. [Pi](https://pi.dev) must be installed. It uses the model loaded in Elsewise and can change files and run commands like in any other terminal.
 - The sidebar can be resized by dragging its right edge. Double-click the edge to reset it.
 - On the config editor page the sidebar shows your model profiles instead of the chats, with room for long names. Drag them or press Alt+Up/Down to reorder.
 - The config editor no longer brings its own header. Its buttons and messages are part of the header of Elsewise. An imported config counts as modified until you save it.

@@ -16,11 +16,13 @@ await Promise.all([
     entryPoints: ["desktop/main.cjs"],
     bundle: true,
     platform: "node",
-    external: ["electron"],
+    external: ["electron", "node-pty"], // node-pty: siehe desktop/terminal.cjs
     target: "node24",
     outfile: "dist/main.cjs",
   }),
   copyFile("desktop/preload.cjs", "dist/preload.cjs"),
+  // Laeuft in Pi, nicht in Elsewise. Deshalb eine eigene Datei statt ein Teil von main.cjs.
+  copyFile("desktop/agents/pi-extension.mjs", "dist/pi-extension.mjs"),
   cp("ui/editor", "dist/editor", { recursive: true }),
   writeFile(
     "dist/index.html",

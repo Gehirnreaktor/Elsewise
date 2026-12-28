@@ -106,6 +106,24 @@ fs.writeFileSync(target + "/" + productName + ".exe", Buffer.from(exe.generate()
 fs.unlinkSync(target + "/electron.exe");
 fs.unlinkSync(target + "/resources/default_app.asar");
 await createPackage("dist", target + "/resources/app.asar");
+// Das Terminal der Seite "Agent". Warum neben app.asar und nicht darin, steht in desktop/terminal.cjs.
+// Das Paket bringt fertigen Code fuer mehrere Systeme und viel zum Selberbauen mit. Wir brauchen nur diese Teile.
+const pty = "node_modules/node-pty/";
+const native = "prebuilds/win32-x64/";
+for (const part of [
+  "package.json",
+  "LICENSE",
+  "lib",
+  native + "conpty.node",
+  native + "conpty_console_list.node",
+  native + "conpty",
+]) {
+  if (!fs.existsSync(pty + part))
+    throw Error("Missing " + pty + part + ". Run npm install.");
+  fs.cpSync(pty + part, target + "/resources/node-pty/" + part, {
+    recursive: true,
+  });
+}
 fs.cpSync("licenses", target + "/licenses", { recursive: true });
 // The top-level LICENSE in the Electron distribution belongs to Electron.
 fs.copyFileSync("LICENSE", target + "/licenses/Elsewise.txt");

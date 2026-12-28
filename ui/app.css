@@ -1197,3 +1197,28 @@ select.modelpick {
   letter-spacing: 0;
   color: var(--st-ink-muted);
 }
+/* Seite "Agent", siehe agent.jsx */
+.agentPage {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  padding: 10px 4px 10px 14px;
+  background: #0e1114;
+}
+.terminal {
+  height: 100%;
+}
+/* Liegt vor dem leeren Terminal, bis Pi das erste Mal startet. */
+.agentPage .welcome {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  background: var(--st-bg);
+}
+.agentPage .welcome p {
+  max-width: 520px;
+}
+/* xterm.js faerbt den Rest unter der letzten Zeile sonst schwarz. */
+.agentPage .xterm :is(.xterm-viewport, .xterm-scrollable-element) {
+  background: #0e1114 !important;
+}

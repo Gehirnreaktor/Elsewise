@@ -24,6 +24,7 @@ import { Chat } from "./chat";
 import { Models, Setup } from "./models";
 import { Settings, Monitor } from "./system";
 import { ConfigEditor } from "./config";
+import { Agent } from "./agent";
 import { Grip, useSidebarWidth } from "./grip";
 import { version } from "../package.json";
 const empty = () => ({ id: crypto.randomUUID(), title: "", messages: [] });
@@ -55,6 +56,7 @@ const pages = [
   ["Models", "models"],
   ["Download models", "download"],
   ["Config editor", "sliders"],
+  ["Agent", "tool"],
   ["Monitor", "activity"],
   ["Settings", "settings"],
 ];
@@ -73,6 +75,7 @@ function App() {
     [toast, setToast] = useState(""),
     [error, fail] = useState("");
   const incoming = useRef(),
+    agentEvents = useRef(),
     timer = useRef();
   const notice = (text) => {
     clearTimeout(timer.current);
@@ -166,6 +169,7 @@ function App() {
   useEffect(() => {
     const off = window.studio.listen((envelope) => {
       if (envelope.delta) incoming.current?.(envelope.delta);
+      if (envelope.terminal) agentEvents.current?.(envelope.terminal);
       if (envelope.state) state(envelope.state);
       if (envelope.modelAdded) {
         go((current) => (current === "Download models" ? "Models" : current));
@@ -428,8 +432,8 @@ function App() {
                   ? "Model manager"
                   : page === "Monitor"
                     ? "System activity"
-                    : page === "Config editor"
-                      ? "Config editor"
+                    : page === "Config editor" || page === "Agent"
+                      ? page
                       : "Preferences"}
           </strong>
           <div className="headerslot" ref={setHeaderSlot} />
@@ -536,6 +540,13 @@ function App() {
             sideSlot={rail ? null : sideSlot}
           />
         )}
+        <Agent
+          run={run}
+          model={s.engine.online && s.engine.modelId}
+          visible={page === "Agent"}
+          headerSlot={headerSlot}
+          incoming={agentEvents}
+        />
         {page === "Monitor" && <Monitor {...shared} samples={samples} />}
         <Chat
           {...shared}

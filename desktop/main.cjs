@@ -169,6 +169,45 @@ function setupTray(enabled, minimize) {
 }
 const { portable, newer, transcript } = require("./options.cjs");
 const ownConfig = require("./own-config.cjs");
+const { Terminal } = require("./terminal.cjs");
+const pi = require("./agents/pi.cjs");
+const terminal = new Terminal((event) => {
+  send({ terminal: event });
+  if ("exit" in event) shareModel();
+});
+let agentFolder = null; // Ordner, in dem der Agent zuletzt gestartet wurde
+const agentDir = path.join(profile, "agents");
+const modelFile = path.join(agentDir, "model.json");
+let sharedModel = null; // was zuletzt in modelFile stand
+// Das Modell, das im Chat gewaehlt ist, so wie ein Agent es braucht. Null, solange keines geladen ist.
+function agentModel() {
+  const { online, modelId, context } = engine.state;
+  if (!online || !modelId) return null;
+  const size = context || 32768;
+  return {
+    url: engine.url + "/v1",
+    key: engine.key,
+    id: modelId,
+    context: size,
+    maxTokens: Math.min(16384, Math.floor(size / 2)), // Rest bleibt fuer Dateien und Verlauf
+  };
+}
+// Haelt modelFile aktuell, solange der Agent laeuft. Danach verschwindet sie, denn darin steht der Schluessel.
+function shareModel() {
+  try {
+    if (!terminal.running) {
+      if (sharedModel) fs.rmSync(modelFile, { force: true });
+      sharedModel = null;
+      return;
+    }
+    const model = JSON.stringify(agentModel());
+    if (model === "null" || model === sharedModel) return;
+    fs.mkdirSync(agentDir, { recursive: true });
+    fs.writeFileSync(modelFile + ".new", model, { mode: 0o600 });
+    fs.renameSync(modelFile + ".new", modelFile);
+    sharedModel = model;
+  } catch {} // Der Agent liest gerade. Der naechste Aufruf holt es nach.
+}
 let benchmark = null;
 const snapshot = () => ({
   queue: queue.map((p) => p.file),
@@ -190,7 +229,10 @@ const snapshot = () => ({
   job,
   error,
 });
-const update = () => send({ state: snapshot() });
+const update = () => {
+  shareModel();
+  send({ state: snapshot() });
+};
 function save(file, data) {
   fs.writeFileSync(file + ".new", JSON.stringify(data), { mode: 0o600 });
   fs.renameSync(file + ".new", file);
@@ -632,6 +674,38 @@ async function run(name, arg) {
       );
       return true;
     }
+    // --- Coding Agent im Terminal (ui/agent.jsx) ---
+    case "terminalStart": {
+      if (terminal.running) throw Error(pi.name + " is already running.");
+      const command = pi.command(); // zuerst: Fehlt Pi, brauchst du keinen Ordner auszusuchen
+      if (!arg.again || !agentFolder) {
+        const pick = await dialog.showOpenDialog(win, {
+          title: "Choose the folder " + pi.name + " should work in",
+          properties: ["openDirectory", "createDirectory"],
+        });
+        if (pick.canceled) return false;
+        agentFolder = pick.filePaths[0];
+      }
+      if (!fs.existsSync(agentFolder))
+        throw Error("This folder no longer exists: " + agentFolder);
+      const model = agentModel();
+      const args = pi.args({ dir: agentDir, model, resume: arg.resume });
+      fs.rmSync(modelFile, { force: true }); // Rest von einem Absturz
+      terminal.start([...command, ...args], {
+        ...arg,
+        cwd: agentFolder,
+        env: { ELSEWISE_MODEL_FILE: modelFile },
+      });
+      shareModel();
+      send({ terminal: { started: { name: pi.name, folder: agentFolder } } });
+      return true;
+    }
+    case "terminalInput":
+      return terminal.write(arg);
+    case "terminalSize":
+      return terminal.resize(arg);
+    case "terminalStop":
+      return terminal.stop();
     case "refreshApi":
       return engine.refreshApi(arg);
     case "selectChat":
@@ -830,7 +904,7 @@ async function boot() {
     tray = null;
   });
   win.on("close", (event) => {
-    if (!quitting && (task || engine.child)) {
+    if (!quitting && (task || engine.child || terminal.running)) {
       const answer = dialog.showMessageBoxSync(win, {
         type: "question",
         buttons: ["Keep open", "Quit Elsewise"],
@@ -838,7 +912,7 @@ async function boot() {
         cancelId: 0,
         message: "Quit Elsewise?",
         detail:
-          "The local server will stop. You can resume partial downloads later.",
+          "The local server and the agent will stop. You can resume partial downloads later.",
       });
       if (answer !== 1) {
         event.preventDefault();
@@ -848,6 +922,8 @@ async function boot() {
     quitting = true;
     clearInterval(monitor);
     task?.abort();
+    terminal.stop();
+    fs.rmSync(modelFile, { force: true });
     engine.stop();
   });
   win.once("ready-to-show", () => win.show());
