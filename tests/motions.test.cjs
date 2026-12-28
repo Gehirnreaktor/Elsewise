@@ -50,4 +50,7 @@ test("loading mixes slingshot2 and the coin at random", async () => {
   }
   assert.deepEqual([...seen].sort(), ["slingshot2 1", "slingshot2x2 1", "wobble 0"]);
   assert.equal(choose("pulse").name, "pulse");
+  assert.equal(choose("still"), null);
+  assert.deepEqual([choose("idle", null, 0).name, choose("idle", "hop", 0.99).name], ["hop", "swing"]);
+  assert.equal(choose("idle").pause, 60);
 });

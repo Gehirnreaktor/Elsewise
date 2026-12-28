@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import Markdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { Btn, Icon, IconBtn, mark, running, modelName } from "./common";
+import { Logo } from "./logo";
 
 const plugins = [remarkGfm];
 const components = {
@@ -154,6 +155,9 @@ export function Chat({
       e.online &&
       ["loaded", "unloaded", "asleep"].includes(e.info?.status);
   const choosing = e.online && (!e.modelId || e.info?.status === "failed");
+  // Im leeren Chat bewegt sich das Logo: beim Laden die ganze Zeit, danach nur noch ab und zu (siehe motions.mjs).
+  const loading = ["starting", "loading"].includes(e.phase);
+  const logo = loading ? { motion: "loading", home: 45 } : { motion: ready ? "idle" : "still" };
   const opts = e.info?.reasoning?.supported_efforts || [];
   useEffect(() => {
     setDraft("");
@@ -274,7 +278,7 @@ export function Chat({
       >
         {!chat.messages.length ? (
           <div className="empty welcome">
-            <img src={mark} height="55" />
+            <Logo size={55} {...logo} />
             <h1>
               {ready
                 ? "What’s on your mind?"

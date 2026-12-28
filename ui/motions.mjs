@@ -21,12 +21,12 @@ const whip = (u, power) =>
 // 0 am Anfang, 1 in der Mitte, 0 am Ende
 const bump = (u) => Math.sin(Math.PI * u) ** 2;
 // 0 bis 1 mit weichem Anfang und Ende
-const soft = (x) => {
+export const soft = (x) => {
   const t = Math.min(1, Math.max(0, x));
   return t * t * (3 - 2 * t);
 };
 
-// In Gebrauch sind pulse (Logo oben links), slingshot2, slingshot2x2 und wobble (Laden). Die anderen sind Vorrat.
+// In Gebrauch sind pulse (Logo oben links), slingshot2, slingshot2x2 und wobble (Laden), hop und swing (leerer Chat). Die anderen sind Vorrat.
 export const motions = {
   // Steht einfach da.
   still: null,
@@ -103,17 +103,25 @@ export const motions = {
   },
 };
 
-// Beim Laden kommt per Zufall immer eine von diesen dreien. Je groesser chance, desto oefter.
+// Mischungen: Hier kommt per Zufall immer eine der Zeilen dran. Je groesser chance, desto oefter. pause sind die
+// Sekunden danach, in denen nichts passiert.
 const loading = [
   { name: "slingshot2", pause: 1, chance: 4 },
   { name: "slingshot2x2", pause: 1, chance: 4 }, // zweimal am Stueck, mit "Wusch"
   { name: "wobble", pause: 0, chance: 2 },
 ];
+// Im leeren Chat, wenn das Modell bereit ist: ab und zu eine kleine Bewegung.
+const idle = [
+  { name: "hop", pause: 60, chance: 1 },
+  { name: "swing", pause: 60, chance: 1 },
+];
+const mixes = { loading, idle };
 // Sucht die naechste Runde aus. last ist der Name der vorigen, random eine Zufallszahl von 0 bis 1.
 export function choose(wanted, last, random = Math.random()) {
-  if (wanted !== "loading") return motions[wanted] && { name: wanted, ...motions[wanted] };
+  const mix = mixes[wanted];
+  if (!mix) return motions[wanted] && { name: wanted, ...motions[wanted] };
   // Los geht es nie mit der Muenze (last ist dann leer), und zwei Muenzen kommen nie hintereinander.
-  const open = loading.filter((x) => x.name !== "wobble" || (last && last !== "wobble"));
+  const open = mix.filter((x) => x.name !== "wobble" || (last && last !== "wobble"));
   let rest = random * open.reduce((sum, x) => sum + x.chance, 0);
   const pick = open.find((x) => (rest -= x.chance) < 0) ?? open[0];
   return { ...motions[pick.name], ...pick };

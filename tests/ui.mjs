@@ -434,13 +434,19 @@ try {
   await load({ phase: "loading", online: true, loadingId: "basalt", percent: 41.7 });
   await page.getByText(/^42% · \d+ s$/).waitFor();
   assert.equal(await bar.getAttribute("aria-valuenow"), "42");
-  await page.locator('.loadingBar .logo[data-motion="loading"]').waitFor();
+  assert.equal(await page.locator(".loadingBar .logo").count(), 0); // das Logo bewegt sich im leeren Chat
   await page.locator('.nav__brand .logo[data-motion="pulse"]').waitFor();
   await shot("loading");
   await load({ phase: "loading", online: true, loadingId: "basalt", percent: 99 });
   await page.getByText(/^Almost ready · \d+ s$/).waitFor();
   await page.locator(".loadingBar .finishing").waitFor();
+  await click("New chat");
+  await page.locator('.welcome .logo[data-motion="loading"]').waitFor();
+  await shot("connecting");
+  await load({ phase: "ready", online: true, modelId: "basalt", info: { status: "loaded" } });
+  await page.locator('.welcome .logo[data-motion="idle"]').waitFor();
   await load({ phase: "idle" });
+  await page.locator('.welcome .logo[data-motion="still"]').waitFor();
   await bar.waitFor({ state: "detached" });
   await click("Settings");
   await shot("settings");

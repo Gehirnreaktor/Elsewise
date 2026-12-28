@@ -4,7 +4,7 @@
 //
 // Fuer Icons und Tray gibt es weiter build/mark.svg. Aenderst du dort die Form, dann aendere sie auch hier.
 import { useEffect, useRef } from "react";
-import { choose, electron, rest } from "./motions.mjs";
+import { choose, electron, rest, soft } from "./motions.mjs";
 
 const color = "#7C42CB";
 // Der Schweif zeigt, wo das Elektron eben noch war. Er wird also von selbst laenger, je schneller es fliegt.
@@ -68,17 +68,35 @@ function Tail({ part }) {
 }
 
 export function Logo({ size, motion, home = rest.home }) {
-  const svg = useRef();
+  const svg = useRef(),
+    wanted = useRef(),
+    wake = useRef();
+  wanted.current = { motion, home };
   useEffect(() => {
-    const quiet = { ...rest, home };
-    let frame, timer, now, last, began, round;
-    draw(svg.current, quiet, []);
+    let frame, timer, now, last, playing, began, round;
+    let place = home; // Ruheplatz des Elektrons, siehe electron() in motions.mjs
+    const quiet = () => draw(svg.current, { ...rest, home: place }, []);
+    quiet();
     if (calm.matches) return;
+    // Sucht die naechste Runde aus. Hat sich der Wunsch geaendert, kommt er erst hier dran, also nie mitten in einer
+    // Bewegung. Deshalb springt nichts.
     function next() {
-      now = choose(motion, last);
-      if (!now) return;
-      round = now.name === last ? round + 1 : 0;
-      last = now.name;
+      clearTimeout(timer);
+      const wish = wanted.current;
+      if (wish.motion !== playing) last = null;
+      playing = wish.motion;
+      now = null;
+      if (wish.home !== place) {
+        // Anderer Ruheplatz: Das Elektron rutscht erst hinueber.
+        const from = place;
+        place = wish.home;
+        now = { seconds: 0.5, pause: 0, move: (u) => ({ home: from + (wish.home - from) * soft(u) }) };
+      } else {
+        now = choose(playing, last);
+        if (!now) return;
+        round = now.name === last ? round + 1 : 0;
+        last = now.name;
+      }
       began = null;
       frame = requestAnimationFrame(play);
     }
@@ -87,23 +105,33 @@ export function Logo({ size, motion, home = rest.home }) {
       began ??= time;
       const passed = (time - began) / 1000;
       if (passed >= seconds) {
-        draw(svg.current, quiet, []);
-        if (!pause) return next();
+        quiet();
+        if (!pause || wanted.current.motion !== playing) return next();
         // In der Pause laeuft nichts, das kostet also auch nichts.
         const [min, max] = Array.isArray(pause) ? pause : [pause, pause];
+        now = null;
         timer = setTimeout(next, 1000 * (min + (max - min) * Math.random()));
         return;
       }
-      const state = (t) => ({ ...quiet, ...move(Math.max(0, t) / seconds, round) });
+      const state = (t) => ({ ...rest, home: place, ...move(Math.max(0, t) / seconds, round) });
       const before = Array.from({ length: tail }, (_, i) => state(passed - (i + 1) * step));
       draw(svg.current, state(passed), before);
       frame = requestAnimationFrame(play);
     }
+    // Neuer Wunsch waehrend einer Pause: gleich loslegen.
+    wake.current = () => {
+      if (!now) next();
+    };
     next();
     return () => {
       clearTimeout(timer);
       cancelAnimationFrame(frame);
     };
+  }, []);
+  const first = useRef(true);
+  useEffect(() => {
+    if (!first.current) wake.current?.();
+    first.current = false;
   }, [motion, home]);
   return (
     <svg

@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Btn, IconBtn, Icon } from "./strata/ui";
 import mark from "../build/mark.svg";
-import { Logo } from "./logo";
 export { Btn, Icon, IconBtn, mark };
 export const gib = (n) =>
   Number.isFinite(n) ? (n / 2 ** 30).toFixed(1) + " GiB" : "—";
@@ -177,7 +176,6 @@ export function LoadingBar({ engine }) {
   const name = modelName(liveModel(engine) ?? engine.models?.find((m) => m.file === engine.file));
   return (
     <div className="progress loadingBar">
-      <Logo size={44} motion="loading" home={45} />
       <div className="grow">
         <div className="row">
           <strong className="crop grow">
