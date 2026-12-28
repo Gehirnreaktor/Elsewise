@@ -27,6 +27,7 @@ import { Settings, Monitor } from "./system";
 import { ConfigEditor } from "./config";
 import { Agent } from "./agent";
 import { Logo } from "./logo";
+import { Idea } from "./idea";
 import { Grip, useSidebarWidth } from "./grip";
 import { version } from "../package.json";
 const empty = () => ({ id: crypto.randomUUID(), title: "", messages: [] });
@@ -123,6 +124,8 @@ function App() {
     }
     localStorage.setItem("prefs", JSON.stringify(prefs));
   }, [prefs]);
+  const [idea, setIdea] = useState(false); // Fenster "Build with Pi" offen?
+  const [newProject, setNewProject] = useState(null); // daraus entstanden, wartet auf die Seite "Agent"
   const [upgrade, setUpgrade] = useState(null);
   // Der Editor wird erst beim ersten Besuch geladen und bleibt danach im Hintergrund offen.
   const [editorOpened, openEditor] = useState(false);
@@ -477,6 +480,17 @@ function App() {
           ) : (
             page !== "Monitor" && <Status engine={e} />
           )}
+          {page === "Chat" && chat.messages.some((m) => m.role === "assistant" && m.text) && (
+            <Btn
+              size="sm"
+              icon="tool"
+              disabled={streaming || !e.online || !e.modelId || e.refreshing}
+              title="Turn this chat into a project for the coding agent"
+              onClick={() => setIdea(true)}
+            >
+              Build with Pi
+            </Btn>
+          )}
           {page === "Chat" && chat.messages.length > 0 && (
             <Btn
               size="sm"
@@ -550,6 +564,8 @@ function App() {
           visible={page === "Agent"}
           headerSlot={headerSlot}
           incoming={agentEvents}
+          newProject={newProject}
+          opened={() => setNewProject(null)}
         />
         {page === "Monitor" && <Monitor {...shared} samples={samples} />}
         <Chat
@@ -561,6 +577,18 @@ function App() {
           setStreaming={setStreaming}
           visible={page === "Chat"}
         />
+        {idea && (
+          <Idea
+            {...{ chat, prefs, run, incoming }}
+            engine={e}
+            close={() => setIdea(false)}
+            created={(project) => {
+              setIdea(false);
+              setNewProject(project);
+              go("Agent");
+            }}
+          />
+        )}
         {upgrade && !toast && (
           <div className="toast row" role="status">
             <button onClick={() => run("docs", "releases")}>

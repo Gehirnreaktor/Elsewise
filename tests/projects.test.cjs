@@ -4,7 +4,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
-const { list, add, remove, find, startFolder, markUsed } = require("../desktop/projects.cjs");
+const { list, add, create, remove, find, startFolder, markUsed } = require("../desktop/projects.cjs");
 
 test("projects are separate folders and leave the list without being deleted", (t) => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "projects-"));
@@ -34,4 +34,28 @@ test("projects are separate folders and leave the list without being deleted", (
   const top = path.join(path.parse(root).root, path.relative(path.parse(root).root, root).split(path.sep)[0]);
   fs.writeFileSync(path.join(profile, "agent-projects.json"), JSON.stringify([{ folder: top }]));
   assert.equal(startFolder(profile), top);
+});
+test("an idea from the chat becomes a project with IDEA.md", (t) => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "idea-"));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  const home = path.join(root, "home");
+  const profile = path.join(home, "AppData", "Elsewise");
+  fs.mkdirSync(profile, { recursive: true });
+  const make = (name, brief = "# Spiel\n") => create(profile, root, { name, brief }, home);
+  const folder = make('  Pac-Man: "Neon"? ');
+  assert.equal(folder, path.join(root, "Pac-Man Neon"));
+  assert.equal(fs.readFileSync(path.join(folder, "IDEA.md"), "utf8"), "# Spiel\n");
+  assert.deepEqual(find(profile, folder), { folder, used: false, idea: true });
+  assert.throws(() => make("Pac-Man Neon"), /already exists/);
+  assert.equal(make("../../x"), path.join(root, "x")); // bleibt am gewaehlten Ort
+  for (const bad of ["", "..", " . ", "con", "NUL.txt", "???"]) assert.throws(() => make(bad), /another folder name/, bad);
+  assert.throws(() => make("y", "  "), /empty/);
+  assert.ok(!fs.existsSync(path.join(root, "y")));
+});
+test("the folder name is taken from the answer of the model", async () => {
+  const { split } = await import("../ui/idea.mjs");
+  assert.deepEqual(split("FOLDER: neon-pacman\n\n# Neon\nText"), { name: "neon-pacman", brief: "# Neon\nText" });
+  assert.deepEqual(split("\n**FOLDER:** `a b`\r\n# A"), { name: "a b", brief: "# A" });
+  assert.deepEqual(split("# Ohne Namen"), { name: "", brief: "# Ohne Namen" });
+  assert.deepEqual(split("FOLDER: ha"), { name: "ha", brief: "" }); // mitten im Schreiben
 });

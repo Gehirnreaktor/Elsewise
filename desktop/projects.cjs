@@ -26,18 +26,42 @@ const list = (profile) => read(profile).map((e) => e.folder);
 
 // Ein Projekt ist ein eigener Ordner. Ein ganzes Laufwerk oder ein Ordner, in dem auch deine persoenlichen Dateien
 // oder die Daten von Elsewise liegen, ist zu gross: Im Projektordner darf der Agent ohne Rueckfrage schreiben.
-// Gibt den Ordner so zurueck, wie er in der Liste steht.
-function add(profile, folder, home) {
+function check(profile, folder, home) {
   const tooBig = [home, profile].some((place) => same(folder, place) || inside(folder, place));
   if (tooBig || path.dirname(folder) === folder)
     throw Error("Choose a separate folder for the project, not " + folder + ".");
   if (inside(profile, folder))
     throw Error("Choose a folder outside the data folder of Elsewise.");
+}
+// Gibt den Ordner so zurueck, wie er in der Liste steht.
+function add(profile, folder, home, more) {
+  check(profile, folder, home);
   const entries = read(profile);
   const old = entries.find((e) => same(e.folder, folder));
   if (old) return old.folder;
-  save(profile, [{ folder, used: false }, ...entries]);
+  save(profile, [{ folder, used: false, ...more }, ...entries]);
   return folder;
+}
+// Macht aus einem Vorschlag wie "Pac-Man: Neon?" einen Namen, den Windows als Ordner erlaubt.
+function folderName(name) {
+  const clean = String(name)
+    .replace(/[<>:"/\\|?*\x00-\x1f]/g, " ")
+    .replace(/\s+/g, " ")
+    .slice(0, 60)
+    .replace(/^[ .]+|[ .]+$/g, "");
+  if (!clean || /^(con|prn|aux|nul|com\d|lpt\d)(\.|$)/i.test(clean))
+    throw Error("Enter another folder name.");
+  return clean;
+}
+// Legt aus einer Idee im Chat ein Projekt an. idea heisst: Beim ersten Start soll Pi zuerst IDEA.md lesen.
+function create(profile, place, { name, brief }, home) {
+  if (typeof brief !== "string" || !brief.trim()) throw Error("The brief is empty.");
+  const folder = path.join(place, folderName(name));
+  check(profile, folder, home);
+  if (fs.existsSync(folder)) throw Error("This folder already exists. Enter another name: " + folder);
+  fs.mkdirSync(folder);
+  fs.writeFileSync(path.join(folder, "IDEA.md"), brief.trim() + "\n");
+  return add(profile, folder, home, { idea: true });
 }
 const remove = (profile, folder) =>
   save(
@@ -65,4 +89,4 @@ const markUsed = (profile, folder) =>
     profile,
     read(profile).map((e) => (e.folder === folder ? { ...e, used: true } : e)),
   );
-module.exports = { list, add, remove, find, startFolder, markUsed };
+module.exports = { list, add, create, remove, find, startFolder, markUsed };

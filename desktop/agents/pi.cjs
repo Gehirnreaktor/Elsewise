@@ -42,7 +42,11 @@ function command(env = process.env, platform = process.platform) {
 }
 // Was hinter dem Befehl steht. "--continue" setzt das letzte Gespraech in diesem Ordner fort.
 // dir ist ein Ordner fuer eigene Dateien, model das Modell aus Elsewise oder null. Ohne nimmt Pi sein eigenes.
-function args({ dir, model, resume }) {
+// idea: Im Ordner liegt ein Auftrag aus dem Chat. Pi soll ihn lesen und erst einen Plan zeigen.
+const plan =
+  "Read IDEA.md in this folder. It describes what I want. First show me a short plan and ask about anything that is " +
+  "unclear. Do not create or change any files until I say go. Answer in the language of IDEA.md.";
+function args({ dir, model, resume, idea }) {
   // Pi kann nicht in app.asar hineinsehen. Deshalb bekommt es jedes Mal eine frische Kopie der Erweiterung.
   const extension = path.join(dir, "elsewise-pi.ts");
   fs.mkdirSync(dir, { recursive: true });
@@ -55,6 +59,7 @@ function args({ dir, model, resume }) {
     ...["--extension", extension],
     ...(model ? ["--provider", "elsewise", "--model", model.id] : []),
     ...(resume ? ["--continue"] : []),
+    ...(idea ? [plan] : []), // Text ohne "--" davor ist fuer Pi die erste Nachricht.
   ];
 }
 module.exports = { name: "Pi", command, args };

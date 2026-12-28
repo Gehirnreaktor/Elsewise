@@ -105,6 +105,7 @@ test("Pi gets the model from Elsewise and notices a new key", async (t) => {
   assert.ok(fs.existsSync(path.join(dir, "pi-guard.mjs"))); // wird von dort geladen
   assert.deepEqual(args.slice(2), ["--provider", "elsewise", "--model", "m", "--continue"]);
   assert.equal(pi.args({ dir, model: null }).length, 2);
+  assert.match(pi.args({ dir, model, idea: true }).at(-1), /^Read IDEA\.md/);
 
   // Ab hier spielt der Test Pi und laedt die Erweiterung.
   const { default: extension } = await import("../desktop/agents/pi-extension.mjs");

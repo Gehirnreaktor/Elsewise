@@ -177,6 +177,7 @@ const terminal = new Terminal((event) => {
   send({ terminal: event });
   if ("exit" in event) shareModel();
 });
+let ideaPlace = null; // zuletzt gezeigter Ort fuer ein Projekt aus dem Chat
 let agentFolder = null; // Ordner, in dem der Agent zuletzt gestartet wurde
 const agentDir = path.join(profile, "agents");
 const modelFile = path.join(agentDir, "model.json");
@@ -700,13 +701,27 @@ async function run(name, arg) {
       const folder = projects.add(profile, pick.filePaths[0], app.getPath("home"));
       return { folder, list: projects.list(profile) };
     }
+    // Wo ein Projekt aus dem Chat entstehen soll. Mit pick darfst du einen anderen Ort aussuchen.
+    case "ideaPlace": {
+      if (!arg?.pick) return (ideaPlace = projects.startFolder(profile) ?? app.getPath("documents"));
+      const pick = await dialog.showOpenDialog(win, {
+        title: "Where should the project folder be created?",
+        defaultPath: ideaPlace,
+        properties: ["openDirectory", "createDirectory"],
+      });
+      return pick.canceled ? false : (ideaPlace = pick.filePaths[0]);
+    }
+    case "ideaCreate": {
+      const folder = projects.create(profile, ideaPlace, arg, app.getPath("home"));
+      return { folder, list: projects.list(profile) };
+    }
     case "agentRemove":
       if (terminal.running && agentFolder === arg)
         throw Error("End " + pi.name + " in this folder first.");
       projects.remove(profile, arg);
       return projects.list(profile);
     case "terminalStart": {
-      const { folder, used } = projects.find(profile, arg.folder);
+      const { folder, used, idea } = projects.find(profile, arg.folder);
       const command = pi.command();
       if (terminal.running) {
         if (!arg.replace) throw Error(pi.name + " is already running.");
@@ -716,7 +731,7 @@ async function run(name, arg) {
       }
       const model = agentModel();
       const resume = !!arg.resume && used;
-      const args = pi.args({ dir: agentDir, model, resume });
+      const args = pi.args({ dir: agentDir, model, resume, idea: idea && !used });
       prepareAllowed(folder, resume);
       fs.rmSync(modelFile, { force: true }); // Rest von einem Absturz
       terminal.start([...command, ...args], {

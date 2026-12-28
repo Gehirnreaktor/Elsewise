@@ -145,6 +145,12 @@ try {
             break;
           case "chat":
             window.sent = arg.messages;
+            if (/brief for a coding agent/.test(arg.messages.at(-1).content)) {
+              const text = "FOLDER: neon\n\n# Neon\n## Goal\nA small game.";
+              window.listener({ delta: { requestId: arg.requestId, text } });
+              await new Promise((resolve) => (window.finishReply = resolve));
+              return { data: { reason: "stop", text } };
+            }
             window.listener({
               delta: {
                 requestId: arg.requestId,
@@ -172,6 +178,18 @@ try {
                 list: ["D:\\Projects\\Todo app", "D:\\Projects\\Blog"],
               },
             };
+          case "ideaPlace":
+            return { data: arg?.pick ? "E:\\Neu" : "D:\\Projects" };
+          case "ideaCreate":
+            window.idea = arg;
+            return {
+              data: {
+                folder: "D:\\Projects\\neon",
+                list: ["D:\\Projects\\neon", "D:\\Projects\\Todo app", "D:\\Projects\\Blog"],
+              },
+            };
+          case "cancelChat":
+            return {};
           case "agentRemove":
             return { data: ["D:\\Projects\\Todo app"] };
           case "terminalStart": {
@@ -388,6 +406,22 @@ try {
   );
   assert.equal(await page.evaluate(() => window.typed), "hi\x06");
   await page.setViewportSize({ width: 1280, height: 840 });
+  // Aus dem Chat wird ein Projekt: Auftrag schreiben lassen, aendern, anlegen, Pi startet dort.
+  await click("Chat");
+  await click("Build with Pi");
+  const brief = page.getByLabel("Brief");
+  await page.waitForFunction(() => document.querySelector(".idea textarea")?.value.includes("small game"));
+  assert.equal(await button("Create project").isDisabled(), true); // das Modell schreibt noch
+  assert.ok((await page.evaluate(() => window.sent)).length > 1); // der Chat selbst ging mit
+  await page.evaluate(() => window.finishReply());
+  assert.equal(await page.getByLabel("Folder name").inputValue(), "neon");
+  await brief.fill("# Neon\nMit Highscore");
+  await shot("idea");
+  await click("Create project");
+  await page.getByText("Pi is still running in Blog").waitFor();
+  await click("Switch");
+  await page.waitForFunction(() => window.agentStart.folder === "D:\\Projects\\neon");
+  assert.deepEqual(await page.evaluate(() => window.idea), { name: "neon", brief: "# Neon\nMit Highscore" });
   await click("Stop API");
   // Laden: erst ohne Prozente, dann mit. Danach verschwindet der Balken.
   const file = "D:\\Models\\Qwen4-35B-A3B-NVFP4.basalt";

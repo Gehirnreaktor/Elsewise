@@ -18,7 +18,7 @@ const options = {
 
 const nameOf = (folder) => folder.split(/[\\/]/).filter(Boolean).pop();
 
-export function Agent({ run, model, visible, headerSlot, sideSlot, incoming }) {
+export function Agent({ run, model, visible, headerSlot, sideSlot, incoming, newProject, opened }) {
   const host = useRef(), // das Element, in das xterm.js zeichnet
     term = useRef();
   // Ordner, in dem Pi zuletzt lief, falls es dort zu Ende ist. Dann bedeutet Enter: weiter. Sonst null.
@@ -102,6 +102,13 @@ export function Agent({ run, model, visible, headerSlot, sideSlot, incoming }) {
     else if (folder === session.folder) term.current.focus();
     else setAsking(folder);
   }
+  // Aus dem Chat kam ein neues Projekt (idea.jsx). Den Auftrag gibt main.cjs beim ersten Start von selbst mit.
+  useEffect(() => {
+    if (!newProject || !visible) return;
+    setProjects(newProject.list);
+    open(newProject.folder);
+    opened();
+  }, [newProject, visible]);
   async function add() {
     const added = await run("agentAdd");
     if (!added) return;

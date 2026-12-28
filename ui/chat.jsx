@@ -116,7 +116,7 @@ function toAPI(m) {
 // reading it again. Models that do not want it leave it out of the prompt.
 // Send only the answers once a full reply might no longer fit. Three bytes a
 // token is a cautious estimate for prose, code and non-Latin text.
-function toHistory(messages, context = 0, maxTokens) {
+export function toHistory(messages, context = 0, maxTokens) {
   const encoder = new TextEncoder();
   const bytes = messages.reduce(
     (n, m) => n + encoder.encode(m.text + (m.thinking || "")).length,
