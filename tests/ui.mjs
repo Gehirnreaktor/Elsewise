@@ -33,6 +33,10 @@ try {
     };
     const history = new Map();
     const update = () => window.listener({ state: structuredClone(state) });
+    window.setEngine = (engine) => {
+      state.engine = engine;
+      update();
+    };
     window.studio = {
       listen(fn) {
         window.listener = fn;
@@ -362,6 +366,22 @@ try {
   assert.equal(await page.evaluate(() => window.typed), "hi\x06");
   await page.setViewportSize({ width: 1280, height: 840 });
   await click("Stop API");
+  // Laden: erst ohne Prozente, dann mit. Danach verschwindet der Balken.
+  const file = "D:\\Models\\Qwen4-35B-A3B-NVFP4.basalt";
+  const load = (engine) =>
+    page.evaluate((e) => window.setEngine(e), { file, models: [{ id: "basalt", file, status: "loading" }], ...engine });
+  const bar = page.getByRole("progressbar", { name: "Loading model" });
+  await load({ phase: "starting" });
+  await page.getByText("Starting Basalt for Qwen4-35B-A3B-NVFP4").waitFor();
+  assert.equal(await bar.getAttribute("aria-valuenow"), null);
+  await load({ phase: "loading", online: true, loadingId: "basalt", percent: 41.7 });
+  await page.getByText(/^42% · \d+ s$/).waitFor();
+  assert.equal(await bar.getAttribute("aria-valuenow"), "42");
+  await page.locator('.loadingBar .logo[data-motion="loading"]').waitFor();
+  await page.locator('.nav__brand .logo[data-motion="pulse"]').waitFor();
+  await shot("loading");
+  await load({ phase: "idle" });
+  await bar.waitFor({ state: "detached" });
   await click("Settings");
   await shot("settings");
   await click("Models");

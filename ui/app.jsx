@@ -14,6 +14,7 @@ import {
   Dialog,
   Status,
   Progress,
+  LoadingBar,
   liveModel,
   modelName,
   modelLabels,
@@ -25,6 +26,7 @@ import { Models, Setup } from "./models";
 import { Settings, Monitor } from "./system";
 import { ConfigEditor } from "./config";
 import { Agent } from "./agent";
+import { Logo } from "./logo";
 import { Grip, useSidebarWidth } from "./grip";
 import { version } from "../package.json";
 const empty = () => ({ id: crypto.randomUUID(), title: "", messages: [] });
@@ -276,7 +278,7 @@ function App() {
         <div className="nav__top">
           {!rail && (
             <div className="nav__brand">
-              <img src={mark} height="28" />
+              <Logo size={28} motion="pulse" />
               Elsewise
               <span className="version">{version}</span>
             </div>
@@ -504,6 +506,7 @@ function App() {
           />
         </header>
         {s.job && <Progress job={s.job} run={run} />}
+        {["starting", "loading"].includes(e.phase) && <LoadingBar engine={e} />}
         {problem && (
           <div className="error row" role="alert">
             <Icon name="warning" />

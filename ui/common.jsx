@@ -1,6 +1,7 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Btn, IconBtn, Icon } from "./strata/ui";
 import mark from "../build/mark.svg";
+import { Logo } from "./logo";
 export { Btn, Icon, IconBtn, mark };
 export const gib = (n) =>
   Number.isFinite(n) ? (n / 2 ** 30).toFixed(1) + " GiB" : "—";
@@ -139,6 +140,46 @@ export function Progress({ job, run }) {
           }
           style={{ width: value == null ? "35%" : value + "%" }}
         />
+      </div>
+    </div>
+  );
+}
+// Der Streifen unter der Kopfzeile, solange ein Modell laedt. Die Prozente meldet Basalt selbst. Solange es noch keine
+// gibt, laeuft der Balken nur hin und her: Wir erfinden keinen Fortschritt.
+export function LoadingBar({ engine }) {
+  const [seconds, setSeconds] = useState(0);
+  useEffect(() => {
+    const start = Date.now();
+    const timer = setInterval(() => setSeconds(Math.floor((Date.now() - start) / 1000)), 1000);
+    return () => clearInterval(timer);
+  }, []);
+  const known = engine.phase === "loading" && Number.isFinite(engine.percent);
+  const percent = known ? Math.min(100, Math.max(0, engine.percent)) : null;
+  const name = modelName(liveModel(engine) ?? engine.models?.find((m) => m.file === engine.file));
+  return (
+    <div className="progress loadingBar">
+      <Logo size={44} motion="loading" home={45} />
+      <div className="grow">
+        <div className="row">
+          <strong className="crop grow">
+            {engine.phase === "loading" ? "Loading " + (name || "model") : "Starting Basalt" + (name ? " for " + name : "")}
+          </strong>
+          <span>
+            {known && Math.round(percent) + "% · "}
+            {seconds} s
+          </span>
+        </div>
+        <div
+          className="st-progress"
+          role="progressbar"
+          aria-label="Loading model"
+          aria-valuenow={known ? Math.round(percent) : undefined}
+        >
+          <div
+            className={"st-progress__bar " + (known ? "" : "indeterminate")}
+            style={{ width: known ? percent + "%" : "35%" }}
+          />
+        </div>
       </div>
     </div>
   );

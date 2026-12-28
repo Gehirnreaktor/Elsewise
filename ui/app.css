@@ -412,6 +412,14 @@ input:disabled {
 .progress .row {
   margin-bottom: 8px;
 }
+.loadingBar {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.loadingBar .logo {
+  flex: none;
+}
 .indeterminate {
   animation: move 2s infinite alternate ease-in-out;
 }
