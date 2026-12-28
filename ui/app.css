@@ -420,6 +420,20 @@ input:disabled {
 .loadingBar .logo {
   flex: none;
 }
+/* Elsewise fragt Basalt alle 0,8 Sekunden nach dem Stand. Bei grossen Modellen sind das Spruenge von fast 10%.
+   Der Balken gleitet deshalb vom letzten Wert zum neuen und braucht dafuer etwa genauso lange. */
+.loadingBar .smooth,
+.loadingBar .finishing {
+  transition: width 0.9s linear;
+}
+.finishing {
+  animation: finishing 1.2s infinite alternate ease-in-out;
+}
+@keyframes finishing {
+  to {
+    opacity: 0.45;
+  }
+}
 .indeterminate {
   animation: move 2s infinite alternate ease-in-out;
 }

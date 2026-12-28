@@ -155,6 +155,8 @@ export function LoadingBar({ engine }) {
   }, []);
   const known = engine.phase === "loading" && Number.isFinite(engine.percent);
   const percent = known ? Math.min(100, Math.max(0, engine.percent)) : null;
+  // Bei 99% sind die Daten gelesen, aber Basalt ist noch einige Sekunden beschaeftigt. Wie lange, meldet es nicht.
+  const finishing = known && percent >= 99;
   const name = modelName(liveModel(engine) ?? engine.models?.find((m) => m.file === engine.file));
   return (
     <div className="progress loadingBar">
@@ -165,7 +167,7 @@ export function LoadingBar({ engine }) {
             {engine.phase === "loading" ? "Loading " + (name || "model") : "Starting Basalt" + (name ? " for " + name : "")}
           </strong>
           <span>
-            {known && Math.round(percent) + "% · "}
+            {finishing ? "Almost ready · " : known && Math.round(percent) + "% · "}
             {seconds} s
           </span>
         </div>
@@ -176,7 +178,8 @@ export function LoadingBar({ engine }) {
           aria-valuenow={known ? Math.round(percent) : undefined}
         >
           <div
-            className={"st-progress__bar " + (known ? "" : "indeterminate")}
+            key={known} // Neuer Balken, sobald es Prozente gibt. Sonst liefe der alte erst rueckwaerts.
+            className={"st-progress__bar " + (finishing ? "finishing" : known ? "smooth" : "indeterminate")}
             style={{ width: known ? percent + "%" : "35%" }}
           />
         </div>

@@ -380,6 +380,9 @@ try {
   await page.locator('.loadingBar .logo[data-motion="loading"]').waitFor();
   await page.locator('.nav__brand .logo[data-motion="pulse"]').waitFor();
   await shot("loading");
+  await load({ phase: "loading", online: true, loadingId: "basalt", percent: 99 });
+  await page.getByText(/^Almost ready · \d+ s$/).waitFor();
+  await page.locator(".loadingBar .finishing").waitFor();
   await load({ phase: "idle" });
   await bar.waitFor({ state: "detached" });
   await click("Settings");
