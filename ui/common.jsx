@@ -144,6 +144,24 @@ export function Progress({ job, run }) {
     </div>
   );
 }
+// Zaehlt vom letzten Wert zum neuen hoch, so lange wie der Balken gleitet (0,9 Sekunden, siehe .smooth in app.css).
+function Percent({ value }) {
+  const [shown, setShown] = useState(Math.round(value));
+  const now = useRef(value); // genauer Zwischenstand, auch wenn der naechste Wert zu frueh kommt
+  useEffect(() => {
+    const from = now.current,
+      start = performance.now();
+    let frame = requestAnimationFrame(function count(time) {
+      const way = Math.min(1, Math.max(0, (time - start) / 900));
+      now.current = from + (value - from) * way;
+      setShown(Math.round(now.current));
+      if (way < 1) frame = requestAnimationFrame(count);
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [value]);
+  // Bei 99% sind die Daten gelesen, aber Basalt ist noch einige Sekunden beschaeftigt. Wie lange, meldet es nicht.
+  return shown >= 99 ? "Almost ready · " : shown + "% · ";
+}
 // Der Streifen unter der Kopfzeile, solange ein Modell laedt. Die Prozente meldet Basalt selbst. Solange es noch keine
 // gibt, laeuft der Balken nur hin und her: Wir erfinden keinen Fortschritt.
 export function LoadingBar({ engine }) {
@@ -155,7 +173,6 @@ export function LoadingBar({ engine }) {
   }, []);
   const known = engine.phase === "loading" && Number.isFinite(engine.percent);
   const percent = known ? Math.min(100, Math.max(0, engine.percent)) : null;
-  // Bei 99% sind die Daten gelesen, aber Basalt ist noch einige Sekunden beschaeftigt. Wie lange, meldet es nicht.
   const finishing = known && percent >= 99;
   const name = modelName(liveModel(engine) ?? engine.models?.find((m) => m.file === engine.file));
   return (
@@ -167,7 +184,7 @@ export function LoadingBar({ engine }) {
             {engine.phase === "loading" ? "Loading " + (name || "model") : "Starting Basalt" + (name ? " for " + name : "")}
           </strong>
           <span>
-            {finishing ? "Almost ready · " : known && Math.round(percent) + "% · "}
+            {known && <Percent value={percent} />}
             {seconds} s
           </span>
         </div>
