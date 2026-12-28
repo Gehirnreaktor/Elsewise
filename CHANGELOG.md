@@ -5,6 +5,7 @@
 - New page **Agent**: Pi, a coding agent, runs in a terminal inside Elsewise. Choose a folder and work with Pi as usual. Your project folders are listed in the sidebar: click one to continue there. It keeps running while you are on another page. [Pi](https://pi.dev) must be installed. It uses the model loaded in Elsewise and asks before it runs a command or changes a file outside the folder. A command you allow can still reach the rest of your PC.
 - **Build with Pi** in a chat turns the conversation into a project: the loaded model writes a brief, you check it, and Pi starts in a new folder with a plan.
 - The Windows title bar is gone. Drag the window by the header, and the window buttons match the light or dark design.
+- The setup page shows a sea of dots with a purple wave running through it. It stands still if Windows is set to show fewer animations.
 - While a model loads, a bar below the header shows the progress on every page.
 - The logo in the sidebar has a heartbeat, and it spins while a model loads. It stays still if Windows is set to show fewer animations.
 - The sidebar can be resized by dragging its right edge. Double-click the edge to reset it.

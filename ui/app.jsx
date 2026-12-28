@@ -4,7 +4,6 @@ import "@fontsource-variable/dm-sans";
 import "./strata/tokens.css";
 import "./strata/components.css";
 import "./strata/shell.css";
-import "./strata/art.css";
 import "./app.css";
 import {
   Btn,

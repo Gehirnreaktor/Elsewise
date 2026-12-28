@@ -245,7 +245,19 @@ try {
     );
   };
   await button("Install engine").waitFor();
+  // Das Punktmeer bewegt sich, und wer in Windows weniger Animationen eingestellt hat, sieht ein stehendes Bild.
+  const waves = () => page.locator(".waves").evaluate((canvas) => canvas.toDataURL());
+  const wavesMove = async () => {
+    const before = await waves();
+    await page.waitForTimeout(400);
+    return before !== (await waves());
+  };
+  assert.equal(await wavesMove(), true);
   await shot("first");
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.waitForTimeout(100);
+  assert.equal(await wavesMove(), false);
+  await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.setViewportSize({ width: 920, height: 660 });
   await shot("small");
   await click("Install engine");

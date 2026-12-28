@@ -202,51 +202,6 @@ export function LoadingBar({ engine }) {
     </div>
   );
 }
-// Adapted from Strata's OnboardingArt welcome illustration.
-export function Artwork() {
-  return (
-    <div className="onboard-art" aria-hidden="true">
-      <div className="onboard-orbit" />
-      <div className="onboard-orbit onboard-orbit--two" />
-      <div className="onboard-art-grid" />
-      <div className="onboard-local-machine">
-        <div className="onboard-machine-screen">
-          <img src={mark} height="41" />
-          <div className="onboard-machine-line" />
-          <div className="onboard-machine-line short" />
-          <div className="onboard-machine-answer">
-            <i />
-            <i />
-            <i />
-          </div>
-        </div>
-        <div className="onboard-machine-base" />
-        <span className="onboard-local-badge">
-          <span />
-          Local inference
-        </span>
-      </div>
-      <div className="onboard-float onboard-float--chat">
-        <Icon name="chat" />
-        <span>
-          Private chats
-          <br />
-          <strong>On your PC</strong>
-        </span>
-      </div>
-      <div className="onboard-float onboard-float--file">
-        <Icon name="model-file" />
-        <span>
-          <strong>model.basalt</strong>
-          <small>Local model file</small>
-        </span>
-      </div>
-      <div className="onboard-float onboard-float--spark">
-        <Icon name="bolt" />
-      </div>
-    </div>
-  );
-}
 export function Hardware({ s, run }) {
   const gpu = s.device?.gpus.find((g) => g.supported) || s.device?.gpus[0];
   const ok = gpu?.supported || s.checks?.ok;

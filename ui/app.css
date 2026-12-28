@@ -297,36 +297,14 @@ input:disabled {
   box-shadow: var(--st-sh-card);
   background: var(--st-surface);
 }
-.onboard-art {
+/* Das Punktmeer im Setup. Es bleibt auch im hellen Design dunkel, weil es nur dann leuchtet. */
+.waves {
+  display: block;
+  width: calc(100% + 16px);
+  height: 245px;
   margin: 0 -8px 24px;
-  height: 205px;
-  background:
-    radial-gradient(ellipse at 50% 80%, color-mix(in srgb, var(--st-accent) 14%, transparent), transparent 70%),
-    color-mix(in srgb, var(--st-accent) 4%, var(--st-bg));
-}
-.onboard-machine-screen {
-  padding-top: 18px;
-}
-.onboard-local-machine {
-  transform: translate(-50%, -52%) scale(0.91);
-}
-.onboard-float--chat {
-  z-index: 1;
-  left: 8%;
-  font-size: 12px;
-}
-.onboard-float--file {
-  right: 7%;
-  top: 102px;
-  font-size: 12px;
-}
-.onboard-float--file small {
-  font-size: 10px;
-}
-.onboard-art-grid {
-  background-image: radial-gradient(var(--st-ink-muted) 0.9px, transparent 1px);
-  opacity: 0.28;
-  mask-image: radial-gradient(ellipse at center, black, transparent 90%);
+  border-radius: 20px;
+  background: #0b0d0f;
 }
 .intro h1 {
   font-size: 32px;
@@ -853,18 +831,9 @@ article {
   z-index: 5;
 }
 @media (max-height: 780px) {
-  .onboard-art {
-    height: 155px;
+  .waves {
+    height: 170px;
     margin-bottom: 15px;
-  }
-  .onboard-local-machine {
-    transform: translate(-50%, -52%) scale(0.71);
-  }
-  .onboard-float--file {
-    top: 68px;
-  }
-  .onboard-float--spark {
-    top: 11px;
   }
   .setup {
     padding: 18px 26px 22px;
@@ -895,12 +864,6 @@ article {
   .pack {
     padding-inline: 13px;
     gap: 10px;
-  }
-  .onboard-float--chat {
-    left: 4%;
-  }
-  .onboard-float--file {
-    right: 4%;
   }
 }
 @media (prefers-reduced-motion: reduce) {

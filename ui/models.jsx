@@ -8,19 +8,19 @@ import {
   gib,
   bytes,
   running,
-  Artwork,
   Hardware,
   StartApi,
   ModelStatus,
   modelName,
   Checks,
 } from "./common";
+import { Waves } from "./waves";
 export function Setup({ s, go, run, prefs }) {
   const ok = s.ready && s.checks?.ok !== false;
   return (
     <div className="page center">
       <section className="st-card setup">
-        <Artwork />
+        <Waves />
         <div className="intro">
           <h1>
             {ok
