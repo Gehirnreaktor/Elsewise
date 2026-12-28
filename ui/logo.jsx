@@ -8,9 +8,11 @@ import { choose, electron, rest } from "./motions.mjs";
 
 const color = "#7C42CB";
 // Der Schweif zeigt, wo das Elektron eben noch war. Er wird also von selbst laenger, je schneller es fliegt.
-const tail = 24; // aus so vielen Teilen besteht er
-const step = 0.0065; // Sekunden zwischen zwei Teilen. Groesser heisst laenger.
-const tailEnd = "white"; // Am Elektron ist er lila, am Ende hat er diese Farbe.
+const tail = 40; // aus so vielen Teilen besteht er
+const step = 0.005; // Sekunden zwischen zwei Teilen. Groesser heisst laenger.
+const tailEnd = "white"; // Am Elektron ist er lila, ab der Haelfte hat er diese Farbe.
+const fade = 2; // Wie frueh er durchsichtig wird. 1: erst spaet und hart, 5: sehr frueh
+const blur = 0.4; // Unschaerfe am Rand. 0 ist gestochen scharf.
 const calm = matchMedia("(prefers-reduced-motion: reduce)");
 
 // Setzt das Bild direkt im SVG. React bekommt davon nichts mit, sonst muesste es 60-mal pro Sekunde alles neu pruefen.
@@ -46,7 +48,7 @@ function draw(svg, now, before) {
 }
 // Ein Teil des Schweifs. Das Ende kommt zuerst, damit die Teile nahe am Elektron darueber liegen.
 function Tail({ part }) {
-  return Array.from({ length: tail }, (_, n) => {
+  const parts = Array.from({ length: tail }, (_, n) => {
     const i = tail - 1 - n,
       way = i / tail; // 0 am Elektron, fast 1 am Ende
     return (
@@ -55,13 +57,14 @@ function Tail({ part }) {
         data-part={part}
         data-i={i}
         fill="none"
-        stroke={`color-mix(in srgb, ${tailEnd} ${100 * way}%, ${color})`}
-        strokeWidth={5.6 * (1 - way) + 0.6}
-        strokeOpacity={1 - way ** 2}
+        stroke={`color-mix(in srgb, ${tailEnd} ${Math.min(100, 200 * way)}%, ${color})`}
+        strokeWidth={5.6 - 4.4 * way}
+        strokeOpacity={(1 - way) ** fade}
         strokeLinecap="round"
       />
     );
   });
+  return <g style={{ filter: `blur(${blur}px)` }}>{parts}</g>;
 }
 
 export function Logo({ size, motion, home = rest.home }) {
