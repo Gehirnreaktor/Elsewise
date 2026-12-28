@@ -171,6 +171,7 @@ const { portable, newer, transcript } = require("./options.cjs");
 const ownConfig = require("./own-config.cjs");
 const { Terminal } = require("./terminal.cjs");
 const pi = require("./agents/pi.cjs");
+const projects = require("./projects.cjs");
 const terminal = new Terminal((event) => {
   send({ terminal: event });
   if ("exit" in event) shareModel();
@@ -674,29 +675,43 @@ async function run(name, arg) {
       return true;
     }
     // --- Coding Agent im Terminal (ui/agent.jsx) ---
+    case "agentProjects":
+      return projects.list(profile);
+    case "agentAdd": {
+      const pick = await dialog.showOpenDialog(win, {
+        title: "Choose or create a project folder",
+        properties: ["openDirectory", "createDirectory"],
+      });
+      if (pick.canceled) return false;
+      const folder = projects.add(profile, pick.filePaths[0], app.getPath("home"));
+      return { folder, list: projects.list(profile) };
+    }
+    case "agentRemove":
+      if (terminal.running && agentFolder === arg)
+        throw Error("End " + pi.name + " in this folder first.");
+      projects.remove(profile, arg);
+      return projects.list(profile);
     case "terminalStart": {
-      if (terminal.running) throw Error(pi.name + " is already running.");
-      const command = pi.command(); // zuerst: Fehlt Pi, brauchst du keinen Ordner auszusuchen
-      if (!arg.again || !agentFolder) {
-        const pick = await dialog.showOpenDialog(win, {
-          title: "Choose the folder " + pi.name + " should work in",
-          properties: ["openDirectory", "createDirectory"],
-        });
-        if (pick.canceled) return false;
-        agentFolder = pick.filePaths[0];
+      const { folder, used } = projects.find(profile, arg.folder);
+      const command = pi.command();
+      if (terminal.running) {
+        if (!arg.replace) throw Error(pi.name + " is already running.");
+        terminal.stop();
+        for (let i = 0; terminal.running && i < 80; i++)
+          await new Promise((resolve) => setTimeout(resolve, 100));
       }
-      if (!fs.existsSync(agentFolder))
-        throw Error("This folder no longer exists: " + agentFolder);
       const model = agentModel();
-      const args = pi.args({ dir: agentDir, model, resume: arg.resume });
+      const args = pi.args({ dir: agentDir, model, resume: arg.resume && used });
       fs.rmSync(modelFile, { force: true }); // Rest von einem Absturz
       terminal.start([...command, ...args], {
         ...arg,
-        cwd: agentFolder,
+        cwd: folder,
         env: { ELSEWISE_MODEL_FILE: modelFile },
       });
+      agentFolder = folder;
+      projects.markUsed(profile, folder);
       shareModel();
-      send({ terminal: { started: { name: pi.name, folder: agentFolder } } });
+      send({ terminal: { started: { name: pi.name, folder } } });
       return true;
     }
     case "terminalInput":

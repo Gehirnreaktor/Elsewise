@@ -163,10 +163,21 @@ try {
                 usage: { completion_tokens: 13 },
               },
             };
+          case "agentProjects":
+            return { data: ["D:\\Projects\\Blog"] };
+          case "agentAdd":
+            return {
+              data: {
+                folder: "D:\\Projects\\Todo app",
+                list: ["D:\\Projects\\Todo app", "D:\\Projects\\Blog"],
+              },
+            };
+          case "agentRemove":
+            return { data: ["D:\\Projects\\Todo app"] };
           case "terminalStart": {
             window.agentStart = arg;
             const say = (event) => window.listener({ terminal: event });
-            say({ started: { name: "Pi", folder: "D:\\Projects\\Todo app" } });
+            say({ started: { name: "Pi", folder: arg.folder } });
             say({ data: "\x1b[36mWelcome to Pi\x1b[0m\r\n> " });
             return { data: true };
           }
@@ -354,15 +365,27 @@ try {
   await page.waitForFunction((n) => window.terminalSize.cols < n, cols);
   await page.locator(".xterm-rows").getByText("Welcome to Pi").waitFor();
   await shot("agent");
+  // Anderes Projekt: Elsewise fragt erst, weil Pi noch laeuft.
+  await page.getByTitle("D:\\Projects\\Blog").click();
+  await click("Stay here");
+  assert.equal(await page.evaluate(() => window.agentStart.folder), "D:\\Projects\\Todo app");
+  await page.getByTitle("D:\\Projects\\Blog").click();
+  await click("Switch");
+  await page.waitForFunction(() => window.agentStart.replace);
+  await page.locator('.navsession[aria-current="page"]').getByText("Blog").waitFor();
   await click("End");
   await button("Continue session").waitFor();
   await page.locator(".xterm-rows").getByText("Pi has ended").waitFor();
   // Tasten gehen jetzt ins Leere, nur Enter macht weiter.
   await page.keyboard.type("x");
-  assert.equal(await page.evaluate(() => window.agentStart.resume), undefined);
+  const before = await page.evaluate(() => window.agentStart.replace);
+  assert.equal(before, true); // noch kein neuer Start
   await page.keyboard.press("Enter");
   await button("End").waitFor();
-  assert.equal(await page.evaluate(() => window.agentStart.resume), true);
+  assert.deepEqual(
+    await page.evaluate(() => [window.agentStart.folder, window.agentStart.resume, window.agentStart.replace]),
+    ["D:\\Projects\\Blog", true, undefined],
+  );
   assert.equal(await page.evaluate(() => window.typed), "hi\x06");
   await page.setViewportSize({ width: 1280, height: 840 });
   await click("Stop API");

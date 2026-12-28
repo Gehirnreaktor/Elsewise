@@ -1,0 +1,59 @@
+// projects.cjs: merkt sich die Projektordner, in denen ein Agent arbeitet.
+// Gespeichert wird nur die Liste, in agent-projects.json. Die Ordner selbst fasst diese Datei nie an.
+// Ein Eintrag: { folder, used }. used heisst, dass dort schon ein Gespraech laeuft, das man fortsetzen kann.
+const fs = require("node:fs");
+const path = require("node:path");
+const { key, inside } = require("./library.cjs");
+
+const fileIn = (profile) => path.join(profile, "agent-projects.json");
+const same = (a, b) => key(a) === key(b);
+
+function read(profile) {
+  try {
+    const entries = JSON.parse(fs.readFileSync(fileIn(profile), "utf8"));
+    return entries.filter((e) => typeof e?.folder === "string");
+  } catch {
+    return []; // noch keine Projekte
+  }
+}
+// Erst daneben schreiben, dann umbenennen: Stuerzt der PC dabei ab, bleibt die alte Liste heil.
+function save(profile, entries) {
+  const file = fileIn(profile);
+  fs.writeFileSync(file + ".new", JSON.stringify(entries, null, 2));
+  fs.renameSync(file + ".new", file);
+}
+const list = (profile) => read(profile).map((e) => e.folder);
+
+// Ein Projekt ist ein eigener Ordner. Ein ganzes Laufwerk oder ein Ordner, in dem auch deine persoenlichen Dateien
+// oder die Daten von Elsewise liegen, ist zu gross: Im Projektordner darf der Agent ohne Rueckfrage schreiben.
+// Gibt den Ordner so zurueck, wie er in der Liste steht.
+function add(profile, folder, home) {
+  const tooBig = [home, profile].some((place) => same(folder, place) || inside(folder, place));
+  if (tooBig || path.dirname(folder) === folder)
+    throw Error("Choose a separate folder for the project, not " + folder + ".");
+  if (inside(profile, folder))
+    throw Error("Choose a folder outside the data folder of Elsewise.");
+  const entries = read(profile);
+  const old = entries.find((e) => same(e.folder, folder));
+  if (old) return old.folder;
+  save(profile, [{ folder, used: false }, ...entries]);
+  return folder;
+}
+const remove = (profile, folder) =>
+  save(
+    profile,
+    read(profile).filter((e) => e.folder !== folder),
+  );
+// Die Oberflaeche nennt nur einen Ordner. Hier wird geprueft, dass er wirklich in der Liste steht.
+function find(profile, folder) {
+  const entry = read(profile).find((e) => e.folder === folder);
+  if (!entry) throw Error("Add this project folder first.");
+  if (!fs.existsSync(folder)) throw Error("This folder no longer exists: " + folder);
+  return entry;
+}
+const markUsed = (profile, folder) =>
+  save(
+    profile,
+    read(profile).map((e) => (e.folder === folder ? { ...e, used: true } : e)),
+  );
+module.exports = { list, add, remove, find, markUsed };

@@ -131,7 +131,7 @@ function App() {
   // Dasselbe fuer die linke Leiste. Seiten in dieser Liste ersetzen dort die Chats durch ihre eigene Navigation.
   const [sideSlot, setSideSlot] = useState(null);
   const [sideWidth, setSideWidth] = useSidebarWidth();
-  const ownSide = ["Config editor"].includes(page);
+  const ownSide = ["Config editor", "Agent"].includes(page);
   useEffect(() => {
     if (page === "Config editor") openEditor(true);
   }, [page]);
@@ -546,6 +546,7 @@ function App() {
         <Agent
           run={run}
           model={s.engine.online && s.engine.modelId}
+          sideSlot={rail ? null : sideSlot}
           visible={page === "Agent"}
           headerSlot={headerSlot}
           incoming={agentEvents}

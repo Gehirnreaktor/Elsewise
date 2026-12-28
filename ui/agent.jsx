@@ -7,7 +7,7 @@ import { createPortal } from "react-dom";
 import { Terminal } from "@xterm/xterm";
 import { FitAddon } from "@xterm/addon-fit";
 import "@xterm/xterm/css/xterm.css";
-import { Btn, Icon } from "./common";
+import { Btn, Dialog, Icon, IconBtn } from "./common";
 
 const options = {
   fontFamily: "'Cascadia Mono', Consolas, monospace",
@@ -16,13 +16,22 @@ const options = {
   theme: { background: "#0e1114", foreground: "#d6dbe0" }, // wie der Config editor
 };
 
-export function Agent({ run, model, visible, headerSlot, incoming }) {
+const nameOf = (folder) => folder.split(/[\\/]/).filter(Boolean).pop();
+
+export function Agent({ run, model, visible, headerSlot, sideSlot, incoming }) {
   const host = useRef(), // das Element, in das xterm.js zeichnet
     term = useRef();
-  const ended = useRef(false); // Pi lief und ist zu Ende. Dann bedeutet Enter: weiter
+  // Ordner, in dem Pi zuletzt lief, falls es dort zu Ende ist. Dann bedeutet Enter: weiter. Sonst null.
+  const ended = useRef(null);
+  const latest = useRef({}); // der letzte Start: { folder }. Jeder Start legt ein neues Objekt an.
+  const [projects, setProjects] = useState([]);
+  const [asking, setAsking] = useState(null); // Ordner, zu dem du wechseln willst, waehrend Pi noch laeuft
   // Null: noch nie gestartet. Sonst { name, folder, running }, gemeldet von desktop/main.cjs.
   const [session, setSession] = useState(null);
 
+  useEffect(() => {
+    run("agentProjects").then((list) => list && setProjects(list));
+  }, []);
   // Das Terminal entsteht beim ersten Besuch der Seite und bleibt danach bestehen, auch wenn du die Seite wechselst.
   useEffect(() => {
     if (!visible || term.current) return;
@@ -32,7 +41,7 @@ export function Agent({ run, model, visible, headerSlot, incoming }) {
     t.open(host.current);
     t.onData((text) => {
       if (!ended.current) run("terminalInput", text);
-      else if (text === "\r") start({ again: true, resume: true });
+      else if (text === "\r") start(ended.current, { resume: true });
     });
     t.onResize(({ cols, rows }) => run("terminalSize", { cols, rows }));
     t.attachCustomKeyEventHandler((e) => {
@@ -63,7 +72,8 @@ export function Agent({ run, model, visible, headerSlot, incoming }) {
     const t = term.current;
     if (event.started) {
       const { name, folder } = event.started;
-      ended.current = false;
+      ended.current = null;
+      latest.current = { folder };
       t.reset();
       setSession({ name, folder, running: true });
       // Falls sich die Groesse geaendert hat, waehrend du den Ordner ausgesucht hast.
@@ -71,22 +81,96 @@ export function Agent({ run, model, visible, headerSlot, incoming }) {
     }
     if (event.data) t.write(event.data);
     if ("exit" in event) {
+      const mine = latest.current;
       // Wurde Pi mitten in der Arbeit beendet, konnte es nicht aufraeumen: Mausmeldungen aus, Cursor wieder an.
       t.write("\x1b[?1000l\x1b[?1002l\x1b[?1003l\x1b[?1006l\x1b[?2004l\x1b[?25h\x1b[0m", () => {
+        if (mine !== latest.current) return; // inzwischen laeuft es schon im naechsten Projekt
         if (t.buffer.active.type === "alternate") t.write("\x1b[?1049l");
         t.write("\r\n\r\n\x1b[1mPi has ended.\x1b[0m Press Enter to continue this session.\r\n");
-        ended.current = true;
+        ended.current = mine.folder;
       });
       setSession((old) => ({ ...old, running: false }));
     }
   };
-  // again: im selben Ordner, sonst fragt Elsewise nach einem. resume: letztes Gespraech fortsetzen.
+  // resume: letztes Gespraech in diesem Ordner fortsetzen. replace: Pi vorher in seinem jetzigen Ordner beenden.
   // Greift nur auf Dinge zu, die sich nie aendern. Sonst haette onData oben eine veraltete Fassung davon.
-  const start = (how) =>
-    run("terminalStart", { ...how, cols: term.current.cols, rows: term.current.rows });
+  const start = (folder, how) =>
+    run("terminalStart", { folder, ...how, cols: term.current.cols, rows: term.current.rows });
+  // Klick auf ein Projekt
+  function open(folder) {
+    if (!session?.running) start(folder, { resume: true });
+    else if (folder === session.folder) term.current.focus();
+    else setAsking(folder);
+  }
+  async function add() {
+    const added = await run("agentAdd");
+    if (!added) return;
+    setProjects(added.list);
+    open(added.folder);
+  }
+  async function remove(folder) {
+    const list = await run("agentRemove", folder);
+    if (list) setProjects(list);
+  }
 
   return (
     <>
+      {visible &&
+        sideSlot &&
+        createPortal(
+          <div className="navsessions">
+            <div className="navgroup__label">Projects</div>
+            {projects.map((folder) => {
+              const here = folder === session?.folder;
+              return (
+                <div key={folder} className="row">
+                  <button
+                    className="navsession"
+                    title={folder}
+                    aria-current={here ? "page" : undefined}
+                    onClick={() => open(folder)}
+                  >
+                    <Icon name="folder" size={16} />
+                    <span className="navsession__title">{nameOf(folder)}</span>
+                    {here && session.running && <span className="small">running</span>}
+                  </button>
+                  <IconBtn
+                    name="x"
+                    title="Remove from the list. The folder stays on your disk."
+                    size={15}
+                    disabled={here && session.running}
+                    onClick={() => remove(folder)}
+                  />
+                </div>
+              );
+            })}
+            <button className="navsession" onClick={add}>
+              <span className="navsession__title">+ Add project folder</span>
+            </button>
+          </div>,
+          sideSlot,
+        )}
+      {asking && (
+        <Dialog title={"Switch to " + nameOf(asking) + "?"} close={() => setAsking(null)}>
+          <p>
+            Pi is still running in {nameOf(session.folder)}. It will stop there, even in the middle of a job. You can
+            continue the conversation later.
+          </p>
+          <div className="row">
+            <div className="grow" />
+            <Btn onClick={() => setAsking(null)}>Stay here</Btn>
+            <Btn
+              variant="primary"
+              onClick={() => {
+                setAsking(null);
+                start(asking, { resume: true, replace: true });
+              }}
+            >
+              Switch
+            </Btn>
+          </div>
+        </Dialog>
+      )}
       {visible &&
         headerSlot &&
         session &&
@@ -101,13 +185,10 @@ export function Agent({ run, model, visible, headerSlot, incoming }) {
               </Btn>
             ) : (
               <>
-                <Btn size="sm" onClick={() => start({})}>
-                  Other folder …
-                </Btn>
-                <Btn size="sm" onClick={() => start({ again: true })}>
+                <Btn size="sm" onClick={() => start(session.folder)}>
                   New session
                 </Btn>
-                <Btn size="sm" variant="primary" onClick={() => start({ again: true, resume: true })}>
+                <Btn size="sm" variant="primary" onClick={() => start(session.folder, { resume: true })}>
                   Continue session
                 </Btn>
               </>
@@ -122,14 +203,14 @@ export function Agent({ run, model, visible, headerSlot, incoming }) {
             <Icon name="tool" size={42} />
             <h1>Pi in Elsewise</h1>
             <p>
-              Choose the folder Pi should work in.{" "}
+              {projects.length ? "Pick a project on the left, or add a new one." : "Choose the folder Pi should work in."}{" "}
               {model
                 ? "It uses the model loaded in Elsewise: " + model + "."
                 : "No model is loaded in Elsewise, so it starts with the one from your Pi settings."}{" "}
               It asks before it runs a command or changes a file outside that folder. A command you allow can reach your
               whole PC.
             </p>
-            <Btn variant="primary" icon="folder" onClick={() => start({})}>
+            <Btn variant="primary" icon="folder" onClick={add}>
               Choose folder and start Pi
             </Btn>
           </div>
