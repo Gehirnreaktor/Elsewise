@@ -793,8 +793,40 @@ article {
   color: var(--st-ink-soft);
   line-height: inherit;
 }
-.markdown pre {
+.codeblock {
+  margin: 14px 0;
+  background: var(--st-code-bg);
+  color: var(--st-code-ink);
   border: 1px solid var(--st-code-line);
+  border-radius: 12px;
+}
+.codeblock pre {
+  margin: 0;
+  padding-top: 2px;
+}
+.codeblock__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 32px;
+  padding: 4px 6px 0 16px;
+  font: 11px var(--st-font-mono);
+  color: var(--st-code-com);
+}
+/* Das Kopieren-Symbol erscheint erst, wenn die Maus auf dem Block ist oder man mit der Tastatur dort ankommt. */
+.codeblock .st-btn {
+  width: 26px;
+  height: 26px;
+  color: inherit;
+  opacity: 0;
+}
+.codeblock:hover .st-btn,
+.codeblock .st-btn:focus-visible {
+  opacity: 1;
+}
+.codeblock .st-btn:hover {
+  background: none;
+  color: var(--st-code-ink);
 }
 .markdown pre code {
   background: none;

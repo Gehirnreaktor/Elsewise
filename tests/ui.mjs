@@ -375,6 +375,16 @@ try {
   assert.equal(await page.locator(".markdown pre .code-kw").innerText(), "const");
   assert.equal(await page.locator(".markdown pre .code-num").innerText(), "1");
   assert.equal((await page.locator(".markdown pre").innerText()).trim(), "const x = 1;");
+  // Ueber dem Block steht die Sprache. Das Kopieren-Symbol kommt mit der Maus und kopiert nur den Code.
+  const copyCode = page.getByLabel("Copy code");
+  const opacity = () => copyCode.evaluate((el) => getComputedStyle(el).opacity);
+  assert.equal(await page.locator(".codeblock__head").innerText(), "js");
+  assert.equal(await opacity(), "0");
+  await page.locator(".codeblock").hover();
+  await page.waitForFunction(() => getComputedStyle(document.querySelector(".codeblock .st-btn")).opacity === "1");
+  await copyCode.click();
+  await page.getByText("Code copied").waitFor();
+  assert.equal(await page.evaluate(() => window.copied), "const x = 1;");
   await page.setViewportSize({ width: 1280, height: 820 });
   await shot("chat");
   // Im kleinsten Fenster darf auf keiner Seite etwas unter die Fensterknoepfe rutschen (138 Pixel, hier nachgestellt).

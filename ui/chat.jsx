@@ -1,4 +1,4 @@
-import { memo, useEffect, useMemo, useRef, useState } from "react";
+import { createContext, memo, useContext, useEffect, useMemo, useRef, useState } from "react";
 import Markdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { Btn, Icon, IconBtn, mark, running, modelName } from "./common";
@@ -6,23 +6,34 @@ import { Logo } from "./logo";
 import { highlight } from "./highlight.mjs";
 
 const plugins = [remarkGfm];
+// Zwischen Message und Code liegt react-markdown, das unser "copy" nicht weiterreichen wuerde. Ein Context geht daran vorbei:
+// Message legt die Funktion oben hinein, Code holt sie unten wieder heraus.
+const Copy = createContext();
+
 // Ein Codeblock mit Farben. memo: Solange sich der Text nicht aendert, wird nichts neu berechnet.
 const Code = memo(function Code({ text, language }) {
   const parts = useMemo(() => highlight(text, language), [text, language]);
+  const copy = useContext(Copy);
   return (
-    <pre>
-      <code>
-        {parts.map(([type, part], i) =>
-          type ? (
-            <span key={i} className={"code-" + type}>
-              {part}
-            </span>
-          ) : (
-            part
-          ),
-        )}
-      </code>
-    </pre>
+    <div className="codeblock">
+      <div className="codeblock__head">
+        <span>{language || "code"}</span>
+        <IconBtn name="copy" size={14} title="Copy code" onClick={() => copy(text.trimEnd(), "Code copied")} />
+      </div>
+      <pre>
+        <code>
+          {parts.map(([type, part], i) =>
+            type ? (
+              <span key={i} className={"code-" + type}>
+                {part}
+              </span>
+            ) : (
+              part
+            ),
+          )}
+        </code>
+      </pre>
+    </div>
   );
 });
 const components = {
@@ -61,9 +72,11 @@ const Message = memo(function Message({ m, copy, retry }) {
         <div className="bubble">{m.text}</div>
       ) : (
         <div className="markdown">
-          <Markdown remarkPlugins={plugins} components={components}>
-            {m.text}
-          </Markdown>
+          <Copy value={copy}>
+            <Markdown remarkPlugins={plugins} components={components}>
+              {m.text}
+            </Markdown>
+          </Copy>
         </div>
       )}
       {m.pending && !m.text && (
@@ -78,7 +91,7 @@ const Message = memo(function Message({ m, copy, retry }) {
             name="copy"
             size={16}
             title="Copy message"
-            onClick={() => copy(m.text)}
+            onClick={() => copy(m.text, "Message copied")}
           />
         )}
         {retry && (
@@ -296,8 +309,8 @@ export function Chat({
   latest.current = { send, run, notice };
   const [actions] = useState(() => ({
     retry: () => latest.current.send(true),
-    copy: async (text) => {
-      if (await latest.current.run("copy", text)) latest.current.notice("Message copied");
+    copy: async (text, done) => {
+      if (await latest.current.run("copy", text)) latest.current.notice(done);
     },
   }));
   return (
