@@ -793,11 +793,39 @@ article {
   color: var(--st-ink-soft);
   line-height: inherit;
 }
+.markdown pre {
+  border: 1px solid var(--st-code-line);
+}
 .markdown pre code {
   background: none;
   color: inherit;
   padding: 0;
   border: 0;
+}
+.code-kw {
+  color: var(--st-code-kw);
+}
+.code-str {
+  color: var(--st-code-str);
+}
+.code-num {
+  color: var(--st-code-num);
+}
+.code-com {
+  color: var(--st-code-com);
+  font-style: italic;
+}
+.code-bi {
+  color: var(--st-code-bi);
+}
+.code-fn {
+  color: var(--st-code-fn);
+}
+.code-tag {
+  color: var(--st-code-tag);
+}
+.code-attr {
+  color: var(--st-code-attr);
 }
 .markdown table {
   border-collapse: collapse;

@@ -157,6 +157,7 @@ try {
             break;
           case "chat":
             window.sent = arg.messages;
+            window.effort = arg.effort;
             if (/brief for a coding agent/.test(arg.messages.at(-1).content)) {
               const text = "FOLDER: neon\n\n# Neon\n## Goal\nA small game.";
               window.listener({ delta: { requestId: arg.requestId, text } });
@@ -370,6 +371,10 @@ try {
   await page.evaluate(() => window.finishReply());
   await page.getByText("32.6 tok/s").waitFor();
   assert.equal(await page.locator(".speed").count(), 1);
+  // Code ist eingefaerbt, und der Text bleibt dabei vollstaendig.
+  assert.equal(await page.locator(".markdown pre .code-kw").innerText(), "const");
+  assert.equal(await page.locator(".markdown pre .code-num").innerText(), "1");
+  assert.equal((await page.locator(".markdown pre").innerText()).trim(), "const x = 1;");
   await page.setViewportSize({ width: 1280, height: 820 });
   await shot("chat");
   // Im kleinsten Fenster darf auf keiner Seite etwas unter die Fensterknoepfe rutschen (138 Pixel, hier nachgestellt).
@@ -416,6 +421,20 @@ try {
     "Sample reasoning.",
     undefined,
   ]);
+  // Waehrend eine Antwort entsteht, bleiben die fertigen Nachrichten unberuehrt.
+  await page.evaluate(() => {
+    window.changes = 0;
+    window.watcher = new MutationObserver((list) => (window.changes += list.length));
+    window.watcher.observe(document.querySelector("article.assistant .markdown"), { childList: true, subtree: true, characterData: true });
+  });
+  // Neu erzeugen benutzt die Einstellung von jetzt, nicht die von der letzten Antwort.
+  await page.getByLabel("Reasoning effort").selectOption("none");
+  await click("Regenerate reply");
+  await button("Stop").waitFor();
+  assert.equal(await page.evaluate(() => window.effort), "none");
+  await page.evaluate(() => window.finishReply());
+  await button("Send").waitFor();
+  assert.equal(await page.evaluate(() => window.changes), 0);
   assert.ok((await reasoningSent("x".repeat(13000))).every((r) => !r));
   await click("Monitor");
   await page.getByText("On demand").waitFor();

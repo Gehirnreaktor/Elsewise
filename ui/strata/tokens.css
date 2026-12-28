@@ -46,6 +46,16 @@
   --st-danger:#e0283f;   --st-danger-tint:#fdecee;  --st-danger-text:#b01a2e; /* (derived) */
 
   --st-code-bg:#1b1f23;  --st-code-ink:#e6e9ec;  /* code blocks stay dark in both themes (derived) */
+  --st-code-line:transparent;                    /* Rand der Codebloecke */
+  /* Farben im Code, fuer beide Designs. Was dazu gehoert, steht in ui/highlight.mjs. */
+  --st-code-kw:#c78df0;   /* Schluesselwoerter: if, return */
+  --st-code-str:#98c379;  /* Texte */
+  --st-code-num:#e5c07b;  /* Zahlen */
+  --st-code-com:#7f8896;  /* Kommentare */
+  --st-code-bi:#56b6c2;   /* Eingebautes: true, print, $PATH */
+  --st-code-fn:#61afef;   /* Funktionen und Befehle */
+  --st-code-tag:#e06c75;  /* HTML-Tags, CSS-Klassen */
+  --st-code-attr:#d8b98a; /* Eigenschaften und Optionen */
 
   --st-sh-card:0 18px 7px rgba(0,0,0,.01),0 10px 6px rgba(0,0,0,.02),0 4px 4px rgba(0,0,0,.03),0 1px 2px rgba(0,0,0,.04);
   --st-sh-bar:0 54px 21px rgba(0,0,0,.01),0 30px 18px rgba(0,0,0,.03),0 13px 13px rgba(0,0,0,.05),0 3px 7px rgba(0,0,0,.06);
@@ -77,6 +87,7 @@
   --st-danger:#ff5a6e;   --st-danger-tint:rgba(255,90,110,.12);--st-danger-text:#ff8a98;
 
   --st-code-bg:#0a0c0e;  --st-code-ink:#e6e9ec;
+  --st-code-line:var(--st-line);
 
   --st-sh-card:0 1px 2px rgba(0,0,0,.4);
   --st-sh-bar:0 12px 32px rgba(0,0,0,.45),0 2px 6px rgba(0,0,0,.35);

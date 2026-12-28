@@ -1,11 +1,36 @@
-import { useEffect, useRef, useState } from "react";
+import { memo, useEffect, useMemo, useRef, useState } from "react";
 import Markdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { Btn, Icon, IconBtn, mark, running, modelName } from "./common";
 import { Logo } from "./logo";
+import { highlight } from "./highlight.mjs";
 
 const plugins = [remarkGfm];
+// Ein Codeblock mit Farben. memo: Solange sich der Text nicht aendert, wird nichts neu berechnet.
+const Code = memo(function Code({ text, language }) {
+  const parts = useMemo(() => highlight(text, language), [text, language]);
+  return (
+    <pre>
+      <code>
+        {parts.map(([type, part], i) =>
+          type ? (
+            <span key={i} className={"code-" + type}>
+              {part}
+            </span>
+          ) : (
+            part
+          ),
+        )}
+      </code>
+    </pre>
+  );
+});
 const components = {
+  // react-markdown liefert <pre><code className="language-js">…</code></pre>
+  pre: ({ children }) => {
+    const { className = "", children: text = "" } = children.props;
+    return <Code text={String(text)} language={className.replace("language-", "")} />;
+  },
   img: ({ alt }) => <span>{alt}</span>,
   a: ({ href, children }) => (
     <span title={href}>
@@ -13,7 +38,9 @@ const components = {
     </span>
   ),
 };
-function Message({ m, notice, retry, run }) {
+// memo: Waehrend das Modell schreibt, kommt bei jedem Bild ein neuer Stand. Neu gezeichnet wird nur die Nachricht, die sich
+// geaendert hat. Das klappt nur, wenn auch copy und retry dieselben bleiben, siehe "latest" in Chat.
+const Message = memo(function Message({ m, copy, retry }) {
   const user = m.role === "user";
   return (
     <article className={user ? "user" : "assistant"}>
@@ -51,9 +78,7 @@ function Message({ m, notice, retry, run }) {
             name="copy"
             size={16}
             title="Copy message"
-            onClick={async () => {
-              if (await run("copy", m.text)) notice("Message copied");
-            }}
+            onClick={() => copy(m.text)}
           />
         )}
         {retry && (
@@ -99,7 +124,7 @@ function Message({ m, notice, retry, run }) {
       </div>
     </article>
   );
-}
+});
 function toAPI(m) {
   const content = m.image
     ? [
@@ -265,6 +290,16 @@ export function Chat({
     reader.onload = () => setImage(reader.result);
     reader.readAsDataURL(file);
   }
+  // Die Knoepfe an den Nachrichten bekommen Funktionen, die ueber die ganze Zeit dieselben bleiben. Was sie tun, holen sie sich
+  // beim Klick aus "latest". So gelten immer die aktuellen Einstellungen, auch wenn die Nachricht nicht neu gezeichnet wurde.
+  const latest = useRef();
+  latest.current = { send, run, notice };
+  const [actions] = useState(() => ({
+    retry: () => latest.current.send(true),
+    copy: async (text) => {
+      if (await latest.current.run("copy", text)) latest.current.notice("Message copied");
+    },
+  }));
   return (
     <div className="chat" hidden={!visible}>
       <div
@@ -326,15 +361,14 @@ export function Chat({
             {chat.messages.map((m, i) => (
               <Message
                 m={m}
-                run={run}
                 key={i}
-                notice={notice}
+                copy={actions.copy}
                 retry={
                   i === chat.messages.length - 1 &&
                   m.role === "assistant" &&
                   ready &&
                   !streaming
-                    ? () => send(true)
+                    ? actions.retry
                     : null
                 }
               />
