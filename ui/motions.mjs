@@ -105,8 +105,8 @@ export const motions = {
 
 // Beim Laden kommt per Zufall immer eine von diesen dreien. Je groesser chance, desto oefter.
 const loading = [
-  { name: "slingshot2", pause: 2, chance: 4 },
-  { name: "slingshot2x2", pause: 2, chance: 4 }, // zweimal am Stueck, mit "Wusch"
+  { name: "slingshot2", pause: 1, chance: 4 },
+  { name: "slingshot2x2", pause: 1, chance: 4 }, // zweimal am Stueck, mit "Wusch"
   { name: "wobble", pause: 0, chance: 2 },
 ];
 // Sucht die naechste Runde aus. last ist der Name der vorigen, random eine Zufallszahl von 0 bis 1.
