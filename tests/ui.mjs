@@ -407,7 +407,13 @@ try {
   assert.equal(await page.evaluate(() => window.typed), "hi\x06");
   await page.setViewportSize({ width: 1280, height: 840 });
   // Aus dem Chat wird ein Projekt: Auftrag schreiben lassen, aendern, anlegen, Pi startet dort.
-  await click("Chat");
+  // Auf der Agent-Seite heisst der Knopf links "Chat", sonst "Agent".
+  const side = page.locator(".nav__foot");
+  assert.equal(await side.getByRole("button", { name: "Agent", exact: true }).count(), 0);
+  await shot("agent-side");
+  await side.getByRole("button", { name: "Chat", exact: true }).click();
+  await side.getByRole("button", { name: "Agent", exact: true }).waitFor();
+  assert.equal(await side.getByRole("button", { name: "Chat", exact: true }).count(), 0);
   await click("Build with Pi");
   const brief = page.getByLabel("Brief");
   await page.waitForFunction(() => document.querySelector(".idea textarea")?.value.includes("small game"));

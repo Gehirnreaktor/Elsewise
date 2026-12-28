@@ -134,6 +134,8 @@ function App() {
   // Dasselbe fuer die linke Leiste. Seiten in dieser Liste ersetzen dort die Chats durch ihre eigene Navigation.
   const [sideSlot, setSideSlot] = useState(null);
   const [sideWidth, setSideWidth] = useSidebarWidth();
+  // Auf der Seite "Agent" wird aus dem Knopf "Agent" der Weg zurueck zum Chat.
+  const nav = pages.map((item) => (item[0] === "Agent" && page === "Agent" ? ["Chat", "chat"] : item));
   const ownSide = ["Config editor", "Agent"].includes(page);
   useEffect(() => {
     if (page === "Config editor") openEditor(true);
@@ -411,7 +413,7 @@ function App() {
               </div>
             )}
           </button>
-          {pages.map(([name, icon]) => (
+          {nav.map(([name, icon]) => (
             <button
               key={name}
               title={name}
