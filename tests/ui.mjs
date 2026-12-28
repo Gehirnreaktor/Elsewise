@@ -169,6 +169,9 @@ try {
                 usage: { completion_tokens: 13 },
               },
             };
+          case "windowColors":
+            window.colors = arg;
+            return {};
           case "agentProjects":
             return { data: ["D:\\Projects\\Blog"] };
           case "agentAdd":
@@ -314,6 +317,17 @@ try {
   await shot("experimental");
   await spare.uncheck();
   assert.equal(await saved(), false);
+  // Die Fensterknoepfe haben die Farbe der Kopfzeile, auch nach dem Wechsel des Designs.
+  const headerColor = () =>
+    page.evaluate(() => {
+      const [r, g, b] = getComputedStyle(document.querySelector(".st-header")).backgroundColor.match(/\d+/g);
+      return "#" + [r, g, b].map((x) => (+x).toString(16).padStart(2, "0")).join("");
+    });
+  for (let i = 0; i < 2; i++) {
+    await click("Switch theme");
+    await page.waitForTimeout(400);
+    assert.equal(await page.evaluate(() => window.colors.color), await headerColor());
+  }
   await click("Models");
   await click("Check fit");
   await click("Estimate RAM and VRAM");
@@ -334,6 +348,26 @@ try {
   assert.equal(await page.locator(".speed").count(), 1);
   await page.setViewportSize({ width: 1280, height: 820 });
   await shot("chat");
+  // Im kleinsten Fenster darf auf keiner Seite etwas unter die Fensterknoepfe rutschen (138 Pixel, hier nachgestellt).
+  const root = (value) =>
+    page.evaluate((v) => document.documentElement.style.setProperty("--window-buttons", v), value);
+  await root("138px");
+  await page.setViewportSize({ width: 920, height: 660 });
+  const fits = async (name) => {
+    const right = await page.evaluate(() =>
+      Math.max(...[...document.querySelectorAll(".st-header :is(button, select)")].map((x) => x.getBoundingClientRect().right)),
+    );
+    assert.ok(right <= 920 - 138, name + " header reaches " + right);
+  };
+  await fits("Chat");
+  for (const name of ["Models", "Download models", "Config editor", "Monitor", "Settings"]) {
+    await click(name);
+    await page.waitForTimeout(100);
+    await fits(name);
+  }
+  await click("Chat");
+  await root("0px");
+  await page.setViewportSize({ width: 1280, height: 820 });
   await click("+ Add new chat");
   await click("Explain this function");
   await page.getByText("Test reply", { exact: true }).waitFor();
@@ -379,7 +413,10 @@ try {
   const { cols } = await page.evaluate(() => window.terminalSize);
   await click("Settings");
   await click("Agent");
+  await root("138px");
   await page.setViewportSize({ width: 920, height: 660 });
+  await fits("Agent");
+  await root("0px");
   await page.waitForFunction((n) => window.terminalSize.cols < n, cols);
   await page.locator(".xterm-rows").getByText("Welcome to Pi").waitFor();
   await shot("agent");

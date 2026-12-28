@@ -385,6 +385,13 @@ async function run(name, arg) {
       app.setLoginItemSettings({ openAtLogin: arg === true });
       update();
       return;
+    // Hell oder dunkel gewechselt: Die Fensterknoepfe ziehen mit.
+    case "windowColors": {
+      const hex = /^#[0-9a-f]{6}$/i;
+      if (!windows || !hex.test(arg?.color) || !hex.test(arg?.symbolColor)) return false;
+      win.setTitleBarOverlay({ color: arg.color, symbolColor: arg.symbolColor });
+      return true;
+    }
     case "tray":
       setupTray(arg.enabled, arg.minimize);
       return;
@@ -900,8 +907,12 @@ async function boot() {
     height: 875,
     minWidth: 920,
     minHeight: 660,
-    backgroundColor: "#f9fafb",
+    backgroundColor: "#0e1113",
     show: false,
+    // Keine Titelleiste von Windows. Nur die drei Knoepfe rechts bleiben, sie liegen ueber unserer Kopfzeile.
+    // Ihre Farben kommen aus dem Design, siehe "windowColors". 63 Pixel: Kopfzeile ohne die Linie darunter.
+    titleBarStyle: "hidden",
+    titleBarOverlay: { color: "#161a1d", symbolColor: "#eef1f3", height: 63 },
     webPreferences: {
       preload: path.join(__dirname, "preload.cjs"),
       contextIsolation: true,

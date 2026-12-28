@@ -1262,3 +1262,26 @@ dialog:has(.idea) {
   gap: 6px;
   font-size: 13px;
 }
+/* Das Fenster hat keine Titelleiste von Windows (siehe main.cjs). Unsere Kopfzeile uebernimmt das: Man kann das Fenster
+   daran ziehen und mit Doppelklick vergroessern. Alles zum Anklicken muss davon ausgenommen sein. */
+.nav__top,
+.st-header,
+.splash {
+  app-region: drag;
+}
+:is(.nav__top, .st-header) :is(button, select, input, a, summary),
+dialog {
+  app-region: no-drag;
+}
+/* Platz fuer Minimieren, Maximieren und Schliessen. Wie breit sie sind, sagt uns das Fenster selbst. */
+:root {
+  --window-buttons: calc(100vw - env(titlebar-area-width, 100vw));
+}
+.st-header {
+  padding-right: calc(20px + var(--window-buttons));
+}
+/* Wird es eng, gibt die Modellauswahl nach, nicht die Knoepfe. */
+.st-header .modelpick {
+  flex: 0 1 auto;
+  min-width: 70px;
+}

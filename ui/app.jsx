@@ -124,6 +124,11 @@ function App() {
     }
     localStorage.setItem("prefs", JSON.stringify(prefs));
   }, [prefs]);
+  useEffect(() => {
+    const css = getComputedStyle(document.documentElement);
+    const token = (name) => css.getPropertyValue(name).trim();
+    run("windowColors", { color: token("--st-surface"), symbolColor: token("--st-ink") });
+  }, [prefs.theme]);
   const [idea, setIdea] = useState(false); // Fenster "Build with Pi" offen?
   const [newProject, setNewProject] = useState(null); // daraus entstanden, wartet auf die Seite "Agent"
   const [upgrade, setUpgrade] = useState(null);
@@ -260,7 +265,7 @@ function App() {
   }, [streaming]);
   if (!s)
     return (
-      <div className="empty">
+      <div className="empty splash">
         <img src={mark} height="48" />
         {error || "Starting Elsewise…"}
       </div>
