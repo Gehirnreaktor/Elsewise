@@ -1,3 +1,4 @@
+const { askJson } = require("./ask.cjs");
 const packs = require("./packs.json");
 const namePattern = /^[a-zA-Z0-9][a-zA-Z0-9._-]*$/;
 function parseRepo(text) {
@@ -77,6 +78,30 @@ async function lookup(text) {
     );
   return selectPacks(target, await response.json());
 }
+// Neue Modelle: alles von diesem Anbieter, was noch nicht im mitgelieferten Katalog (packs.json) steht.
+const publisher = "jesdga";
+function newModels(data) {
+  if (!Array.isArray(data)) throw Error("Unexpected Hugging Face response.");
+  const known = new Set(packs.map((pack) => pack.repo.toLowerCase()));
+  return data
+    .map((model) => ({ repo: String(model?.id), created: model?.createdAt }))
+    .filter(({ repo, created }) => {
+      const [owner, name, ...rest] = repo.split("/");
+      return (
+        owner === publisher &&
+        !rest.length &&
+        namePattern.test(name) &&
+        /-basalt$/i.test(name) &&
+        !Number.isNaN(Date.parse(created)) &&
+        !known.has(repo.toLowerCase())
+      );
+    })
+    .map(({ repo, created }) => ({ repo, created, name: repo.split("/")[1].replace(/-basalt$/i, "") }))
+    .sort((a, b) => Date.parse(b.created) - Date.parse(a.created));
+}
+async function findModels() {
+  return newModels(await askJson("https://huggingface.co/api/models?author=" + publisher + "&limit=100"));
+}
 function urlFor(spec) {
   return (
     "https://huggingface.co/" +
@@ -121,6 +146,8 @@ module.exports = {
   parseRepo,
   selectPacks,
   lookup,
+  newModels,
+  findModels,
   validateRemote,
   urlFor,
 };

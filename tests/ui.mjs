@@ -24,7 +24,7 @@ try {
       recommended: "0.11.0",
       installedVersions: ["0.11.0"],
       windows: true,
-      ready: false,
+      ready: localStorage.getItem("testReady") === "1",
       library: { dir: "C:\\Users\\Test\\Basalt Models", items: [] },
       engine: { phase: "idle" },
       logs: [],
@@ -67,9 +67,15 @@ try {
             window.updateChecks = (window.updateChecks || 0) + 1;
             return { data: { tag: "v9.9.9", newer: true } };
           case "engineUpdates":
-            state.versions = ["0.12.0", ...state.versions];
+            if (window.offline) return { error: "GitHub: no answer in time" };
+            state.versions = [...new Set(["0.12.0", ...state.versions])];
             update();
             return { data: "0.12.0" };
+          case "newModels":
+            if (window.offline) return { error: "Hugging Face: no answer in time" };
+            return {
+              data: [{ repo: "jesdga/Hy4.1-flash-Basalt", name: "Hy4.1-flash", created: "2026-12-25T20:32:46.000Z" }],
+            };
           case "copy":
             window.copied = arg;
             return { data: true };
@@ -94,6 +100,12 @@ try {
               checks: [{ status: "ok", message: "Setup complete" }],
             };
             break;
+          case "switchRuntime":
+            window.switched = arg;
+            state.version = arg.version;
+            state.installedVersions = [arg.version, ...state.installedVersions];
+            update();
+            return {};
           case "lookup":
             return {
               data: [{ ...packs[0], file: "Sample.basalt", repo: arg }],
@@ -311,7 +323,7 @@ try {
   await shot("engine");
   await page.getByLabel("Engine version").selectOption("0.11.0");
   // Studio must not contact GitHub until the user turns this on.
-  const auto = page.getByLabel("Check GitHub at startup and once a day");
+  const auto = page.getByLabel("Check for updates at startup and once a day");
   assert.equal(await auto.isChecked(), false);
   assert.equal(await page.evaluate(() => window.updateChecks), undefined);
   await auto.check();
@@ -540,6 +552,51 @@ try {
     await page.getByLabel("Maximum output tokens").inputValue(),
     "16384",
   );
+  // "What's new": kommt beim Start nur mit eingeschalteter Pruefung, und jede Neuigkeit nur einmal.
+  const start = async (prefs) => {
+    await page.evaluate((p) => localStorage.setItem("prefs", JSON.stringify(p)), prefs);
+    await page.evaluate(() => localStorage.setItem("testReady", "1")); // Engine schon installiert
+    await page.reload();
+    await button("Models").waitFor();
+  };
+  const box = page.locator(".news__box");
+  await start({ autoUpdates: false });
+  await page.waitForTimeout(300);
+  assert.equal(await box.count(), 0);
+  await start({ autoUpdates: true, theme: "dark" });
+  await box.getByText("Basalt engine 0.12.0").waitFor();
+  await box.getByText("Hy4.1-flash").waitFor();
+  await page.setViewportSize({ width: 1320, height: 843 });
+  await shot("news");
+  await box.getByRole("button", { name: "Install" }).click();
+  await box.getByText("Installed").waitFor();
+  await box.getByText("You have 0.11.0").waitFor();
+  assert.deepEqual(await page.evaluate(() => window.switched), { version: "0.12.0", port: 8080 });
+  await box.getByRole("button", { name: "View" }).click();
+  await page.getByRole("dialog").getByText("Sample.basalt").waitFor();
+  assert.equal(await page.getByLabel("Hugging Face model link").inputValue(), "jesdga/Hy4.1-flash-Basalt");
+  await click("Cancel");
+  await start({ autoUpdates: true });
+  await page.waitForTimeout(300);
+  assert.equal(await box.count(), 0);
+  // Von Hand geht es immer, und ohne Netz steht da nicht "up to date".
+  await click("Settings");
+  await click("Show what's new");
+  await box.getByText("Hy4.1-flash").waitFor();
+  await page.setViewportSize({ width: 920, height: 660 });
+  await shot("news-small");
+  await click("Continue");
+  await click("Settings");
+  await page.evaluate(() => (window.offline = true));
+  await click("Show what's new");
+  await box.getByText("Could not check").waitFor();
+  await box.getByText("GitHub: no answer in time").waitFor();
+  await box.getByText("Hugging Face: no answer in time").waitFor();
+  await shot("news-offline");
+  await page.evaluate(() => (window.offline = false));
+  await click("Try again");
+  await box.getByText("Hy4.1-flash").waitFor();
+  assert.equal(await box.locator(".news__problem").count(), 0);
   assert.deepEqual(errors, []);
   console.log("UI journeys passed");
 } finally {

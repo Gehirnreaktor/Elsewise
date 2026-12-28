@@ -1,5 +1,6 @@
 const fs = require("node:fs");
 const { folderFor } = require("./runtime.cjs");
+const { askJson } = require("./ask.cjs");
 
 // Accepts 1.2.3 and named builds such as 1.2.3-ada.4, but not prereleases.
 function parse(version) {
@@ -41,19 +42,11 @@ function newerEngines(data, current) {
     .filter((r) => valid(r, current) && compare(r.version, current) > 0);
 }
 async function findEngines(repo, current) {
-  const response = await fetch(
-    "https://api.github.com/repos/" + repo + "/releases?per_page=30",
-    {
-      signal: AbortSignal.timeout(15000),
-      redirect: "error",
-      headers: { "User-Agent": "Elsewise" },
-    },
-  );
-  if (!response.ok)
-    throw Error(
-      "Engine update check unavailable (GitHub " + response.status + ").",
-    );
-  return newerEngines(await response.json(), current);
+  const releases = await askJson("https://api.github.com/repos/" + repo + "/releases?per_page=30", {
+    redirect: "error",
+    headers: { "User-Agent": "Elsewise" },
+  });
+  return newerEngines(releases, current);
 }
 
 // Forks can share this profile, so the file records the source repository.

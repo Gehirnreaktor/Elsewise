@@ -306,6 +306,57 @@ input:disabled {
   border-radius: 20px;
   background: #0b0d0f;
 }
+/* "What's new": durchsichtige Box vor dem Meer. */
+.news {
+  position: relative;
+}
+.news .waves {
+  height: 340px;
+}
+.news__box {
+  position: absolute;
+  top: 40px;
+  left: 40px;
+  width: min(360px, calc(100% - 80px));
+  max-height: 308px;
+  overflow: auto;
+  padding: 14px 18px;
+  border: 1px solid #ffffff1f;
+  border-radius: 18px;
+  background: rgb(14 17 19 / 0.66);
+  color: var(--st-ink);
+}
+.news__box h1 {
+  margin: 0 0 8px;
+  font-size: 22px;
+  letter-spacing: -0.5px;
+}
+.news__box p {
+  margin: 0;
+}
+.news__box p,
+.news__box small {
+  color: var(--st-ink-soft);
+  font-size: 13px;
+}
+.news__box .news__problem {
+  padding: 9px 0;
+  border-top: 1px solid #ffffff1a;
+  color: var(--st-warn-text);
+  overflow-wrap: anywhere;
+}
+.news__item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 9px 0;
+  border-top: 1px solid #ffffff1a;
+}
+.news__item strong,
+.news__item .grow small {
+  display: block;
+  overflow-wrap: anywhere;
+}
 .intro h1 {
   font-size: 32px;
   letter-spacing: -1.35px;

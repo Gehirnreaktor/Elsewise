@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Btn } from "./common";
-export function Preferences({ prefs, setPrefs, s, run, notice, disabled }) {
+export function Preferences({ prefs, setPrefs, s, run, notice, disabled, showNews }) {
   const [status, setStatus] = useState("");
   const toggle = (label, checked, change, off = false) => (
     <label className="row">
@@ -108,14 +108,16 @@ export function Preferences({ prefs, setPrefs, s, run, notice, disabled }) {
         </div>
       </section>
       <section className="st-card">
-        <h2>Elsewise updates</h2>
+        <h2>Updates</h2>
         {toggle(
-          "Check GitHub at startup and once a day",
+          "Check for updates at startup and once a day",
           prefs.autoUpdates,
           (autoUpdates) => setPrefs({ autoUpdates }),
         )}
         <div className="small">
-          Only checks published releases. Updates are installed manually.
+          Asks GitHub for new Elsewise versions and, at startup, for new
+          Basalt engines. Asks Hugging Face for new models by jesdga. Nothing is
+          installed on its own.
         </div>
         <div className="row wrap">
           <Btn
@@ -134,6 +136,14 @@ export function Preferences({ prefs, setPrefs, s, run, notice, disabled }) {
           >
             Check now
           </Btn>
+          {s.ready && (
+            <Btn
+              size="sm"
+              onClick={showNews}
+            >
+              Show what's new
+            </Btn>
+          )}
           <button className="link" onClick={() => run("docs", "releases")}>
             View releases
           </button>

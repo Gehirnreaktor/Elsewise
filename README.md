@@ -75,7 +75,7 @@ If Mistral 5 Nano stops with a low RAM error after a few replies, try **Settings
 - Choose a light or dark theme and a custom accent in Settings. On Windows, enable the tray icon before turning on minimize to tray. Closing the window quits Elsewise. Startup at sign-in is optional.
 - Export shared settings to JSON and import them while the server is stopped. This excludes credentials, authentication mode, system prompts, chats, model paths, per-file profiles and Windows startup options.
 - Open a conversation and select **Export** for a Markdown transcript. Images and separate reasoning fields are omitted. Review the text before sharing.
-- Automatic update checks are off by default. Turn them on under **Settings → Elsewise updates** to check GitHub for a newer published release when the Windows app starts and every 24 hours while running, or use **Check now**. No update is installed automatically. Private repositories may return a 404 for anonymous checks.
+- Automatic update checks are off by default. Turn them on under **Settings → Updates** to check GitHub for a newer published release when the Windows app starts and every 24 hours while running, or use **Check now**. No update is installed automatically. Private repositories may return a 404 for anonymous checks. At startup the same switch also looks for new Basalt engines on GitHub and new models by jesdga on Hugging Face. **What's new** opens once when there is something you have not seen. **Show what's new** in the settings opens it again.
 
 ## Using the local API
 

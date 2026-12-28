@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import "@fontsource-variable/dm-sans";
+import { News, findNews, newsItems, unseen, markSeen } from "./news";
 import "./strata/tokens.css";
 import "./strata/components.css";
 import "./strata/shell.css";
@@ -131,6 +132,8 @@ function App() {
   const [idea, setIdea] = useState(false); // Fenster "Build with Pi" offen?
   const [newProject, setNewProject] = useState(null); // daraus entstanden, wartet auf die Seite "Agent"
   const [upgrade, setUpgrade] = useState(null);
+  const [news, setNews] = useState(null); // Inhalt der Seite "What's new"
+  const [wanted, setWanted] = useState(""); // Modell, das die Download-Seite gleich nachschlagen soll
   // Der Editor wird erst beim ersten Besuch geladen und bleibt danach im Hintergrund offen.
   const [editorOpened, openEditor] = useState(false);
   // Platzhalter im Header: Jede Seite kann hier mit createPortal eigene Knoepfe hineinhaengen, siehe config.jsx.
@@ -164,6 +167,32 @@ function App() {
       clearInterval(t);
     };
   }, [s?.windows, prefs.autoUpdates]);
+  // Beim Start nach neuen Engines und Modellen sehen. Die Seite kommt nur, wenn etwas dabei ist, das du noch nicht kennst.
+  useEffect(() => {
+    if (!s?.windows || !s.ready || !prefs.autoUpdates) return;
+    let late = false;
+    const timer = setTimeout(() => (late = true), 6000); // Wer schon arbeitet, soll nicht mehr gestoert werden.
+    findNews(run).then((found) => {
+      const items = unseen(newsItems(found, s));
+      if (late || !items.length) return;
+      setNews({ items, problems: found.problems });
+      go((current) => (current === "Models" ? "What's new" : current));
+    });
+    return () => {
+      late = true;
+      clearTimeout(timer);
+    };
+  }, [s?.windows, prefs.autoUpdates]);
+  useEffect(() => {
+    if (page === "What's new" && news.items) markSeen(news.items);
+  }, [page, news]);
+  // Von Hand, aus den Einstellungen: zeigt alles, auch schon Gesehenes.
+  async function showNews() {
+    setNews({ checking: true });
+    go("What's new"); // sofort hin, die Antwort kann ein paar Sekunden dauern
+    const found = await findNews(run);
+    setNews({ items: newsItems(found, s), problems: found.problems });
+  }
   async function run(name, arg, propagate = false) {
     try {
       const answer = await window.studio.run(name, arg);
@@ -269,7 +298,7 @@ function App() {
         {error || "Starting Elsewise…"}
       </div>
     );
-  const shared = { s, run, go, prefs, setPrefs, notice, streaming };
+  const shared = { s, run, go, prefs, setPrefs, notice, streaming, showNews };
   const e = s.engine,
     model = liveModel(e),
     active = running(e);
@@ -439,7 +468,7 @@ function App() {
                   ? "Model manager"
                   : page === "Monitor"
                     ? "System activity"
-                    : page === "Config editor" || page === "Agent"
+                    : ["Config editor", "Agent", "What's new"].includes(page)
                       ? page
                       : "Preferences"}
           </strong>
@@ -542,12 +571,24 @@ function App() {
           </div>
         )}
         {page === "Setup" && <Setup {...shared} />}
+        {page === "What's new" && (
+          <News
+            {...shared}
+            news={news}
+            view={(repo) => {
+              setWanted(repo);
+              go("Download models");
+            }}
+          />
+        )}
         {(page === "Models" || page === "Download models") && (
           <Models
             key={page}
             downloads={page === "Download models"}
             {...shared}
             packs={packs}
+            wanted={wanted}
+            opened={() => setWanted("")}
           />
         )}
         {page === "Settings" && <Settings {...shared} />}

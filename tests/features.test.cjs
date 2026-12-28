@@ -237,3 +237,60 @@ test("the portable app keeps new models beside itself and leaves used folders al
   fs.writeFileSync(path.join(moved, "Uninstall.exe"), "");
   assert.equal(portableRoot(path.join(moved, "Elsewise.exe")), null);
 });
+
+test("new models are Basalt models by jesdga that the catalog does not know", () => {
+  const { newModels, packs } = require("../desktop/catalog.cjs");
+  const model = (id, createdAt = "2026-12-25T20:32:46.000Z") => ({ id, createdAt });
+  const list = [
+    model("jesdga/Older-Basalt", "2026-12-14T17:08:33.000Z"),
+    model("jesdga/Newer-1.5-Basalt"),
+    model(packs.find((p) => p.repo.startsWith("jesdga/")).repo),
+    model("jesdga/Something-GGUF"),
+    model("someone/Else-Basalt"),
+    model("jesdga/../../evil-Basalt"),
+    model("jesdga/No-Date-Basalt", "soon"),
+    null,
+  ];
+  assert.deepEqual(newModels(list), [
+    { repo: "jesdga/Newer-1.5-Basalt", created: "2026-12-25T20:32:46.000Z", name: "Newer-1.5" },
+    { repo: "jesdga/Older-Basalt", created: "2026-12-14T17:08:33.000Z", name: "Older" },
+  ]);
+  assert.throws(() => newModels({ error: "rate limit" }));
+});
+
+test("questions to the network are repeated once and name the reason", async (t) => {
+  const { askJson } = require("../desktop/ask.cjs");
+  const real = global.fetch;
+  t.after(() => (global.fetch = real));
+  let calls = 0;
+  const answers = (...list) => {
+    calls = 0;
+    global.fetch = async () => {
+      const next = list[Math.min(calls++, list.length - 1)];
+      if (next instanceof Error) throw next;
+      return new Response("[1]", { status: next });
+    };
+  };
+  const lost = new TypeError("fetch failed", { cause: Object.assign(new Error("x"), { code: "ENOTFOUND" }) });
+  answers(lost, 200);
+  assert.deepEqual(await askJson("https://example.com"), [1]);
+  assert.equal(calls, 2);
+  answers(lost);
+  await assert.rejects(askJson("https://example.com"), /is this PC online\? \(ENOTFOUND\)/);
+  answers(new DOMException("late", "TimeoutError"));
+  await assert.rejects(askJson("https://example.com"), /no answer in time/);
+  answers(429);
+  await assert.rejects(askJson("https://example.com"), /too many requests/);
+  assert.equal(calls, 1);
+});
+
+test("certificates of the system are added, never replaced, and errors are harmless", (t) => {
+  const { trustSystem } = require("../desktop/certificates.cjs");
+  let trusted;
+  const lists = { default: ["node", "both"], system: ["both", "kaspersky"] };
+  const store = { getCACertificates: (type) => lists[type], setDefaultCACertificates: (all) => (trusted = all) };
+  assert.equal(trustSystem(store), true);
+  assert.deepEqual(trusted, ["node", "both", "kaspersky"]);
+  t.mock.method(console, "error", () => {});
+  assert.equal(trustSystem({}), false);
+});

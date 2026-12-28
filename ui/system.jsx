@@ -18,7 +18,7 @@ import {
   StartApi,
   ModelStatus,
 } from "./common";
-export function Settings({ s, run, prefs, setPrefs, notice }) {
+export function Settings({ s, run, prefs, setPrefs, notice, showNews }) {
   const [replace, confirm] = useState(false);
   const [target, pick] = useState("");
   const [engineStatus, setEngineStatus] = useState("");
@@ -390,7 +390,7 @@ export function Settings({ s, run, prefs, setPrefs, notice }) {
             />
           </label>
         </section>
-        <Preferences {...{ prefs, setPrefs, s, run, notice, disabled }} />
+        <Preferences {...{ prefs, setPrefs, s, run, notice, disabled, showNews }} />
         <div className="row small about">
           Elsewise {version} · Based on Basalt Studio by ProteusFR, using{" "}
           <button className="link" onClick={() => run("docs", "basalt")}>

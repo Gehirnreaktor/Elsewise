@@ -15,6 +15,7 @@ const path = require("node:path");
 const { pathToFileURL } = require("node:url");
 const fs = require("node:fs");
 const { createHash } = require("node:crypto");
+require("./certificates.cjs").trustSystem(); // vor der ersten Verbindung
 const { persistentKey } = require("./api.cjs");
 const { inspect, Engine } = require("./engine.cjs");
 const { download, space } = require("./download.cjs");
@@ -37,7 +38,7 @@ const {
   readFound,
   startingEngine,
 } = require("./engine-updates.cjs");
-const { packs, lookup, validateRemote, urlFor } = require("./catalog.cjs");
+const { packs, lookup, findModels, validateRemote, urlFor } = require("./catalog.cjs");
 const {
   key,
   inside,
@@ -414,7 +415,9 @@ async function run(name, arg) {
       return { tag: tag_name, newer: newer(app.getVersion(), tag_name) };
     }
     case "engineUpdates": {
-      const latest = await findEngines(repo, preferred);
+      const latest = await findEngines(repo, preferred).catch((e) => {
+        throw Error("GitHub: " + e.message);
+      });
       // Keep an installed engine usable if its release is later withdrawn.
       const kept = readFound(enginesPath, repo, preferred).filter(
         (old) =>
@@ -427,6 +430,10 @@ async function run(name, arg) {
       update();
       return versions[0];
     }
+    case "newModels":
+      return findModels().catch((e) => {
+        throw Error("Hugging Face: " + e.message);
+      });
     case "exportSettings":
     case "exportChat": {
       const chat = name === "exportChat";

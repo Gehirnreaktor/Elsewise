@@ -143,6 +143,8 @@ export function Models({
   downloads,
   streaming,
   notice,
+  wanted,
+  opened,
 }) {
   const tab = downloads ? "Discover" : "Library";
   const [query, search] = useState(""),
@@ -192,11 +194,17 @@ export function Models({
   );
   const active = running(s.engine),
     busy = !!s.job;
-  async function lookup(event) {
-    event.preventDefault();
-    if (!link.trim() || looking) return;
+  // Kommt man von "What's new", steht das Modell schon fest und wird gleich nachgeschlagen.
+  useEffect(() => {
+    if (!downloads || !wanted) return;
+    setLink(wanted);
+    lookup(wanted);
+    opened();
+  }, []);
+  async function lookup(text) {
+    if (!text.trim() || looking) return;
     busyLookup(true);
-    const result = await run("lookup", link.trim());
+    const result = await run("lookup", text.trim());
     busyLookup(false);
     if (result) {
       setRemote(result);
@@ -389,7 +397,13 @@ export function Models({
           </div>
         )}
         {tab === "Discover" && (
-          <form className="row hf" onSubmit={lookup}>
+          <form
+            className="row hf"
+            onSubmit={(event) => {
+              event.preventDefault();
+              lookup(link);
+            }}
+          >
             <Icon name="link" size={17} />
             <input
               className="grow"

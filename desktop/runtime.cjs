@@ -178,6 +178,7 @@ async function install(root, signal, report, selected = version) {
     UV_CACHE_DIR: path.join(root, "cache"),
     UV_PROJECT_ENVIRONMENT: path.join(root, ".venv"),
     UV_PYTHON_DOWNLOADS: "automatic",
+    UV_SYSTEM_CERTS: "1", // wie certificates.cjs, uv laedt selbst aus dem Netz
   });
   const sync = execute(
     path.join(root, "uv.exe"),
