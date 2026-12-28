@@ -1,6 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="5.5 6.5 37 37">
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="5.5 7.5 37 37">
   <!-- Logo von Gehirnreaktor. Der viewBox-Ausschnitt schneidet nur den leeren Rand der 48er-Zeichnung weg. -->
   <circle cx="24" cy="26" r="16" fill="none" stroke="#7C42CB" stroke-width="1.4"/>
   <circle cx="24" cy="26" r="5" fill="#7C42CB"/>
-  <circle cx="24" cy="10.2" r="3" fill="#7C42CB"/>
+  <!-- Der kleine Punkt steht auf 14 Uhr. Gezeichnet ist er auf 12 Uhr und dann um den Mittelpunkt (24, 26) gedreht:
+       Eine Stunde sind 30 Grad, zwei also 60. -->
+  <circle cx="24" cy="10.2" r="3" transform="rotate(60 24 26)" fill="#7C42CB"/>
 </svg>
