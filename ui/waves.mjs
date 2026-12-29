@@ -4,24 +4,24 @@
 
 // Das Aussehen. Diese Werte darfst du frei aendern.
 export const sea = {
-  height: 0.65, // Wellenhoehe
-  eye: 0.2, // Augenhoehe. Kleiner heisst flacherer Blick
-  yaw: -40, // Blickwinkel in Grad: minus dreht die Kamera nach links, plus nach rechts (hoechstens 40)
-  fade: 0.3, // Ausblenden zum Horizont. 0: gar nicht, 1: beginnt schon weit vorne
+  height: 0.3, // Wellenhoehe
+  eye: 0.9, // Augenhoehe. Kleiner heisst flacherer Blick
+  yaw: -33, // Blickwinkel in Grad: minus dreht die Kamera nach links, plus nach rechts (hoechstens 40)
+  fade: 0.15, // Ausblenden zum Horizont. 0: gar nicht, 1: beginnt schon weit vorne
   soft: 0, // Weichheit der Kaemme. 0 ist spitz, 1 ist rund
   speed: 1.25, // Tempo der Wellen
   dense: 0.6, // Punktdichte
-  dot: 0.75, // Punktgroesse
+  dot: 0.6, // Punktgroesse
   pause: 10, // Sekunden zwischen zwei Inferenzwelle
   run: 8, // so viele Sekunden laeuft eine
-  power: 1.5, // Hoehe der Inferenzwelle
-  spray: 5, // Gischt: Menge
+  power: 1.2, // Hoehe der Inferenzwelle
+  spray: 2.5, // Gischt: Menge
   rise: 1.75, // Gischt: Auftrieb
-  band: 0.85, // Breite des lila Bands
-  wire: 0, // Drahtgitter: 0 aus, 1 volle Staerke
+  band: 0.65, // Breite des lila Bands
+  wire: 1, // Drahtgitter: 0 aus, 1 volle Staerke
   tris: false, // true: Dreiecke, false: Vierecke
-  mesh: 8, // Maschenweite: groesser heisst groebere Dreiecke
-  line: .5, // Linienstaerke
+  mesh: 1, // Maschenweite: groesser heisst groebere Dreiecke
+  line: 0.2, // Linienstaerke
 };
 
 const mix = (a, b, t) => a + (b - a) * t;
@@ -54,22 +54,23 @@ const ridge = (x, y, soft) => {
   return h * h * (3 - 2 * h);
 };
 
-// 16 Stufen grau und 16 Stufen lila. Punkte einer Stufe malen wir zusammen, das ist schnell.
+// 16 Helligkeiten. Punkte einer Stufe malen wir zusammen, das ist schnell.
 const steps = 16;
+// Von grau nach lila geht es in 8 Schritten, damit das lila Band weich auslaeuft: erst alle Helligkeiten in grau, dann
+// dieselben mit immer mehr Lila.
+const blends = 8;
 const colors = [];
-for (let i = 1; i <= steps; i++) {
-  const t = i / steps;
-  colors.push(rgba(mix(120, 236, t), mix(122, 230, t), mix(130, 238, t), 0.1 + 0.85 * t));
-}
-for (let i = 1; i <= steps; i++) {
-  const t = i / steps,
-    w = Math.max(0, t - 0.72) / 0.28; // die hellsten Stufen werden fast weiss
-  const [r, g, b] = [mix(96, 150, t), mix(48, 84, t), mix(170, 240, t)];
-  colors.push(rgba(mix(r, 236, w), mix(g, 214, w), mix(b, 255, w), 0.25 + 0.75 * t));
-}
+for (let k = 0; k <= blends; k++)
+  for (let i = 1; i <= steps; i++) {
+    const t = i / steps,
+      w = Math.max(0, t - 0.72) / 0.28; // die hellsten Stufen werden fast weiss
+    const gray = [mix(120, 236, t), mix(122, 230, t), mix(130, 238, t), 0.1 + 0.85 * t];
+    const lila = [mix(mix(96, 150, t), 236, w), mix(mix(48, 84, t), 214, w), mix(mix(170, 240, t), 255, w), 0.25 + 0.75 * t];
+    colors.push(rgba(...gray.map((g, n) => mix(g, lila[n], k / blends))));
+  }
 // Dieselben Farben noch einmal in 16 Stufen durchsichtiger, damit das Meer zum Horizont hin weich verschwindet.
 const veils = 16;
-const layerSize = 2 * steps;
+const layerSize = (blends + 1) * steps;
 
 // Der Schein um einen Punkt: drei Ringe, die nach aussen schwaecher werden. In den Tests gibt es keine Bilder, dort fehlt er.
 function glow() {
@@ -187,13 +188,16 @@ export function createWaves(ctx, look = sea) {
     const gap = (right - left) / cols; // so weit liegen zwei Spalten hoechstens auseinander
     const flat = horizon + fall / far; // Hoehe des Meeres ganz hinten, dort gibt es keine Wellen mehr
 
-    // In welchen Topf gehoert ein Punkt? Erst die Durchsichtigkeit, dann grau oder lila, dann die Helligkeit.
+    // In welchen Topf gehoert ein Punkt? Erst die Durchsichtigkeit, dann wie lila er ist, dann die Helligkeit.
     const tone = (lila, light, clear, e) => {
+      // Wie lila? Unter 0.025 gar nicht, ab 0.3 ganz. Mit dem Logarithmus wird der Uebergang gleichmaessig, denn das
+      // Nachleuchten faellt nach hinten immer langsamer ab.
+      const part = lila > 0.025 ? Math.min(1, Math.log(lila / 0.025) / Math.log(12)) : 0;
       // Die Inferenzwelle darf etwas laenger zu sehen sein als das Meer.
-      const veil = Math.round(veils * (1 - (lila > 0.09 ? Math.sqrt(clear) : clear)));
+      const veil = Math.round(veils * (1 - mix(clear, Math.sqrt(clear), part)));
       if (veil === veils) return none;
-      const bright = lila > 0.09 ? Math.max(lila * mix(1, 0.6, e), light * 0.6) : light;
-      return veil * layerSize + (lila > 0.09 ? steps : 0) + Math.min(steps - 1, (bright * steps) | 0);
+      const bright = mix(light, Math.max(lila * mix(1, 0.6, e), light * 0.6), part);
+      return veil * layerSize + Math.round(part * blends) * steps + Math.min(steps - 1, (bright * steps) | 0);
     };
     // Linien in die Tiefe: zuerst alle Spalten, dahinter alle Schraegen. Eine Schraege rueckt mit jeder Reihe eine Spalte
     // zur Seite und teilt so jedes Viereck in zwei Dreiecke. Sie laeuft gegen die Neigung der Spalten, sonst wuerden sie spitz.
@@ -346,7 +350,8 @@ export function createWaves(ctx, look = sea) {
     wires.forEach((w, i) => {
       if (!w.length) return;
       const alpha = wire * (1 - Math.floor(i / layerSize) / veils),
-        glowing = Math.min(1, ((i % layerSize) / steps - 1.15) * 2);
+        part = Math.floor((i % layerSize) / steps) / blends, // wie lila
+        glowing = part * Math.min(1, ((i % steps) / steps - 0.15) * 2);
       if (glowing > 0) {
         // Schein um die Linien der Inferenzwelle, je heller die Linie, desto staerker
         ctx.globalAlpha = alpha * glowing;
@@ -363,16 +368,15 @@ export function createWaves(ctx, look = sea) {
     // Weicher Schein um die hellsten Punkte der Inferenzwelle. Er ist einmal fertig gemalt und wird hier nur gestempelt.
     stamp ??= glow();
     if (stamp)
-      for (let n = 0; n < veils; n++) {
-        ctx.globalAlpha = 1 - n / veils;
-        for (let i = steps + 7; i < 2 * steps; i++) {
-          const list = bucket[n * layerSize + i];
-          for (let k = 0; k < list.length; k += 3) {
-            const s = list[k + 2] * 7;
-            ctx.drawImage(stamp, list[k] - s / 2, list[k + 1] - s / 2, s, s);
-          }
+      bucket.forEach((list, i) => {
+        const part = Math.floor((i % layerSize) / steps) / blends;
+        if (!list.length || part < 0.2 || i % steps < 7) return;
+        ctx.globalAlpha = part * (1 - Math.floor(i / layerSize) / veils);
+        for (let k = 0; k < list.length; k += 3) {
+          const s = list[k + 2] * 7;
+          ctx.drawImage(stamp, list[k] - s / 2, list[k + 1] - s / 2, s, s);
         }
-      }
+      });
     ctx.globalCompositeOperation = "source-over";
     bucket.forEach((b, i) => {
       if (!b.length) return;
