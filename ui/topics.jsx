@@ -1,8 +1,8 @@
-// topics.jsx: die Uebersicht ueber einen langen Chat. Der Anfasser ueber dem Eingabefeld zieht sie auf, ein Klick auf eine
+// topics.jsx: die Uebersicht ueber einen langen Chat. Die lila Linie ueber dem Eingabefeld zieht sie auf, ein Klick auf eine
 // Frage springt dorthin. Vorbild ist die Fragenliste im HAL-Chat. Ein Topic ist eine Frage mit ihrer Antwort.
 import { memo, useRef, useState } from "react";
 
-const opened = 220, // Hoehe nach einem Klick auf den Anfasser
+const opened = 220, // Hoehe nach einem Klick auf die Linie
   snap = 48, // darunter klappt die Uebersicht ganz zu
   share = 0.6; // hoechstens so viel vom Chat, der Rest bleibt fuer den Verlauf
 
@@ -23,14 +23,15 @@ export function Topics({ messages, height, setHeight, jump }) {
   const topics = messages.flatMap((m, index) =>
     m.role === "user" ? [{ index, text: m.text.trim().slice(0, 300).replace(/\s+/g, " ") }] : [],
   );
-  if (topics.length < 2) return null; // Bei einer einzigen Frage gibt es nichts zu springen.
+  // Die lila Linie ist immer da. Bei einer einzigen Frage gibt es aber nichts zu springen, dann laesst sie sich nicht ziehen.
+  if (topics.length < 2) return <div className="topicsLine" />;
 
   const limit = () => list.current.parentElement.getBoundingClientRect().height * share;
   const resize = (n) => setHeight(n < snap ? 0 : Math.round(Math.min(n, limit())));
   return (
     <>
       <div
-        className="topicsGrip"
+        className="topicsLine topicsGrip"
         role="separator"
         aria-orientation="horizontal"
         aria-label="Chat overview"

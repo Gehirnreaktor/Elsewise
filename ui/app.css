@@ -927,33 +927,30 @@ article {
 .composer {
   flex: none;
   background: var(--st-surface);
-  border-top: 1px solid var(--st-line);
 }
-.composer:focus-within {
-  border-color: var(--st-accent);
-}
-/* Uebersicht ueber einen langen Chat, siehe topics.jsx */
-.topicsGrip {
+/* Die lila Linie trennt immer den Verlauf von der Anwendung. Sie ist auch der Anfasser der Uebersicht, siehe topics.jsx. */
+.topicsLine {
   flex: none;
-  height: 9px;
-  display: grid;
-  place-items: center;
-  background: var(--st-surface-2);
-  border-top: 1px solid var(--st-line);
+  position: relative;
+  z-index: 1;
+  height: 1px;
+  background: var(--st-accent);
+}
+.topicsGrip {
+  --zone: 8px; /* So weit ueber und unter der Linie greift die Maus noch. */
   cursor: row-resize;
   touch-action: none;
   outline: none;
 }
-.topicsGrip::before {
+/* Der Fangbereich: unsichtbar, gehoert aber zur Linie und faengt die Maus fuer sie. */
+.topicsGrip::after {
   content: "";
-  width: 44px;
-  height: 2px;
-  background: var(--st-ink-muted);
+  position: absolute;
+  inset: calc(-1 * var(--zone)) 0;
 }
-.topicsGrip:hover::before,
-.topicsGrip:focus-visible::before,
-.topicsGrip[data-active]::before {
-  background: var(--st-accent);
+/* Nur wer mit der Tab-Taste hierher kommt, sieht die Linie dicker. */
+.topicsGrip:focus-visible {
+  box-shadow: 0 0 0 1px var(--st-accent);
 }
 /* Beim Ziehen soll kein Text markiert werden. */
 .chat:has(.topicsGrip[data-active]) {
@@ -964,7 +961,7 @@ article {
   max-height: 60%;
   overflow: auto;
   background: var(--st-surface);
-  border-top: 1px solid var(--st-line);
+  border-bottom: 1px solid var(--st-line);
 }
 .topics > div {
   padding: 6px;

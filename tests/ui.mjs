@@ -464,6 +464,14 @@ try {
   };
   assert.equal(await topics.isVisible(), false);
   assert.equal(await atEnd(), true);
+  // Die Linie ist einen Pixel hoch, die Maus greift sie aber auch knapp daneben.
+  const cursor = async (offset) => {
+    const { x, y } = await grip.boundingBox();
+    return page.evaluate(([x, y]) => getComputedStyle(document.elementFromPoint(x, y)).cursor, [x + 300, y + offset]);
+  };
+  assert.equal((await grip.boundingBox()).height, 1);
+  for (const offset of [-7, 0, 7]) assert.equal(await cursor(offset), "row-resize");
+  for (const offset of [-12, 12]) assert.notEqual(await cursor(offset), "row-resize");
   await drag(150);
   assert.equal(await grip.getAttribute("aria-valuenow"), "150");
   assert.equal(await topics.getByRole("button").count(), 3);

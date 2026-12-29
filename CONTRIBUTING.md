@@ -1,6 +1,6 @@
 # Contributing to Elsewise
 
-For setup problems, check the [hardware requirements](README.md#before-you-download) first. Search existing issues before opening a bug, model compatibility report or feature request. For anything sensitive, follow [SECURITY.md](SECURITY.md).
+For setup problems, check the [hardware requirements](README.md#what-you-need) first. Search existing issues before opening a bug, model compatibility report or feature request. For anything sensitive, follow [SECURITY.md](SECURITY.md).
 
 ## Run the checks
 
@@ -12,7 +12,9 @@ npm test
 CHROMIUM=/usr/bin/chromium npm run test:ui
 ```
 
-Set CHROMIUM to the actual Chrome or Chromium executable. The UI tests use simulated responses and do not require a GPU. See [build instructions](README.md#build-and-verification) for optional engine and desktop tests.
+Set CHROMIUM to the actual Chrome or Chromium executable. The UI tests use simulated responses and do not require a GPU.
+
+To check the actual desktop bridge, first run `npm run build` then `ELECTRON=/path/to/electron node tests/electron.mjs` on Linux. For optional integration tests set BASALT_TEST_ROOT to an unpacked Linux x64 Basalt 0.11.0 release with its uv environment, and BASALT_ARCHIVES to a folder containing the three original Windows archives named Basalt.zip, cuBLAS.zip and uv.zip. The service test runs the upstream scripted engine without weights. With those variables unset the two integration tests are skipped.
 
 ## Send a change
 
