@@ -529,8 +529,7 @@ function App() {
               <button className="modelpick row" onClick={() => go("Models")}>
                 <Icon name="models" size={16} />
                 <span className="crop">
-                  {active && !["ready", "standby"].includes(e.phase) ? phases[e.phase] : "Choose model"}
-                  {active ? phases[e.phase] : "Choose model"}
+                  {active && !["ready", "standby"].includes(e.phase) ? phases[e.phase] : "Choose model"}                  
                 </span>
                 <Icon name="chevron" size={14} />
               </button>
