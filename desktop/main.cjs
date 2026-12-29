@@ -923,8 +923,8 @@ async function boot() {
     (_contents, _permission, callback) => callback(false),
   );
   win = new BrowserWindow({
-    width: 1320,
-    height: 875,
+    width: 1920,
+    height: 1080,
     minWidth: 920,
     minHeight: 660,
     backgroundColor: "#0e1113",
