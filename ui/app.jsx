@@ -533,7 +533,8 @@ function App() {
               </button>
             )
           ) : (
-            page !== "Monitor" && <Status engine={e} />
+            // Links unten steht der Zustand auch. Auf der Agent-Seite reicht das.
+            !["Monitor", "Agent"].includes(page) && <Status engine={e} />
           )}
           {page === "Chat" && chat.messages.some((m) => m.role === "assistant" && m.text) && (
             <Btn

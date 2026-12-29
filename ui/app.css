@@ -194,6 +194,42 @@ input:disabled {
   color: var(--st-ink);
   font: 13px var(--st-font);
 }
+/* Das Projekt, in dem gerade ein Agent laeuft: "running" liegt rechts auf der Zeile und wird mit der Maus zu "End". */
+.navsessions .row[data-running] {
+  position: relative;
+}
+.row[data-running] .navsession {
+  padding-right: 74px;
+}
+.endAgent {
+  position: absolute;
+  right: 0;
+  height: 100%;
+  padding: 0 10px;
+  display: grid;
+  align-items: center;
+  justify-items: end;
+  border: 0;
+  background: none;
+  color: var(--st-ink-muted);
+  font: 12px var(--st-font);
+  cursor: pointer;
+}
+.endAgent span {
+  grid-area: 1 / 1;
+}
+.endAgent span:last-child,
+.row[data-running]:hover .endAgent span:first-child,
+.endAgent:focus-visible span:first-child {
+  opacity: 0;
+}
+.row[data-running]:hover .endAgent span:last-child,
+.endAgent:focus-visible span:last-child {
+  opacity: 1;
+}
+.endAgent:hover {
+  color: var(--st-danger-text);
+}
 .navsessions p {
   margin: 10px;
 }

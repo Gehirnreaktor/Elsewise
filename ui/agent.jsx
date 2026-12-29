@@ -96,6 +96,7 @@ export function Agent({ run, model, visible, headerSlot, sideSlot, incoming, new
   // Greift nur auf Dinge zu, die sich nie aendern. Sonst haette onData oben eine veraltete Fassung davon.
   const start = (folder, how) =>
     run("terminalStart", { folder, ...how, cols: term.current.cols, rows: term.current.rows });
+  const end = () => run("terminalStop");
   // Klick auf ein Projekt
   function open(folder) {
     if (!session?.running) start(folder, { resume: true });
@@ -133,7 +134,7 @@ export function Agent({ run, model, visible, headerSlot, sideSlot, incoming, new
             {projects.map((folder) => {
               const here = folder === session?.folder;
               return (
-                <div key={folder} className="row">
+                <div key={folder} className="row" data-running={here && session.running ? "" : undefined}>
                   <button
                     className="navsession"
                     title={folder}
@@ -142,15 +143,21 @@ export function Agent({ run, model, visible, headerSlot, sideSlot, incoming, new
                   >
                     <Icon name="folder" size={16} />
                     <span className="navsession__title">{folderName(folder)}</span>
-                    {here && session.running && <span className="small">running</span>}
                   </button>
-                  <IconBtn
-                    name="x"
-                    title="Remove from the list. The folder stays on your disk."
-                    size={15}
-                    disabled={here && session.running}
-                    onClick={() => remove(folder)}
-                  />
+                  {here && session.running ? (
+                    // Zeigt "running". Mit der Maus auf der Zeile wird daraus "End", siehe app.css.
+                    <button className="endAgent" aria-label="End" title={"End " + session.name} onClick={end}>
+                      <span>running</span>
+                      <span>End</span>
+                    </button>
+                  ) : (
+                    <IconBtn
+                      name="x"
+                      title="Remove from the list. The folder stays on your disk."
+                      size={15}
+                      onClick={() => remove(folder)}
+                    />
+                  )}
                 </div>
               );
             })}
@@ -187,9 +194,12 @@ export function Agent({ run, model, visible, headerSlot, sideSlot, incoming, new
               {session.folder}
             </span>
             {session.running ? (
-              <Btn size="sm" title={"End " + session.name} onClick={() => run("terminalStop")}>
-                End
-              </Btn>
+              // Eigentlich steht "End" links am Projekt. Ist die Leiste eingeklappt, gibt es den Knopf hier.
+              !sideSlot && (
+                <Btn size="sm" title={"End " + session.name} onClick={end}>
+                  End
+                </Btn>
+              )
             ) : (
               <>
                 <Btn size="sm" onClick={() => start(session.folder)}>

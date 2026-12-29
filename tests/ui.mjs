@@ -627,6 +627,17 @@ try {
   await click("Switch");
   await page.waitForFunction(() => window.agentStart.replace);
   await page.locator('.navsession[aria-current="page"]').getByText("Blog").waitFor();
+  // "End" steht am laufenden Projekt. Nur bei eingeklappter Leiste ist es oben zu finden.
+  assert.equal(await page.locator(".st-header").getByText("End", { exact: true }).count(), 0);
+  assert.equal(await page.locator(".st-header .st-pill").count(), 0);
+  const label = () => page.locator(".endAgent span").evaluateAll((list) => list.find((el) => getComputedStyle(el).opacity === "1").textContent);
+  await page.mouse.move(600, 400);
+  assert.equal(await label(), "running");
+  await page.locator(".row[data-running]").hover();
+  assert.equal(await label(), "End");
+  await click("Hide sidebar");
+  await page.locator(".st-header").getByText("End", { exact: true }).waitFor();
+  await click("Show sidebar");
   await click("End");
   await button("Continue session").waitFor();
   await page.locator(".xterm-rows").getByText("Pi has ended").waitFor();
