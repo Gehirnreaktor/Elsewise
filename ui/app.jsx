@@ -529,6 +529,7 @@ function App() {
               <button className="modelpick row" onClick={() => go("Models")}>
                 <Icon name="models" size={16} />
                 <span className="crop">
+                  {active && !["ready", "standby"].includes(e.phase) ? phases[e.phase] : "Choose model"}
                   {active ? phases[e.phase] : "Choose model"}
                 </span>
                 <Icon name="chevron" size={14} />
@@ -536,7 +537,7 @@ function App() {
             )
           ) : (
             // Links unten steht der Zustand auch. Auf der Agent-Seite reicht das.
-            !["Monitor", "Agent"].includes(page) && <Status engine={e} />
+            !["Monitor", "Agent", "Models", "Download models", "Config editor", "Settings"].includes(page) && <Status engine={e} />
           )}
           {page === "Chat" && chat.messages.some((m) => m.role === "assistant" && m.text) && (
             <Btn
