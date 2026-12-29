@@ -475,6 +475,9 @@ try {
   await drag(150);
   assert.equal(await grip.getAttribute("aria-valuenow"), "150");
   assert.equal(await topics.getByRole("button").count(), 3);
+  // Frage 1: 21 Zeichen sind geschaetzt 6 Token, dazu 13 gezaehlte der Antwort.
+  assert.equal(await topics.locator(".topic__tokens").first().innerText(), "~19 tokens");
+  assert.equal(await topics.locator(".topic__tokens").count(), 3);
   assert.equal(await atEnd(), true); // das Ende bleibt sichtbar, auch wenn der Verlauf kleiner wird
   await drag(2000);
   assert.ok((await scroller.boundingBox()).height > 100);

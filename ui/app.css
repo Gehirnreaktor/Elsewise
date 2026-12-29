@@ -1004,7 +1004,13 @@ article {
   font: 12px var(--st-font-mono);
   color: var(--st-ink-muted);
 }
+.topic__tokens {
+  flex: none;
+  font: 12px var(--st-font-mono);
+  color: var(--st-ink-muted);
+}
 .topic__text {
+  flex: 1;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;

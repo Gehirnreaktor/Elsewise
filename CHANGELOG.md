@@ -8,7 +8,7 @@
 - Each reply shows its measurements: speed, tokens, time to the first token, total time and how full the context is.
 - Code in the chat is colored, and code blocks stand out from the text in the dark design too. Long chats stay smooth while the model writes.
 - Code blocks name their language. Point at a block to copy only its code.
-- Overview for long chats: drag up the purple line above the message box, or click it, to see all your questions. Click one to jump there.
+- Overview for long chats: drag up the purple line above the message box, or click it, to see all your questions. Click one to jump there. Beside each question you see about how many tokens it takes together with its reply.
 - New page **Agent**: Pi, a coding agent, runs in a terminal inside Elsewise. Choose a folder and work with Pi as usual. Your project folders are listed in the sidebar: click one to continue there. It keeps running while you are on another page. [Pi](https://pi.dev) must be installed. It uses the model loaded in Elsewise and asks before it runs a command or changes a file outside the folder. A command you allow can still reach the rest of your PC.
 - **Build with Pi** in a chat turns the conversation into a project: the loaded model writes a brief, you check it, and Pi starts in a new folder with a plan.
 - The Windows title bar is gone. Drag the window by the header, and the window buttons match the light or dark design.

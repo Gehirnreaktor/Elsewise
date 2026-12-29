@@ -15,8 +15,8 @@ export const sea = {
   pause: 6, // Sekunden zwischen zwei Inferenzwellen
   run: 8, // so viele Sekunden laeuft eine
   power: 0.5, // Hoehe der Inferenzwelle
-  spray: 1, // Gischt: Menge
-  rise: 0.6, // Gischt: Auftrieb
+  spray: 0.8, // Gischt: Menge 1
+  rise: 1, // Gischt: Auftrieb 0.6
 };
 
 const mix = (a, b, t) => a + (b - a) * t;
