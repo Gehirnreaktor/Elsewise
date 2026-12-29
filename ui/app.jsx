@@ -29,6 +29,7 @@ import { Agent } from "./agent";
 import { Logo } from "./logo";
 import { Idea } from "./idea";
 import { Grip, useSidebarWidth } from "./grip";
+import { Rename } from "./rename";
 import { version } from "../package.json";
 const empty = () => ({ id: crypto.randomUUID(), title: "", messages: [] });
 const defaults = {
@@ -70,7 +71,8 @@ function App() {
   const [prefs, savePrefs] = useState(loadPrefs);
   const [rail, collapse] = useState(false),
     [query, search] = useState(null),
-    [remove, forget] = useState();
+    [remove, forget] = useState(),
+    [renaming, setRenaming] = useState(null); // id des Chats, der gerade umbenannt wird
   const [chat, setChat] = useState(empty),
     [history, setHistory] = useState([]),
     [streaming, setStreaming] = useState(false);
@@ -272,6 +274,22 @@ function App() {
       ...list.filter((h) => h.id !== c.id),
     ]);
   }
+  function startRename(id) {
+    // Am Ende einer Antwort wird der Chat gespeichert, mit dem Titel vom Anfang. Der neue Name ginge dabei verloren.
+    if (streaming && id === chat.id) notice("Stop the current reply first.");
+    else setRenaming(id);
+  }
+  async function rename(id, title) {
+    setRenaming(null);
+    if (title === null || title === history.find((h) => h.id === id)?.title) return;
+    const saved = await run("read", id);
+    if (!saved) return;
+    title ||= saved.messages[0].text.slice(0, 64);
+    // Die Zeit bleibt, wie sie ist. So behaelt der Chat seinen Platz in der Liste.
+    if ((await run("save", { ...saved, title })) === false) return;
+    setHistory((list) => list.map((h) => (h.id === id ? { ...h, title } : h)));
+    setChat((c) => (c.id === id ? { ...c, title } : c));
+  }
   useEffect(() => {
     function key(e) {
       if (
@@ -368,16 +386,22 @@ function App() {
                 </button>
                 {chats.map((c) => (
                   <div key={c.id} className="row">
-                    <button
-                      className="navsession"
-                      title={c.title}
-                      aria-current={
-                        page === "Chat" && chat.id === c.id ? "page" : undefined
-                      }
-                      onClick={() => open(c.id)}
-                    >
-                      <span className="navsession__title">{c.title}</span>
-                    </button>
+                    {renaming === c.id ? (
+                      <Rename title={c.title} done={(title) => rename(c.id, title)} />
+                    ) : (
+                      <button
+                        className="navsession"
+                        title={c.title + "\nDouble-click to rename"}
+                        aria-current={
+                          page === "Chat" && chat.id === c.id ? "page" : undefined
+                        }
+                        onClick={() => open(c.id)}
+                        onDoubleClick={() => startRename(c.id)}
+                        onKeyDown={(e) => e.key === "F2" && startRename(c.id)}
+                      >
+                        <span className="navsession__title">{c.title}</span>
+                      </button>
+                    )}
                     <IconBtn
                       name="trash"
                       title="Delete chat"

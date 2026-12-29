@@ -216,7 +216,8 @@ export function Chat({
     setDraft("");
     setImage(null);
     follow.current = true;
-    if (visible) box.current?.focus();
+    // Der erste Klick eines Doppelklicks oeffnet den Chat. Ist er geladen, darf er dem Umbenennen nicht den Cursor wegnehmen.
+    if (visible && !document.activeElement?.matches(".renameChat")) box.current?.focus();
   }, [chat.id]);
   useEffect(() => {
     setEffort("");

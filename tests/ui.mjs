@@ -613,6 +613,30 @@ try {
   await shot("library");
   await click("Hide sidebar");
   await click("Show sidebar");
+  // Umbenennen: Doppelklick, Enter speichert, Esc bricht ab, leer heisst automatischer Titel.
+  const chatRow = page.locator(".navsessions .row .navsession");
+  const chatName = page.getByLabel("Chat name");
+  const automatic = await chatRow.innerText();
+  const renameTo = async (name, key) => {
+    await chatRow.dblclick();
+    await page.waitForTimeout(100); // solange laedt der Chat vom ersten Klick
+    await chatName.fill(name);
+    await shot("rename");
+    await chatName.press(key);
+    await chatName.waitFor({ state: "detached" });
+  };
+  await renameTo("  My script ", "Enter");
+  await page.locator(".st-header").getByText("My script", { exact: true }).waitFor();
+  assert.equal(await chatRow.innerText(), "My script");
+  await renameTo("Something else", "Escape");
+  assert.equal(await chatRow.innerText(), "My script");
+  // Der Name ist gespeichert und nicht nur angezeigt.
+  await click("+ Add new chat");
+  await chatRow.click();
+  await page.locator(".st-header").getByText("My script", { exact: true }).waitFor();
+  await renameTo("", "Enter");
+  await page.locator(".st-header").getByText(automatic, { exact: true }).waitFor();
+  assert.equal(await chatRow.innerText(), automatic);
   await click("Delete chat");
   await page
     .getByRole("dialog")

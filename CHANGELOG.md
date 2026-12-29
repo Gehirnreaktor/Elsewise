@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Rename a chat: double-click it in the sidebar, or press F2. Enter saves, Esc cancels, and an empty name brings back the automatic one.
 - Straighter look: small corners everywhere instead of round shapes.
 - The chat shows your question as a heading above its answer, and clear lines separate the conversation from the controls.
 - Each reply shows its measurements: speed, tokens, time to the first token, total time and how full the context is.
