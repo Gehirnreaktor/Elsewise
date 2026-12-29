@@ -16,7 +16,7 @@ const options = {
   theme: { background: "#0e1114", foreground: "#d6dbe0" }, // wie der Config editor
 };
 
-const nameOf = (folder) => folder.split(/[\\/]/).filter(Boolean).pop();
+const folderName = (folder) => folder.split(/[\\/]/).filter(Boolean).pop();
 
 export function Agent({ run, model, visible, headerSlot, sideSlot, incoming, newProject, opened }) {
   const host = useRef(), // das Element, in das xterm.js zeichnet
@@ -141,7 +141,7 @@ export function Agent({ run, model, visible, headerSlot, sideSlot, incoming, new
                     onClick={() => open(folder)}
                   >
                     <Icon name="folder" size={16} />
-                    <span className="navsession__title">{nameOf(folder)}</span>
+                    <span className="navsession__title">{folderName(folder)}</span>
                     {here && session.running && <span className="small">running</span>}
                   </button>
                   <IconBtn
@@ -158,9 +158,9 @@ export function Agent({ run, model, visible, headerSlot, sideSlot, incoming, new
           sideSlot,
         )}
       {asking && (
-        <Dialog title={"Switch to " + nameOf(asking) + "?"} close={() => setAsking(null)}>
+        <Dialog title={"Switch to " + folderName(asking) + "?"} close={() => setAsking(null)}>
           <p>
-          {nameOf(session.name)} is still running in {nameOf(session.folder)}. It will stop there, even in the middle of a job. You can
+          {folderName(session.name)} is still running in {folderName(session.folder)}. It will stop there, even in the middle of a job. You can
             continue the conversation later.
           </p>
           <div className="row">
