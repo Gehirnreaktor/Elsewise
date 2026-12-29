@@ -160,7 +160,7 @@ export function Agent({ run, model, visible, headerSlot, sideSlot, incoming, new
       {asking && (
         <Dialog title={"Switch to " + folderName(asking) + "?"} close={() => setAsking(null)}>
           <p>
-          {folderName(session.name)} is still running in {folderName(session.folder)}. It will stop there, even in the middle of a job. You can
+          {session.name} is still running in {folderName(session.folder)}. It will stop there, even in the middle of a job. You can
             continue the conversation later.
           </p>
           <div className="row">
