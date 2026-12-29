@@ -72,8 +72,8 @@ export function Agent({ run, model, visible, headerSlot, sideSlot, incoming, new
     const t = term.current;
     if (event.started) {
       const { name, folder } = event.started;
-      ended.current = null;
-      latest.current = { folder };
+      ended.current = null;      
+      latest.current = { folder, name };
       t.reset();
       setSession({ name, folder, running: true });
       // Falls sich die Groesse geaendert hat, waehrend du den Ordner ausgesucht hast.
@@ -85,8 +85,8 @@ export function Agent({ run, model, visible, headerSlot, sideSlot, incoming, new
       // Wurde Pi mitten in der Arbeit beendet, konnte es nicht aufraeumen: Mausmeldungen aus, Cursor wieder an.
       t.write("\x1b[?1000l\x1b[?1002l\x1b[?1003l\x1b[?1006l\x1b[?2004l\x1b[?25h\x1b[0m", () => {
         if (mine !== latest.current) return; // inzwischen laeuft es schon im naechsten Projekt
-        if (t.buffer.active.type === "alternate") t.write("\x1b[?1049l");
-        t.write("\r\n\r\n\x1b[1mPi has ended.\x1b[0m Press Enter to continue this session.\r\n");
+        if (t.buffer.active.type === "alternate") t.write("\x1b[?1049l");        
+        t.write("\r\n\r\n\x1b[1m" + mine.name + " has ended.\x1b[0m Press Enter to continue this session.\r\n");
         ended.current = mine.folder;
       });
       setSession((old) => ({ ...old, running: false }));
