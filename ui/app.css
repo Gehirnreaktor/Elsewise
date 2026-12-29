@@ -355,6 +355,41 @@ input:disabled {
   border-radius: var(--st-r);
   background: #0b0d0f;
 }
+/* Beim Einrichten fuellt das Meer die ganze Seite, und das Formular steht durchsichtig davor. */
+.sea {
+  --clear: 0.62; /* Deckkraft des Formulars: 0 ist unsichtbar, 1 ist undurchsichtig */
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  background: #0b0d0f;
+}
+.sea > .waves {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  border-radius: 0;
+}
+.sea > .page {
+  position: relative; /* vor dem Meer */
+}
+.sea .setup {
+  width: min(100%, 560px);
+  color: var(--st-ink);
+  background: rgb(14 17 19 / var(--clear));
+  border-color: #ffffff1f;
+}
+/* Heller als sonst, damit der Text vor den Punkten gut zu lesen ist */
+.sea .setup p,
+.sea .hardware .small {
+  color: var(--st-ink-soft);
+}
+.sea .hardware {
+  background: rgb(14 17 19 / 0.45);
+  border-color: #ffffff1a;
+}
 /* "What's new": durchsichtige Box vor dem Meer. */
 .news {
   position: relative;

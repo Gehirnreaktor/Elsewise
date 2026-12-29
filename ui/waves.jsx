@@ -24,6 +24,8 @@ export function Waves() {
     });
     const frame = (now) => {
       next = requestAnimationFrame(frame); // zuerst, damit ein Fehler in einem Bild nicht alles anhaelt
+      // Monitore mit 120 oder 165 Hz wollen doppelt so viele Bilder. Das saehe man hier kaum, es kostet nur Leistung.
+      if (now - last < 9) return;
       const seconds = Math.min(0.05, Math.max(0, now - last) / 1000);
       last = now;
       if (calm.matches) return; // Windows soll weniger Animationen zeigen: Dann bleibt das Bild stehen.

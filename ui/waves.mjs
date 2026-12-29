@@ -4,19 +4,24 @@
 
 // Das Aussehen. Diese Werte darfst du frei aendern.
 export const sea = {
-  height: 1, // Wellenhoehe
-  eye: 0.2, // Augenhoehe. Kleiner heisst flacherer Blick.
+  height: 0.65, // Wellenhoehe
+  eye: 0.2, // Augenhoehe. Kleiner heisst flacherer Blick
   yaw: -40, // Blickwinkel in Grad: minus dreht die Kamera nach links, plus nach rechts (hoechstens 40)
-  fade: 0.5, // Ausblenden zum Horizont. 0: gar nicht, 1: beginnt schon weit vorne
-  soft: 0, // Weichheit der Kaemme. 0 ist spitz, 1 ist rund.
+  fade: 0.3, // Ausblenden zum Horizont. 0: gar nicht, 1: beginnt schon weit vorne
+  soft: 0, // Weichheit der Kaemme. 0 ist spitz, 1 ist rund
   speed: 1.25, // Tempo der Wellen
   dense: 0.6, // Punktdichte
   dot: 0.75, // Punktgroesse
-  pause: 6, // Sekunden zwischen zwei Inferenzwellen
+  pause: 10, // Sekunden zwischen zwei Inferenzwelle
   run: 8, // so viele Sekunden laeuft eine
-  power: 0.5, // Hoehe der Inferenzwelle
-  spray: 0.8, // Gischt: Menge 1
-  rise: 1, // Gischt: Auftrieb 0.6
+  power: 1.5, // Hoehe der Inferenzwelle
+  spray: 5, // Gischt: Menge
+  rise: 1.75, // Gischt: Auftrieb
+  band: 0.85, // Breite des lila Bands
+  wire: 0, // Drahtgitter: 0 aus, 1 volle Staerke
+  tris: false, // true: Dreiecke, false: Vierecke
+  mesh: 8, // Maschenweite: groesser heisst groebere Dreiecke
+  line: .5, // Linienstaerke
 };
 
 const mix = (a, b, t) => a + (b - a) * t;
@@ -66,13 +71,44 @@ for (let i = 1; i <= steps; i++) {
 const veils = 16;
 const layerSize = 2 * steps;
 
+// Der Schein um einen Punkt: drei Ringe, die nach aussen schwaecher werden. In den Tests gibt es keine Bilder, dort fehlt er.
+function glow() {
+  if (typeof OffscreenCanvas === "undefined") return null;
+  const size = 64,
+    image = new OffscreenCanvas(size, size),
+    paint = image.getContext("2d");
+  paint.globalCompositeOperation = "lighter";
+  for (const [part, color] of [
+    [1, "#7c42cb0b"],
+    [4.4 / 7, "#7c42cb12"],
+    [2.4 / 7, "#8a52d62e"],
+  ]) {
+    paint.fillStyle = color;
+    paint.beginPath();
+    paint.arc(size / 2, size / 2, (part * size) / 2, 0, 6.3);
+    paint.fill();
+  }
+  return image;
+}
+
 // Ein Meer, das auf "ctx" (die Zeichenflaeche eines Canvas) malt.
 export function createWaves(ctx, look = sea) {
+  // Breite des lila Bands. Fehlt der Wert in "sea", gilt 1. Ganz ohne Breite gaebe es nichts zu rechnen, daher mindestens 0.1.
+  const band = Math.max(0.1, look.band ?? 1);
+  const spread = Math.max(1, band);
+  // Das Drahtgitter. Fehlen die Werte in "sea", ist es aus.
+  const wire = Math.min(1, look.wire ?? 0), // Staerke
+    mesh = Math.max(1, Math.round(look.mesh ?? 4)), // nur jede vierte Reihe und Spalte bekommt eine Linie
+    thick = look.line ?? 1, // Linienstaerke
+    tris = look.tris ?? true; // true: Dreiecke, false: Vierecke
   let W = 0,
     H = 0; // Groesse in Pixeln
   const bucket = Array.from({ length: layerSize * (veils + 1) }, () => []);
+  const wires = wire > 0 ? bucket.map(() => []) : []; // Linien, nach denselben Farben sortiert wie die Punkte: x, y, x, y
   const spray = []; // Gischt: jeder Eintrag ist ein Pixel, das aufsteigt und vergeht
   let crests = []; // Stellen auf dem Kamm, an denen gerade Gischt entstehen kann
+  let stamp; // der fertige Schein, siehe glow()
+  let share = 0; // wie viel vom Kamm zu sehen ist: 0 nichts, 1 ungefaehr die ganze Breite
   let flow = 40,
     clock = 0,
     wave = -1,
@@ -98,9 +134,15 @@ export function createWaves(ctx, look = sea) {
       cols = Math.round(((W * 1.3) / (6.4 * mix(0.75, 1, small))) * look.dense);
     const top = new Float32Array(W + 2).fill(H + 60); // je Spalte: was naeher liegt, verdeckt alles darunter
     for (const b of bucket) b.length = 0;
+    for (const w of wires) w.length = 0;
     crests = [];
     const ys = new Float32Array(cols + 1),
       xs = new Float32Array(cols + 1);
+    // Fuer das Gitter merken wir uns je Spalte die Farbe des Punkts, und fuer jede Linie in die Tiefe, wo sie zuletzt war.
+    // Statt einer Farbe steht dort "hidden", wenn eine Welle davor ist, und "none", wenn es nichts zu zeichnen gibt.
+    const hidden = -1,
+      none = -2;
+    const tones = new Int32Array(cols + 1).fill(none);
     // Kamera drehen: Der Fluchtpunkt wandert zur Seite, und die Punktreihen liegen schraeg vor uns.
     // "d" zaehlt ab hier entlang der Laufrichtung der Wellen, "e" ist die Entfernung von der Kamera.
     const turn = (look.yaw * Math.PI) / 180,
@@ -117,7 +159,78 @@ export function createWaves(ctx, look = sea) {
     const end = sin ? Math.pow(1 + Math.log(Math.max(1, cos + tilt)) / L, 0.8) : 1;
     const count = Math.round(rows * (end - first));
     // Die Inferenzwelle: 0 vorne bei uns, 1 am Horizont.
-    const front = wave < 0 ? -9 : mix(first - 0.12, end + 0.12, wave);
+    const front = wave < 0 ? -9 : mix(first - 0.12 * spread, end + 0.12 * spread, wave);
+    const ending = Math.min(1, (1 - wave) * 10); // zum Schluss blendet das Nachleuchten aus, sonst ginge es ploetzlich aus
+
+    // Was nur von der Entfernung abhaengt, rechnen wir einmal je Bild fuer 1024 Entfernungen aus statt fuer jeden Punkt neu.
+    const cells = 1024;
+    const [es, hazes, clears, lifts] = Array.from({ length: 4 }, () => new Float32Array(cells + 2));
+    for (let i = 0; i <= cells + 1; i++) {
+      const log = Math.min(1, i / cells) * L,
+        z = Math.exp(log),
+        e = Math.pow(log / L, 0.8);
+      es[i] = e;
+      hazes[i] = Math.pow(1 - e, 0.6) * Math.min(1, 0.55 + e * 4);
+      // 1: voll zu sehen, 0: verschwunden. Je groesser der Regler, desto frueher beginnt das Ausblenden.
+      const near = look.fade ? Math.max(0, Math.min(1, (1 / z - 1 / far) / (0.9 * look.fade))) : 1;
+      clears[i] = near * near * (3 - 2 * near);
+      // Ganz vorne flacher, sonst stuende eine Wand vor uns. Ganz hinten laeuft das Meer glatt aus.
+      lifts[i] =
+        look.height *
+        (H - horizon) *
+        0.6 *
+        Math.pow(z, -0.52) *
+        mix(0.35, 1, Math.min(1, e / 0.25)) *
+        Math.pow(1 - e * e * e, 1.2);
+    }
+    const gap = (right - left) / cols; // so weit liegen zwei Spalten hoechstens auseinander
+    const flat = horizon + fall / far; // Hoehe des Meeres ganz hinten, dort gibt es keine Wellen mehr
+
+    // In welchen Topf gehoert ein Punkt? Erst die Durchsichtigkeit, dann grau oder lila, dann die Helligkeit.
+    const tone = (lila, light, clear, e) => {
+      // Die Inferenzwelle darf etwas laenger zu sehen sein als das Meer.
+      const veil = Math.round(veils * (1 - (lila > 0.09 ? Math.sqrt(clear) : clear)));
+      if (veil === veils) return none;
+      const bright = lila > 0.09 ? Math.max(lila * mix(1, 0.6, e), light * 0.6) : light;
+      return veil * layerSize + (lila > 0.09 ? steps : 0) + Math.min(steps - 1, (bright * steps) | 0);
+    };
+    // Linien in die Tiefe: zuerst alle Spalten, dahinter alle Schraegen. Eine Schraege rueckt mit jeder Reihe eine Spalte
+    // zur Seite und teilt so jedes Viereck in zwei Dreiecke. Sie laeuft gegen die Neigung der Spalten, sonst wuerden sie spitz.
+    const lanes = 2 * cols + count + 3,
+      side = look.yaw > 0 ? -1 : 1,
+      slant = (c, r) => cols + 1 + c + side * r + (side < 0 ? count : 0);
+    const lastTone = new Int32Array(lanes).fill(none),
+      lastX = new Float32Array(lanes),
+      lastY = new Float32Array(lanes);
+    // Linie vom linken Nachbarn zu Punkt c. Verschwindet ein Ende hinter einer Welle, hoert sie genau an deren Kante auf.
+    const along = (c, top) => {
+      const a = tones[c - 1],
+        b = tones[c];
+      if (a === none || b === none || (a === hidden && b === hidden)) return;
+      const over = (i) => ys[i] - top[Math.min(W - 1, Math.max(0, xs[i])) | 0]; // ueber 0: verdeckt
+      let from = 0,
+        to = 1;
+      if (a === hidden) from = over(c - 1) / (over(c - 1) - Math.min(0, over(c)));
+      if (b === hidden) to = 1 - over(c) / (over(c) - Math.min(0, over(c - 1)));
+      const dx = xs[c] - xs[c - 1],
+        dy = ys[c] - ys[c - 1];
+      wires[Math.max(a, b)].push(xs[c - 1] + dx * from, ys[c - 1] + dy * from, xs[c - 1] + dx * to, ys[c - 1] + dy * to);
+    };
+    // Linie "lane" von ihrem letzten Punkt (naeher bei uns) zu Punkt c. "edge" ist die Kante dessen, was ihn verdeckt.
+    const across = (lane, c, edge) => {
+      const a = lastTone[lane],
+        b = tones[c],
+        dx = lastX[lane] - xs[c],
+        dy = lastY[lane] - ys[c];
+      if (b >= 0 && a !== none) {
+        if (a >= 0 && Math.abs(dx) + Math.abs(dy) < 1.5) return; // zu kurz, wir warten auf den naechsten Punkt
+        const t = a === hidden && dy > 0 ? Math.min(1, Math.max(0, edge - ys[c]) / dy) : 1;
+        wires[b].push(xs[c], ys[c], xs[c] + dx * t, ys[c] + dy * t);
+      }
+      lastTone[lane] = b;
+      lastX[lane] = xs[c];
+      lastY[lane] = ys[c];
+    };
 
     for (let r = 0; r <= count; r++) {
       const d = first + (r / count) * (end - first);
@@ -133,24 +246,31 @@ export function createWaves(ctx, look = sea) {
         const base = left + (c / cols) * (right - left),
           u = base / view;
         const x = W / 2 + vanish + (base - vanish) * pull;
+        xs[c] = x;
+        tones[c] = none;
+        // Weit neben dem Bild muessen wir nichts rechnen. Eine Spalte Rand brauchen wir, weil sie bis ins Bild verdecken kann.
+        if (x < -gap || x > W + gap) {
+          lastTone[c] = lastTone[slant(c, r)] = none; // hier reisst die Linie ab
+          ys[c] = H + 60;
+          continue;
+        }
         const log = sin ? row - Math.log(Math.max(0.05, cos - (0.7 * sin * (x - W / 2)) / (W / 2))) : row;
+        if (log > L + 1e-6) {
+          ys[c] = flat; // hinter dem Horizont
+          continue;
+        }
         if (log !== seen) {
           // ohne Drehung ist die ganze Reihe gleich weit weg, dann rechnen wir das nur einmal
           seen = log;
-          e = Math.min(1, Math.pow(Math.max(0, log) / L, 0.8));
           z = Math.exp(Math.min(L, log));
-          haze = Math.pow(1 - e, 0.6) * Math.min(1, 0.55 + e * 4);
-          // 1: voll zu sehen, 0: verschwunden. Je groesser der Regler, desto frueher beginnt das Ausblenden.
-          const near = look.fade ? Math.min(1, (1 / z - 1 / far) / (0.9 * look.fade)) : 1;
-          clear = near * near * (3 - 2 * near);
-          // Ganz vorne flacher, sonst stuende eine Wand vor uns. Ganz hinten laeuft das Meer glatt aus.
-          lift =
-            look.height *
-            (H - horizon) *
-            0.6 *
-            Math.pow(Math.max(1, z), -0.52) *
-            mix(0.35, 1, Math.min(1, e / 0.25)) *
-            Math.pow(1 - e * e * e, 1.2);
+          // Den Rest lesen wir aus der Tabelle, zwischen zwei Eintraegen gemittelt.
+          const at = Math.min(1, Math.max(0, log) / L) * cells,
+            i = at | 0,
+            t = at - i;
+          e = mix(es[i], es[i + 1], t);
+          haze = mix(hazes[i], hazes[i + 1], t);
+          clear = mix(clears[i], clears[i + 1], t);
+          lift = mix(lifts[i], lifts[i + 1], t);
         }
         const wide = (u - vanish / view) * (2.6 + 5 * Math.max(-0.2, d)) * Math.min(1.6, W / 900);
         const run = d * 8 + d * d * 5 - flow; // "- flow": die Wellen laufen von uns weg
@@ -160,33 +280,33 @@ export function createWaves(ctx, look = sea) {
         const mid = ridge(wide * 0.95 + 77, run * 0.9 + 9 + warp, look.soft);
         let h = 0.34 * swell * (0.35 + big) + 0.4 * big + 0.16 * mid * (0.3 + big);
         // Abstand zum Kamm der Inferenzwelle. Er ist nicht gerade, sondern leicht zerrissen.
-        const off = d - front + (noise(wide * 0.9, clock * 0.25) - 0.5) * 0.09 + u * u * 0.05;
-        const crest = front < -1 ? 0 : off > 0 ? Math.exp(-off * off * 2600) : Math.exp(-off * off * 420);
-        const trail = front < -1 || off > 0 ? 0 : Math.exp(off * 9);
+        // Weit vor ihr und ohne sie ist hier nichts zu tun.
+        const calm = wave < 0 || d - front > 0.3 * spread;
+        // Durch "band" geteilt: Bei 2 zaehlt jeder Abstand nur halb, das Band wird also doppelt so breit.
+        const off = calm ? 1 : (d - front + (noise(wide * 0.9, clock * 0.25) - 0.5) * 0.09 + u * u * 0.05) / band;
+        const crest = calm ? 0 : off > 0 ? Math.exp(-off * off * 2600) : Math.exp(-off * off * 420);
+        const trail = off > 0 ? 0 : Math.exp(off * 9) * ending;
         h += crest * 0.36 * look.power * (0.75 + 0.45 * big);
         const y = horizon + fall / z - h * lift;
-        xs[c] = x;
         ys[c] = y;
-        const xi = x | 0;
-        if (x < 0 || x >= W || y > top[xi] + 0.5 || log > L + 1e-6) continue;
+        const xi = Math.min(W - 1, Math.max(0, x)) | 0;
+        const light = Math.min(1, (0.09 + 2 * h * h * (0.3 + h)) * haze);
+        if (wire > 0) {
+          const lila = Math.max(crest, trail * 0.5);
+          tones[c] = y > top[xi] + 0.5 ? hidden : tone(lila, light, clear, e);
+          if (r % mesh === 0 && c) along(c, top);
+          if (c % mesh === 0) across(c, c, top[xi]);
+          if (tris && (c + side * r) % mesh === 0) across(slant(c, r), c, top[xi]);
+        }
+        if (x < 0 || x >= W || y > H + 2 || y > top[xi] + 0.5) continue;
         if (crest > 0.9) crests.push(x, y, e);
         // Hinter dem Kamm glimmen einzelne Punkte nach.
         const spark =
           trail > 0.04 && table[(r * 251 + c * 17 + ((clock * 7) | 0) * 13) & 65535] > 0.86 ? trail * 0.8 : 0;
         const lila = Math.max(crest, trail * 0.5, spark);
         const s = Math.max(1, mix(2.3, 1.05, Math.sqrt(e)) * mix(0.75, 1, small) * look.dot * (1 + crest * 0.55));
-        const light = Math.min(1, (0.09 + 2 * h * h * (0.3 + h)) * haze);
-        // Die Inferenzwelle darf etwas laenger zu sehen sein als das Meer.
-        const veil = Math.round(veils * (1 - (lila > 0.09 ? Math.sqrt(clear) : clear)));
-        if (veil === veils) continue;
-        const layer = veil * layerSize;
-        if (lila > 0.09)
-          bucket[layer + steps + Math.min(steps - 1, (Math.max(lila * mix(1, 0.6, e), light * 0.6) * steps) | 0)].push(
-            x,
-            y,
-            s,
-          );
-        else bucket[layer + Math.min(steps - 1, (light * steps) | 0)].push(x, y, s);
+        const color = tone(lila, light, clear, e);
+        if (color !== none && look.dot > 0) bucket[color].push(x, y, s);
       }
       for (let c = 0; c < cols; c++) {
         const a = Math.max(0, Math.ceil(xs[c])),
@@ -198,11 +318,14 @@ export function createWaves(ctx, look = sea) {
         }
       }
     }
-    const paint = (list, grow) => {
+    share = Math.min(1, crests.length / 3 / cols / band);
+    const paint = (list) => {
+      // Kleine Punkte sind Quadrate. Einzeln gemalt sind sie viel schneller als zusammen in einer Form, denn die reicht
+      // ueber das ganze Bild, und der Browser muss sie jedes Mal ausrechnen. Nur grosse Punkte werden rund.
       ctx.beginPath();
       for (let i = 0; i < list.length; i += 3) {
-        const s = list[i + 2] * grow;
-        if (s < 1.7) ctx.rect(list[i] - s / 2, list[i + 1] - s / 2, s, s);
+        const s = list[i + 2];
+        if (s < 1.7) ctx.fillRect(list[i] - s / 2, list[i + 1] - s / 2, s, s);
         else {
           ctx.moveTo(list[i] + s / 2, list[i + 1]);
           ctx.arc(list[i], list[i + 1], s / 2, 0, 6.3);
@@ -210,26 +333,51 @@ export function createWaves(ctx, look = sea) {
       }
       ctx.fill();
     };
+    // Das Drahtgitter liegt unter den Punkten.
+    const trace = (list) => {
+      ctx.beginPath();
+      for (let i = 0; i < list.length; i += 4) {
+        ctx.moveTo(list[i], list[i + 1]);
+        ctx.lineTo(list[i + 2], list[i + 3]);
+      }
+      ctx.stroke();
+    };
+    wires.forEach((w, i) => {
+      if (!w.length) return;
+      const alpha = wire * (1 - Math.floor(i / layerSize) / veils),
+        glowing = Math.min(1, ((i % layerSize) / steps - 1.15) * 2);
+      if (glowing > 0) {
+        // Schein um die Linien der Inferenzwelle, je heller die Linie, desto staerker
+        ctx.globalAlpha = alpha * glowing;
+        ctx.strokeStyle = "#7c42cb38";
+        ctx.lineWidth = thick * 5;
+        trace(w);
+      }
+      ctx.globalAlpha = alpha;
+      ctx.strokeStyle = colors[i % layerSize];
+      ctx.lineWidth = thick;
+      trace(w);
+    });
     ctx.globalCompositeOperation = "lighter";
-    // Weicher Schein um die hellsten Punkte der Inferenzwelle, in drei Ringen
-    for (const [grow, color] of [
-      [7, "#7c42cb0b"],
-      [4.4, "#7c42cb12"],
-      [2.4, "#8a52d62e"],
-    ]) {
-      ctx.fillStyle = color;
+    // Weicher Schein um die hellsten Punkte der Inferenzwelle. Er ist einmal fertig gemalt und wird hier nur gestempelt.
+    stamp ??= glow();
+    if (stamp)
       for (let n = 0; n < veils; n++) {
         ctx.globalAlpha = 1 - n / veils;
-        for (let i = steps + 7; i < 2 * steps; i++)
-          if (bucket[n * layerSize + i].length) paint(bucket[n * layerSize + i], grow);
+        for (let i = steps + 7; i < 2 * steps; i++) {
+          const list = bucket[n * layerSize + i];
+          for (let k = 0; k < list.length; k += 3) {
+            const s = list[k + 2] * 7;
+            ctx.drawImage(stamp, list[k] - s / 2, list[k + 1] - s / 2, s, s);
+          }
+        }
       }
-    }
     ctx.globalCompositeOperation = "source-over";
     bucket.forEach((b, i) => {
       if (!b.length) return;
       ctx.globalAlpha = 1 - Math.floor(i / layerSize) / veils;
       ctx.fillStyle = colors[i % layerSize];
-      paint(b, 1);
+      paint(b);
     });
     ctx.globalAlpha = 1;
 
@@ -247,19 +395,22 @@ export function createWaves(ctx, look = sea) {
       const t = (i + 1) / 8,
         w = Math.max(0, t - 0.6) / 0.4;
       ctx.fillStyle = rgba(mix(140, 236, w), mix(82, 216, w), mix(226, 255, w), t * 0.9);
-      ctx.beginPath();
-      for (let k = 0; k < list.length; k += 3) ctx.rect(list[k], list[k + 1], list[k + 2], list[k + 2]);
-      ctx.fill();
+      for (let k = 0; k < list.length; k += 3) ctx.fillRect(list[k], list[k + 1], list[k + 2], list[k + 2]);
     });
   }
 
   // Neue Gischt am Kamm, alte steigt auf, treibt zur Seite und vergeht.
-  let due = 0;
+  // Ein Teilchen lebt im Schnitt 1,9 Sekunden (siehe life). Mehr als "most / 1.9" neue je Sekunde duerfen es also nicht werden,
+  // dann bleiben es von selbst hoechstens etwa "most". Wuerden wir stattdessen beim Erreichen von "most" anhalten, kaeme
+  // erst ein Schwall und danach fast nichts mehr.
+  const most = 12000;
+  let due = 0,
+    flowing = 0; // folgt "share" etwas verzoegert, damit die Gischt weich ein- und aussetzt
   function drift(dt) {
+    flowing += (share - flowing) * Math.min(1, dt * 5);
     if (crests.length && look.spray > 0) {
-      due += dt * 760 * look.spray * Math.min(1.5, W / 1000);
+      due += dt * flowing * Math.min(most / 1.9, 760 * look.spray * Math.min(1.5, W / 1000));
       for (; due >= 1; due--) {
-        if (spray.length > 2500) continue;
         const i = 3 * (((Math.random() * crests.length) / 3) | 0),
           near = 1 - crests[i + 2];
         const kick = Math.random() ** 2; // die meisten steigen gemaechlich, wenige schiessen hoch
@@ -270,7 +421,7 @@ export function createWaves(ctx, look = sea) {
           life: 0.9 + 2 * Math.random(),
           up: (20 + 130 * kick) * (0.35 + near) * look.rise,
           side: (Math.random() - 0.5) * 16,
-          size: (1.2 + 1.9 * Math.random()) * (0.6 + 0.8 * near) * look.dot,
+          size: (1.2 + 1.9 * Math.random()) * (0.6 + 0.8 * near) * (look.dot || 0.75), // auch ohne Punkte gibt es Gischt
           seed: Math.random() * 99,
         });
       }

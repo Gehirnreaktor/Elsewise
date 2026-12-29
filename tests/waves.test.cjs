@@ -4,13 +4,17 @@ const assert = require("node:assert/strict");
 
 // Eine Zeichenflaeche, die nichts malt, aber jede Zahl prueft, die sie bekommt.
 function paper() {
-  const seen = { dots: 0 };
+  const seen = { dots: 0, lines: 0 };
   const check = (...values) => {
     for (const x of values) assert.ok(Number.isFinite(x), "not a number: " + x);
     seen.dots++;
   };
+  const line = (...values) => {
+    check(...values);
+    seen.lines++;
+  };
   const none = () => {};
-  const ctx = { rect: check, arc: check, moveTo: check, fillRect: none, beginPath: none, fill: none };
+  const ctx = { rect: check, arc: check, moveTo: check, lineTo: line, fillRect: check, beginPath: none, fill: none, stroke: none };
   ctx.createLinearGradient = () => ({ addColorStop: none });
   return { ctx, seen };
 }
@@ -37,4 +41,55 @@ test("the sea keeps moving with any look and size", async () => {
     }
     assert.ok(seen.dots > 1000, "almost empty: " + JSON.stringify(look));
   }
+});
+
+test("the spray flows evenly through the whole wave", async () => {
+  const { createWaves, sea } = await import("../ui/waves.mjs");
+  // Dasselbe Meer mit und ohne Gischt. Was mehr gemalt wird, sind die Teilchen.
+  const count = (spray) => {
+    const { ctx, seen } = paper();
+    const waves = createWaves(ctx, { ...sea, yaw: -40, run: 6, pause: 9, spray });
+    waves.resize(1600, 900);
+    const dots = [];
+    for (let i = 0; i < 450; i++) {
+      waves.step(1 / 60);
+      if (i % 30) continue; // zweimal je Sekunde nachsehen
+      const before = seen.dots;
+      waves.draw();
+      dots.push(seen.dots - before);
+    }
+    return dots;
+  };
+  const calm = count(0);
+  for (const spray of [1, 5, 50]) {
+    const alive = count(spray).map((n, i) => n - calm[i]);
+    const most = Math.max(...alive);
+    assert.ok(most > 500 && most < 13000, spray + ": " + most);
+    // Kein Schwall: nie kommt in einer halben Sekunde mehr als 40 % auf einmal dazu oder weg.
+    for (let i = 1; i < alive.length - 1; i++)
+      assert.ok(Math.abs(alive[i] - alive[i - 1]) < most * 0.4, spray + ": " + alive.join(" "));
+  }
+});
+
+test("the wire mesh and the wide band draw only valid lines", async () => {
+  const { createWaves, sea } = await import("../ui/waves.mjs");
+  const lines = (extra) => {
+    const { ctx, seen } = paper();
+    const waves = createWaves(ctx, { ...sea, run: 2, pause: 0.2, ...extra });
+    waves.resize(900, 500);
+    for (let i = 0; i < 60; i++) {
+      waves.step(0.05);
+      waves.draw();
+    }
+    return seen.lines;
+  };
+  assert.equal(lines({ wire: 0 }), 0); // aus heisst aus
+  for (const yaw of [-40, 0, 40])
+    for (const band of [0, 0.5, 5])
+      for (const dot of [0, 1]) assert.ok(lines({ wire: 1, yaw, band, dot }) > 1000);
+  // Dreiecke haben zusaetzlich die Schraegen.
+  assert.ok(lines({ wire: 1 }) > 1.2 * lines({ wire: 1, tris: false }));
+  // Groessere Maschen heisst weniger Linien, und eine Maschenweite von 0 darf nichts kaputt machen.
+  assert.ok(lines({ wire: 1, mesh: 8 }) < lines({ wire: 1, mesh: 2 }));
+  assert.ok(lines({ wire: 1, mesh: 0 }) > 1000);
 });

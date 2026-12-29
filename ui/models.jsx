@@ -18,70 +18,73 @@ import { Waves } from "./waves";
 export function Setup({ s, go, run, prefs }) {
   const ok = s.ready && s.checks?.ok !== false;
   return (
-    <div className="page center">
-      <section className="st-card setup">
-        <Waves />
-        <div className="intro">
-          <h1>
-            {ok
-              ? "Your engine is ready"
-              : s.ready
-                ? "Check your setup"
-                : "Set up Elsewise"}
-          </h1>
-          <p>
-            {ok
-              ? "Choose a model to start chatting on this PC."
-              : s.ready
-                ? "Review the checks below before starting a model."
-                : "Run language models on your own NVIDIA GPU. Elsewise installs Basalt " +
-                  s.version +
-                  ", cuBLAS and a private copy of Python for you."}
-          </p>
-        </div>
-        <Hardware s={s} run={run} />
-        <Checks checks={s.checks} />
-        {!s.ready && (
-          <p className="small">
-            Allow about 600 MB of downloads and 2 GiB of free space. Models
-            download separately.{" "}
-            <button className="link" onClick={() => run("docs", "cuda")}>
-              NVIDIA license
-            </button>
-          </p>
-        )}
-        <div className="row actions">
-          <Btn
-            onClick={() =>
-              go(s.library.items.length ? "Models" : "Download models")
-            }
-            icon="models"
-          >
-            {ok ? "Open library" : "Browse models"}
-          </Btn>
-          <div className="grow" />
-          {ok ? (
-            <Btn
-              variant="primary"
-              icon="folder-plus"
-              onClick={async () => {
-                if (await run("import")) go("Models");
-              }}
-            >
-              Import .basalt
-            </Btn>
-          ) : (
-            <Btn
-              variant="primary"
-              icon={s.ready ? "refresh" : "download"}
-              disabled={!!s.job || running(s.engine)}
-              onClick={() => run(s.ready ? "doctor" : "setup", prefs.port)}
-            >
-              {s.ready ? "Run checks again" : "Install engine"}
-            </Btn>
+    <div className="sea">
+      <Waves />
+      <div className="page center">
+        {/* Das Meer ist immer dunkel, also ist es das Formular davor auch. */}
+        <section className="st-card setup" data-theme={prefs.theme === "light" ? "dark" : undefined}>
+          <div className="intro">
+            <h1>
+              {ok
+                ? "Your engine is ready"
+                : s.ready
+                  ? "Check your setup"
+                  : "Set up Elsewise"}
+            </h1>
+            <p>
+              {ok
+                ? "Choose a model to start chatting on this PC."
+                : s.ready
+                  ? "Review the checks below before starting a model."
+                  : "Run language models on your own NVIDIA GPU. Elsewise installs Basalt " +
+                    s.version +
+                    ", cuBLAS and a private copy of Python for you."}
+            </p>
+          </div>
+          <Hardware s={s} run={run} />
+          <Checks checks={s.checks} />
+          {!s.ready && (
+            <p className="small">
+              Allow about 600 MB of downloads and 2 GiB of free space. Models
+              download separately.{" "}
+              <button className="link" onClick={() => run("docs", "cuda")}>
+                NVIDIA license
+              </button>
+            </p>
           )}
-        </div>
-      </section>
+          <div className="row actions">
+            <Btn
+              onClick={() =>
+                go(s.library.items.length ? "Models" : "Download models")
+              }
+              icon="models"
+            >
+              {ok ? "Open library" : "Browse models"}
+            </Btn>
+            <div className="grow" />
+            {ok ? (
+              <Btn
+                variant="primary"
+                icon="folder-plus"
+                onClick={async () => {
+                  if (await run("import")) go("Models");
+                }}
+              >
+                Import .basalt
+              </Btn>
+            ) : (
+              <Btn
+                variant="primary"
+                icon={s.ready ? "refresh" : "download"}
+                disabled={!!s.job || running(s.engine)}
+                onClick={() => run(s.ready ? "doctor" : "setup", prefs.port)}
+              >
+                {s.ready ? "Run checks again" : "Install engine"}
+              </Btn>
+            )}
+          </div>
+        </section>
+      </div>
     </div>
   );
 }
