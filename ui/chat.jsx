@@ -5,6 +5,8 @@ import { Btn, Icon, IconBtn, running, modelName } from "./common";
 import { Logo } from "./logo";
 import { highlight } from "./highlight.mjs";
 import { Topics } from "./topics";
+import { Summarize, Summary } from "./summary";
+import { apply, condense, label, undo } from "./summary.mjs";
 
 const plugins = [remarkGfm];
 // Zwischen Message und Code liegt react-markdown, das unser "copy" nicht weiterreichen wuerde. Ein Context geht daran vorbei:
@@ -81,12 +83,23 @@ function Stats({ m }) {
 }
 // memo: Waehrend das Modell schreibt, kommt bei jedem Bild ein neuer Stand. Neu gezeichnet wird nur die Nachricht, die sich
 // geaendert hat. Das klappt nur, wenn auch copy und retry dieselben bleiben, siehe "latest" in Chat.
-const Message = memo(function Message({ m, number, copy, retry }) {
+// Eine zusammengefasste Frage ist zugeklappt (folded): Sie zeigt nur eine Zeile, ihre Antwort ist versteckt.
+const Message = memo(function Message({ m, index, number, copy, retry, folded, toggle, summary, summaryTitle, undo }) {
   const user = m.role === "user";
   return (
-    <article className={user ? "user" : "assistant"}>
+    <article className={user ? "user" : "assistant"} hidden={!user && folded} data-folded={folded || undefined}>
+      {summary && <Summary summary={summary} title={summaryTitle} undo={undo} />}
       <div className="author">
-        {user ? "Question " + number : m.model}
+        {!user ? (
+          m.model
+        ) : m.summary ? (
+          <button className="fold" aria-expanded={!folded} onClick={() => toggle(index)}>
+            <Icon name="chevron" size={13} />
+            Question {number} · summarized
+          </button>
+        ) : (
+          "Question " + number
+        )}
         {user && <IconBtn name="copy" size={14} title="Copy message" onClick={() => copy(m.text, "Message copied")} />}
       </div>
       {m.thinking && (
@@ -179,6 +192,25 @@ export function toHistory(messages, context = 0, maxTokens) {
     .filter((m) => m.role === "user" || m.text)
     .map((m) => toAPI(keep ? m : { ...m, thinking: "" }));
 }
+// Was fuer die Anzeige der Nachrichten aus den Zusammenfassungen folgt, je Nachricht ein Eintrag. opened sind die Stellen der
+// Fragen, die du trotzdem aufgeklappt hast.
+function folding({ messages, summaries = [] }, opened) {
+  const used = new Set();
+  let question;
+  return messages.map((m, index) => {
+    if (m.role === "user") question = { m, index };
+    if (!question?.m.summary) return null;
+    const folded = !opened.includes(question.index);
+    if (m.role !== "user" || used.has(m.summary)) return { folded };
+    used.add(m.summary); // Die Kurzfassung steht ueber der ersten ihrer Fragen.
+    const numbers = messages.flatMap((other, i) => (other.role === "user" && other.summary === m.summary ? questions(messages, i) : []));
+    return {
+      folded,
+      summary: summaries.find((s) => s.id === m.summary),
+      summaryTitle: "Summary of " + label(numbers),
+    };
+  });
+}
 export function Chat({
   s,
   prefs,
@@ -202,6 +234,8 @@ export function Chat({
     follow = useRef(true),
     jumped = useRef(false);
   const [overview, setOverview] = useState(0); // Hoehe der Uebersicht, 0 ist zu
+  const [picked, setPicked] = useState(null); // Topics, die gerade zusammengefasst werden, siehe summary.jsx
+  const [opened, setOpened] = useState([]); // aufgeklappte Fragen, die zusammengefasst sind
   const [current, setCurrent] = useState(0); // Stelle der Frage, die gerade zu lesen ist, fuer die Uebersicht
   function track() {
     // Am Ende des Chats zaehlt die letzte Frage, auch wenn sie zu kurz ist, um oben anzukommen.
@@ -228,6 +262,7 @@ export function Chat({
   useEffect(() => {
     setDraft("");
     setImage(null);
+    setOpened([]);
     follow.current = true;
     // Der erste Klick eines Doppelklicks oeffnet den Chat. Ist er geladen, darf er dem Umbenennen nicht den Cursor wegnehmen.
     if (visible && !document.activeElement?.matches(".renameChat")) box.current?.focus();
@@ -245,11 +280,12 @@ export function Chat({
     const previous = retry
       ? chat.messages.slice(0, -1)
       : [...chat.messages, { role: "user", text: draft.trim(), image }];
-    if (previous.some((m) => m.image) && !e.images) {
+    const seen = condense({ ...chat, messages: previous }); // mit Kurzfassungen statt der zusammengefassten Topics
+    if (seen.some((m) => m.image) && !e.images) {
       notice("Load with Vision enabled or start a new chat.");
       return;
     }
-    const messages = toHistory(previous, e.context, prefs.maxTokens);
+    const messages = toHistory(seen, e.context, prefs.maxTokens);
     if (prefs.prompt.trim())
       messages.unshift({ role: "system", content: prefs.prompt.trim() });
     const answer = {
@@ -339,7 +375,19 @@ export function Chat({
   // Die Knoepfe an den Nachrichten bekommen Funktionen, die ueber die ganze Zeit dieselben bleiben. Was sie tun, holen sie sich
   // beim Klick aus "latest". So gelten immer die aktuellen Einstellungen, auch wenn die Nachricht nicht neu gezeichnet wurde.
   const latest = useRef();
-  latest.current = { send, run, notice };
+  // Speichert den Chat mit neuen oder ohne alte Zusammenfassungen. Seine Zeit und damit sein Platz in der Liste bleiben.
+  function change(next) {
+    follow.current = false; // Die Ansicht bleibt, wo sie ist.
+    setChat(next);
+    saving(next);
+  }
+  const folds = folding(chat, opened);
+  latest.current = {
+    send,
+    run,
+    notice,
+    undo: (id) => (streaming ? notice("Stop the current reply first.") : change(undo(chat, id))),
+  };
   const [actions] = useState(() => ({
     // Zu einer Nachricht springen (topics.jsx). Danach folgt der Chat dem Ende erst wieder, wenn du selbst dorthin scrollst.
     jump: (index) => {
@@ -355,6 +403,8 @@ export function Chat({
         .animate([{ color: "var(--st-accent-text)" }, {}], { duration: 1200, easing: "ease-in" });
     },
     retry: () => latest.current.send(true),
+    undo: (id) => latest.current.undo(id),
+    toggle: (index) => setOpened((list) => (list.includes(index) ? list.filter((i) => i !== index) : [...list, index])),
     copy: async (text, done) => {
       if (await latest.current.run("copy", text)) latest.current.notice(done);
     },
@@ -426,11 +476,16 @@ export function Chat({
               <Message
                 m={m}
                 key={i}
+                index={i}
+                {...folds[i]}
+                toggle={actions.toggle}
+                undo={actions.undo}
                 number={m.role === "user" ? questions(chat.messages, i) : 0}
                 copy={actions.copy}
                 retry={
                   i === chat.messages.length - 1 &&
                   m.role === "assistant" &&
+                  !folds[i] &&
                   ready &&
                   !streaming
                     ? actions.retry
@@ -448,7 +503,30 @@ export function Chat({
         setHeight={setOverview}
         current={current}
         jump={actions.jump}
+        summarize={setPicked}
+        blocked={!ready ? "Load a model first" : streaming ? "Stop the current reply first" : ""}
       />
+      {picked && (
+        <Summarize
+          title={"Summary of " + label(picked.map((topic) => topic.number))}
+          // Ohne Gedankengaenge, und Bilder nur, wenn das geladene Modell sie auch sehen kann
+          history={toHistory(
+            picked
+              .flatMap(({ index }) => chat.messages.slice(index, index + 2))
+              .map((m) => ({ ...m, thinking: "", image: e.images ? m.image : null })),
+            e.context,
+            prefs.maxTokens,
+          )}
+          before={picked.reduce((sum, topic) => sum + topic.total, 0)}
+          engine={e}
+          {...{ prefs, run, incoming }}
+          close={() => setPicked(null)}
+          done={(text) => {
+            change(apply(chat, picked.map((topic) => topic.index), text));
+            setPicked(null);
+          }}
+        />
+      )}
       <div className="composer">
         <div className="st-composer">
           {image && (

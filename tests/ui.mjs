@@ -164,6 +164,12 @@ try {
               await new Promise((resolve) => (window.finishReply = resolve));
               return { data: { reason: "stop", text } };
             }
+            if (/^Summarize our conversation/.test(arg.messages.at(-1).content)) {
+              const text = "Goal: a small script";
+              window.listener({ delta: { requestId: arg.requestId, text } });
+              await new Promise((resolve) => (window.finishReply = resolve));
+              return { data: { reason: "stop", text } };
+            }
             window.listener({
               delta: {
                 requestId: arg.requestId,
@@ -225,7 +231,8 @@ try {
             window.listener({ terminal: { exit: 0 } });
             return {};
           case "save":
-            history.set(arg.id, arg);
+            history.set(arg.id, structuredClone(arg));
+            window.saved = arg;
             break;
           case "read":
             return { data: history.get(arg) };
@@ -530,6 +537,54 @@ try {
   await find.press("Escape");
   assert.equal(await topics.getByRole("button").count(), 4);
   assert.equal(await marked(), clicked);
+  // Zusammenfassen: ankreuzen, mit Umschalt bis zu einer anderen Zeile, Text aendern, uebernehmen.
+  const tick = (number) => topics.getByLabel("Select question " + number, { exact: true });
+  const summarizeButton = topics.getByRole("button", { name: /^Summarize/ });
+  assert.equal(await summarizeButton.count(), 0);
+  await tick(1).click();
+  await tick(3).click({ modifiers: ["Shift"] });
+  assert.match(await summarizeButton.innerText(), /^Summarize 3 · ~[\d,]+ tokens$/);
+  await tick(2).click();
+  await shot("picked");
+  await summarizeButton.click();
+  const summaryText = page.getByLabel("Summary", { exact: true });
+  await page.waitForFunction(() => document.querySelector("dialog textarea")?.value.includes("small script"));
+  // Nur die beiden angekreuzten Topics gingen mit, ohne Gedankengaenge.
+  const asked = await page.evaluate(() => window.sent);
+  assert.equal(asked.length, 5);
+  assert.ok(asked.every((m) => !m.reasoning_content));
+  assert.equal(await button("Use summary").isDisabled(), true);
+  await page.evaluate(() => window.finishReply());
+  await summaryText.fill("Goal: my own words");
+  await shot("summary");
+  await click("Use summary");
+  const block = page.getByRole("region", { name: "Summary of questions 1, 3" });
+  await block.getByText("Goal: my own words").waitFor();
+  assert.equal(await page.locator(".thread > article.assistant:visible").count(), 2);
+  assert.equal(await page.evaluate(() => window.saved.messages.length), 8); // die Originale sind noch gespeichert
+  assert.equal(await topics.getByText("summarized", { exact: true }).count(), 2);
+  assert.equal(await tick(1).count(), 0);
+  await shot("summarized");
+  // Aufklappen zeigt das Original.
+  const fold = page.getByRole("button", { name: "Question 1 · summarized" });
+  await fold.click();
+  assert.equal(await page.locator(".thread > article.assistant:visible").count(), 3);
+  await fold.click();
+  // Das Modell bekommt die Kurzfassung an der Stelle von Frage 1, Frage 3 fehlt.
+  await page.getByLabel("Message", { exact: true }).fill("Go on");
+  await click("Send");
+  await button("Stop").waitFor();
+  const seen = await page.evaluate(() => window.sent.filter((m) => m.role !== "system").map((m) => m.content));
+  assert.equal(seen.length, 7);
+  assert.equal(seen[1], "Goal: my own words");
+  assert.equal(seen.at(-1), "Go on");
+  assert.ok(!seen.some((text) => text.startsWith("xxx")));
+  await page.evaluate(() => window.finishReply());
+  await button("Send").waitFor();
+  await block.getByRole("button", { name: "Undo" }).click();
+  await block.waitFor({ state: "detached" });
+  assert.equal(await page.locator(".thread > article.assistant:visible").count(), 5);
+  assert.deepEqual(await page.evaluate(() => [window.saved.summaries, window.saved.messages.some((m) => m.summary)]), [[], false]);
   // Wer selbst ans Ende scrollt, ist wieder dabei.
   await scroller.evaluate((el) => (el.scrollTop = el.scrollHeight));
   await page.waitForTimeout(100);

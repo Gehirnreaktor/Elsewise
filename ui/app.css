@@ -1015,19 +1015,27 @@ article {
 .topic {
   display: flex;
   align-items: baseline;
-  gap: 12px;
-  width: 100%;
-  padding: 5px 14px;
-  border: 0;
   border-radius: var(--st-r);
-  background: none;
   color: var(--st-ink-soft);
+}
+/* Alles rechts von der Nummer: ein Klick springt zur Frage. */
+.topic__jump {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  padding: 5px 14px 5px 0;
+  border: 0;
+  outline: none;
+  background: none;
+  color: inherit;
   font: 14px/1.4 var(--st-font);
   text-align: left;
   cursor: pointer;
 }
 .topic:hover,
-.topic:focus-visible {
+.topic:has(.topic__jump:focus-visible) {
   background: var(--st-line-soft);
   color: var(--st-ink);
 }
@@ -1051,8 +1059,145 @@ article {
 }
 .topic__number {
   flex: none;
-  min-width: 20px;
+  align-self: stretch;
+  position: relative;
+  min-width: 46px;
+  padding: 8px 12px 0 0;
   text-align: right;
+  font: 12px var(--st-font-mono);
+  color: var(--st-ink-muted);
+}
+/* Mit der Maus auf der Zeile wird aus der Nummer ein Kaestchen. Angekreuzt bleibt es stehen. */
+.topic__number input {
+  position: absolute;
+  inset: 0;
+  width: auto;
+  height: auto;
+  margin: 0;
+  appearance: none;
+  opacity: 0;
+  cursor: pointer;
+}
+.topic__number input::before {
+  content: "";
+  position: absolute;
+  top: 8px;
+  right: 11px;
+  width: 14px;
+  height: 14px;
+  border: 1px solid var(--st-ink-muted);
+  border-radius: 3px;
+}
+.topic__number input:checked::before {
+  border-color: var(--st-accent);
+  background: var(--st-accent);
+}
+/* der Haken */
+.topic__number input:checked::after {
+  content: "";
+  position: absolute;
+  top: 10px;
+  right: 16px;
+  width: 4px;
+  height: 8px;
+  border: solid var(--st-accent-ink);
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+.topic:hover input,
+.topic input:checked,
+.topic input:focus-visible {
+  opacity: 1;
+}
+.topic:hover .topic__number:has(input),
+.topic .topic__number:has(input:checked, input:focus-visible) {
+  color: transparent !important;
+}
+.topic input:focus-visible {
+  outline: 1px solid var(--st-accent);
+  outline-offset: -3px;
+}
+.topic[data-summarized] .topic__text {
+  color: var(--st-ink-muted);
+}
+/* Eine zusammengefasste Frage ist zugeklappt: eine Zeile, die Antwort ist versteckt. */
+.thread > article[hidden] {
+  display: none;
+}
+.fold {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.fold:hover {
+  color: var(--st-ink);
+}
+.fold[aria-expanded="false"] svg {
+  transform: rotate(-90deg);
+}
+/* Nummer und Frage stehen dann nebeneinander, die Kurzfassung darueber. */
+.user[data-folded] {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 14px;
+}
+.user[data-folded]:has(+ [hidden] + [data-folded]) {
+  margin-bottom: -20px;
+}
+.user[data-folded] .summary {
+  flex: 0 0 100%;
+}
+.user[data-folded] > .author .st-btn,
+.user[data-folded] .meta {
+  display: none;
+}
+.user[data-folded] .question {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 14px;
+  font-weight: 400;
+  color: var(--st-ink-muted);
+}
+/* Die Kurzfassung. Gestrichelt, weil sie fuer etwas anderes steht. */
+.summary {
+  margin-bottom: 18px;
+  padding-left: 18px;
+  border-left: 2px dashed var(--st-accent);
+}
+.summary .st-btn {
+  width: auto;
+  padding: 0;
+  border: 0;
+  opacity: 1;
+  background: none;
+  color: var(--st-ink-muted);
+  font: 12px var(--st-font-mono);
+}
+.summary .st-btn:hover {
+  color: var(--st-accent-text);
+}
+.topics__search .st-btn {
+  height: 26px;
+  padding: 0 12px;
+  font-size: 12px;
+}
+.summary__text {
+  white-space: pre-wrap;
+  font-size: 15px;
+}
+.summary__size {
   font: 12px var(--st-font-mono);
   color: var(--st-ink-muted);
 }
