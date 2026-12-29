@@ -450,7 +450,7 @@ export function Monitor({ s, run, samples, notice, prefs, go, streaming }) {
           <h1 className="grow">Monitor</h1>
           <Status engine={e} />
           {running(e) && (
-            <Btn size="sm" icon="stop" onClick={() => run("stop")}>
+            <Btn size="sm" icon="power" onClick={() => run("stop")}>
               Stop API
             </Btn>
           )}

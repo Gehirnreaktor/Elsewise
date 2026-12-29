@@ -655,7 +655,7 @@ export function Models({
             <Btn size="sm" onClick={() => go("Monitor")}>
               Monitor
             </Btn>
-            <Btn icon="stop" size="sm" onClick={() => run("stop")}>
+            <Btn icon="power" size="sm" onClick={() => run("stop")}>
               Stop API
             </Btn>
           </div>

@@ -560,7 +560,7 @@ function App() {
             </Btn>
           )}
           {active && page !== "Monitor" && (
-            <IconBtn name="stop" title="Stop API" onClick={() => run("stop")} />
+            <IconBtn name="power" title="Stop API" onClick={() => run("stop")} />
           )}
           {active && !["Chat", "Agent"].includes(page) && (
             <Btn icon="chat" size="sm" onClick={() => go("Chat")}>
