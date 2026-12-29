@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Write your own instructions for summaries: **Edit prompt** opens them as a text file, and **Write again** tries them out.
+- Start a chat with one of several system prompts. Each .md file in the prompts folder is a choice. A chat keeps the prompt it started with.
 - Tidier Agent page: end the agent right at its project in the sidebar.
 - Stop API has a power icon, so it no longer looks like a window button.
 - On the Config editor and Agent pages, the menu entry leads back to the chat. Its icon is orange then.

@@ -6,7 +6,7 @@ import { Logo } from "./logo";
 import { highlight } from "./highlight.mjs";
 import { Topics } from "./topics";
 import { Summarize, Summary } from "./summary";
-import { apply, condense, label, undo } from "./summary.mjs";
+import { apply, condense, estimate, format, label, undo } from "./summary.mjs";
 
 const plugins = [remarkGfm];
 // Zwischen Message und Code liegt react-markdown, das unser "copy" nicht weiterreichen wuerde. Ein Context geht daran vorbei:
@@ -164,6 +164,9 @@ const Message = memo(function Message({ m, index, number, copy, retry, folded, t
 });
 // Die wievielte Frage steht an dieser Stelle? Dieselbe Nummer steht in der Uebersicht.
 const questions = (messages, index) => messages.slice(0, index + 1).filter((m) => m.role === "user").length;
+// Der System-Prompt eines Chats. Es gilt immer genau einer: Mit der ersten Frage wird er in den Chat kopiert (chat.system) und
+// aendert sich dann nicht mehr. Nur Chats aus aelteren Versionen haben keinen eigenen, dort gilt der aus den Einstellungen.
+export const systemOf = (chat, prefs) => (chat.system ? chat.system.text : prefs.prompt).trim();
 function toAPI(m) {
   const content = m.image
     ? [
@@ -234,6 +237,9 @@ export function Chat({
     follow = useRef(true),
     jumped = useRef(false);
   const [overview, setOverview] = useState(0); // Hoehe der Uebersicht, 0 ist zu
+  const [systems, setSystems] = useState([]), // System-Prompts aus dem Ordner prompts/system: [{ name, text }]
+    [system, setSystem] = useState(""); // Name des gewaehlten, leer heisst: der aus den Einstellungen
+  const chosen = systems.find((p) => p.name === system);
   const [picked, setPicked] = useState(null); // Topics, die gerade zusammengefasst werden, siehe summary.jsx
   const [opened, setOpened] = useState([]); // aufgeklappte Fragen, die zusammengefasst sind
   const [current, setCurrent] = useState(0); // Stelle der Frage, die gerade zu lesen ist, fuer die Uebersicht
@@ -270,6 +276,17 @@ export function Chat({
   useEffect(() => {
     setEffort("");
   }, [e.file]);
+  // Neu lesen, sobald du auf die Seite oder aus dem Texteditor zurueck ins Fenster kommst.
+  useEffect(() => {
+    if (!visible) return;
+    const read = async () => {
+      const list = await run("systemPrompts");
+      if (list) setSystems(list);
+    };
+    read();
+    window.addEventListener("focus", read);
+    return () => window.removeEventListener("focus", read);
+  }, [visible, chat.id]);
   useEffect(() => {
     if (visible && follow.current && scroller.current)
       scroller.current.scrollTop = scroller.current.scrollHeight;
@@ -286,8 +303,10 @@ export function Chat({
       return;
     }
     const messages = toHistory(seen, e.context, prefs.maxTokens);
-    if (prefs.prompt.trim())
-      messages.unshift({ role: "system", content: prefs.prompt.trim() });
+    // Mit der ersten Frage steht der System-Prompt fest: entweder der gewaehlte oder der aus den Einstellungen, nie beide.
+    const own = chat.messages.length ? chat.system : chosen || { name: "", text: prefs.prompt };
+    const instructions = systemOf({ system: own }, prefs);
+    if (instructions) messages.unshift({ role: "system", content: instructions });
     const answer = {
       role: "assistant",
       text: "",
@@ -298,6 +317,7 @@ export function Chat({
     };
     const next = {
       ...chat,
+      ...(own && { system: own }),
       title: chat.title || previous[0].text.slice(0, 64),
       time: Date.now(),
     };
@@ -593,6 +613,27 @@ export function Chat({
                 : "Local chat"}
             </span>
             <div className="spacer" />
+            {!chat.messages.length
+              ? systems.length > 0 && (
+                  <select
+                    aria-label="System prompt"
+                    title={chosen?.text || "The system prompt from Settings"}
+                    value={chosen ? system : ""}
+                    onChange={(ev) => setSystem(ev.target.value)}
+                  >
+                    <option value="">Prompt · Standard</option>
+                    {systems.map(({ name, text }) => (
+                      <option key={name} value={name}>
+                        Prompt · {name} (~{format(estimate(text))} tokens)
+                      </option>
+                    ))}
+                  </select>
+                )
+              : chat.system?.name && (
+                  <span className="small" title={chat.system.text}>
+                    Prompt · {chat.system.name}
+                  </span>
+                )}
             {ready && opts.length > 0 && (
               <select
                 aria-label="Reasoning effort"

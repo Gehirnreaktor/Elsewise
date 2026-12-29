@@ -174,6 +174,7 @@ const ownConfig = require("./own-config.cjs");
 const { Terminal } = require("./terminal.cjs");
 const pi = require("./agents/pi.cjs");
 const projects = require("./projects.cjs");
+const prompts = require("./prompts.cjs");
 const terminal = new Terminal((event) => {
   send({ terminal: event });
   if ("exit" in event) shareModel();
@@ -855,6 +856,18 @@ async function run(name, arg) {
       return true;
     case "modelsFolder":
       return shell.openPath(library.dir);
+    case "promptRead":
+      return prompts.read(profile, arg);
+    case "systemPrompts":
+      return prompts.systems(profile);
+    case "systemFolder":
+      return shell.openPath(prompts.systemFolder(profile));
+    case "promptEdit": {
+      const file = prompts.prepare(profile, arg.name, String(arg.text));
+      // Oeffnet dein Programm fuer .md-Dateien. Gibt es keines, zeigt der Explorer die Datei.
+      if (await shell.openPath(file)) shell.showItemInFolder(file);
+      return true;
+    }
     case "dataFolder":
       return shell.openPath(profile);
     case "card": {

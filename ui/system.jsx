@@ -389,6 +389,13 @@ export function Settings({ s, run, prefs, setPrefs, notice, showNews }) {
               onChange={(e) => setPrefs({ prompt: e.target.value })}
             />
           </label>
+          <p className="small">
+            Standard for new chats. To choose between several, put one .md file per prompt into the{" "}
+            <button className="link" onClick={() => run("systemFolder")}>
+              prompts folder
+            </button>
+            . The chosen prompt replaces this one and stays with the chat.
+          </p>
         </section>
         <Preferences {...{ prefs, setPrefs, s, run, notice, disabled, showNews }} />
         <div className="row small about">

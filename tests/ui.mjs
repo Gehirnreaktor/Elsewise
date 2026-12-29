@@ -164,7 +164,7 @@ try {
               await new Promise((resolve) => (window.finishReply = resolve));
               return { data: { reason: "stop", text } };
             }
-            if (/^Summarize our conversation/.test(arg.messages.at(-1).content)) {
+            if (/^(Summarize our conversation|My own rules)/.test(arg.messages.at(-1).content)) {
               const text = "Goal: a small script";
               window.listener({ delta: { requestId: arg.requestId, text } });
               await new Promise((resolve) => (window.finishReply = resolve));
@@ -200,6 +200,16 @@ try {
                 list: ["D:\\Projects\\Todo app", "D:\\Projects\\Blog"],
               },
             };
+          case "promptRead":
+            return { data: window.ownPrompt || null };
+          case "systemPrompts":
+            return { data: window.systems || [] };
+          case "systemFolder":
+            window.systemFolder = true;
+            return {};
+          case "promptEdit":
+            window.promptEdit = arg;
+            return { data: true };
           case "ideaPlace":
             return { data: arg?.pick ? "E:\\Neu" : "D:\\Projects" };
           case "ideaCreate":
@@ -555,6 +565,22 @@ try {
   assert.ok(asked.every((m) => !m.reasoning_content));
   assert.equal(await button("Use summary").isDisabled(), true);
   await page.evaluate(() => window.finishReply());
+  // Eigene Anweisungen: Die Datei wird bei jedem Versuch neu gelesen.
+  await click("Edit prompt");
+  const edited = await page.evaluate(() => window.promptEdit);
+  assert.equal(edited.name, "summary");
+  assert.equal(edited.text, asked.at(-1).content);
+  await page.evaluate(() => {
+    window.ownPrompt = "My own rules";
+    window.finishReply = null;
+  });
+  await click("Write again");
+  await page.waitForFunction(() => window.finishReply);
+  assert.equal(await page.evaluate(() => window.sent.at(-1).content), "My own rules");
+  assert.equal(await page.evaluate(() => window.sent.length), 5);
+  await page.evaluate(() => window.finishReply());
+  await button("Use summary").waitFor();
+  await page.waitForFunction(() => !document.querySelector("dialog textarea").readOnly);
   await summaryText.fill("Goal: my own words");
   await shot("summary");
   await click("Use summary");
@@ -585,6 +611,60 @@ try {
   await block.waitFor({ state: "detached" });
   assert.equal(await page.locator(".thread > article.assistant:visible").count(), 5);
   assert.deepEqual(await page.evaluate(() => [window.saved.summaries, window.saved.messages.some((m) => m.summary)]), [[], false]);
+  // System-Prompts: Der gewaehlte ersetzt den aus den Einstellungen und bleibt beim Chat, auch wenn sich danach alles aendert.
+  const choice = page.getByLabel("System prompt", { exact: true });
+  const standard = page.locator(".prompt textarea"); // das Feld in den Einstellungen
+  const systemSent = () => page.evaluate(() => window.sent.filter((m) => m.role === "system").map((m) => m.content));
+  const ask = async (text) => {
+    await page.getByLabel("Message", { exact: true }).fill(text);
+    await click("Send");
+    await button("Stop").waitFor();
+    await page.evaluate(() => window.finishReply());
+    await button("Send").waitFor();
+  };
+  const setStandard = async (text) => {
+    await click("Settings");
+    await standard.fill(text);
+    await page.locator(".nav__scroll .navsession").nth(1).click();
+  };
+  const oldStandard = await (async () => {
+    await click("Settings");
+    await click("prompts folder");
+    assert.equal(await page.evaluate(() => window.systemFolder), true);
+    return standard.inputValue();
+  })();
+  await standard.fill("From settings");
+  await click("+ Add new chat");
+  assert.equal(await choice.count(), 0); // ohne Dateien gibt es nichts zu waehlen
+  await page.evaluate(() => {
+    window.systems = [{ name: "code", text: "Only code." }];
+    window.dispatchEvent(new Event("focus"));
+  });
+  await choice.selectOption("code");
+  await shot("system-prompt");
+  await ask("One");
+  assert.deepEqual(await systemSent(), ["Only code."]);
+  await page.locator(".st-composer").getByText("Prompt · code").waitFor();
+  await page.evaluate(() => (window.systems = [{ name: "code", text: "Changed" }]));
+  await setStandard("Changed too");
+  await ask("Two");
+  assert.deepEqual(await systemSent(), ["Only code."]);
+  // Ohne Wahl gilt der aus den Einstellungen, ebenfalls fest ab der ersten Frage.
+  await click("+ Add new chat");
+  await choice.selectOption("");
+  await ask("Three");
+  assert.deepEqual(await systemSent(), ["Changed too"]);
+  await setStandard("Later");
+  await ask("Four");
+  assert.deepEqual(await systemSent(), ["Changed too"]);
+  // Aufraeumen: die zwei neuen Chats loeschen und zurueck zum alten.
+  for (let i = 0; i < 2; i++) {
+    await page.locator(".navsessions .row").first().hover();
+    await page.getByLabel("Delete chat").first().click();
+    await page.getByRole("dialog").getByText("Delete chat", { exact: true }).click();
+  }
+  await setStandard(oldStandard);
+  await page.locator(".navsessions .row .navsession").click();
   // Wer selbst ans Ende scrollt, ist wieder dabei.
   await scroller.evaluate((el) => (el.scrollTop = el.scrollHeight));
   await page.waitForTimeout(100);

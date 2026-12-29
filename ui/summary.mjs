@@ -4,7 +4,7 @@
 // (m.summary). Fragen und Antworten selbst bleiben unveraendert, deshalb laesst sich alles wieder zuruecknehmen.
 // Nur das Modell bekommt die Kurzfassung, siehe condense().
 
-// Was das Modell gefragt wird. Hier kannst du nachstellen, falls dir die Zusammenfassungen nicht gefallen.
+// Was das Modell gefragt wird, solange es keine eigene Fassung in prompts/summary.md gibt (desktop/prompts.cjs).
 export const request = `Summarize our conversation above. Your summary will replace it, so everything needed to continue must be in there.
 
 Write in the language of our conversation, as short lines with these labels, translated into that language:

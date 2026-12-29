@@ -13,17 +13,23 @@ export function Summarize({ title, history, before, engine, prefs, run, incoming
   async function summarize() {
     const requestId = crypto.randomUUID();
     let answer = "";
+    setBusy(true);
+    setText("");
+    setNote("");
     incoming.current = (delta) => {
       if (delta.requestId !== requestId || !delta.text) return;
       answer += delta.text;
       setText(answer.trimStart());
     };
     try {
+      // Bei jedem Mal frisch gelesen: Eine Aenderung an der Datei gilt sofort, ohne Neustart.
+      const own = await run("promptRead", "summary", true);
+      if (!open.current) return;
       const result = await run(
         "chat",
         {
           requestId,
-          messages: [...history, { role: "user", content: request }],
+          messages: [...history, { role: "user", content: own || request }],
           maxTokens: prefs.maxTokens,
           temperature: prefs.temperature,
           // Zum Zusammenfassen muss das Modell nicht lange nachdenken, wenn es sich abstellen laesst.
@@ -69,6 +75,16 @@ export function Summarize({ title, history, before, engine, prefs, run, incoming
           </div>
         )}
         <div className="row">
+          <button
+            className="link"
+            title="Open the instructions for the model in your text editor"
+            onClick={() => run("promptEdit", { name: "summary", text: request })}
+          >
+            Edit prompt
+          </button>
+          <button className="link" disabled={busy} title="Let the model write the summary again" onClick={summarize}>
+            Write again
+          </button>
           <div className="grow" />
           {busy ? (
             <Btn icon="stop" onClick={() => run("cancelChat")}>

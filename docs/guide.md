@@ -34,6 +34,16 @@ If Mistral 5 Nano stops with a low RAM error after a few replies, try **Settings
 - Open a conversation and select **Export** for a Markdown transcript. Images and separate reasoning fields are omitted. Review the text before sharing.
 - Automatic update checks are off by default. Turn them on under **Settings → Updates** to check GitHub for a newer published release when the Windows app starts and every 24 hours while running, or use **Check now**. No update is installed automatically. Private repositories may return a 404 for anonymous checks. At startup the same switch also looks for new Basalt engines on GitHub and new models by jesdga on Hugging Face. **What's new** opens once when there is something you have not seen. **Show what's new** in the settings opens it again.
 
+## Change how summaries are written
+
+Tick questions in the chat overview and choose **Summarize**. **Edit prompt** opens the instructions for the model as `prompts\summary.md` in `%LOCALAPPDATA%\Elsewise`. Save the file and choose **Write again** to try your version. There is no need to restart Elsewise. Delete the file to get the original instructions back.
+
+## Choose a system prompt for a chat
+
+A system prompt tells the model how to behave in the whole chat. **Settings > System prompt** is the standard for new chats. To choose between several, open the **prompts folder** from there and add one `.md` file per prompt. The file name is the name in the list, which appears beside the message box of a new chat.
+
+Only one system prompt applies: the one you choose replaces the one from Settings. With your first question, Elsewise copies it into the chat. Later changes to the file or to Settings apply to new chats. Chats from older versions keep using the prompt from Settings. Text in `<!-- -->` stays out of the prompt.
+
 ## Using the local API
 
 [Connect Claude Code on Windows](claude-code.md) · [API security and privacy](../SECURITY.md)

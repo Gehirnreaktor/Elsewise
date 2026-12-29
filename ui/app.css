@@ -1241,6 +1241,14 @@ article {
   white-space: pre-wrap;
   font-size: 15px;
 }
+/* Unten links im Fenster, neben den Knoepfen */
+.idea .link {
+  margin: 0 14px 0 0;
+}
+.idea .link:disabled {
+  opacity: 0.45;
+  text-decoration: none;
+}
 .summary__size {
   font: 12px var(--st-font-mono);
   color: var(--st-ink-muted);

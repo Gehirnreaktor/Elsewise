@@ -2,7 +2,7 @@
 // zum Aendern und legt dann das Projekt an. Was das Modell dabei gefragt wird, steht in idea.mjs.
 import { useEffect, useRef, useState } from "react";
 import { Btn, Dialog } from "./common";
-import { toHistory } from "./chat";
+import { systemOf, toHistory } from "./chat";
 import { request, split } from "./idea.mjs";
 import { condense } from "./summary.mjs";
 
@@ -23,7 +23,8 @@ export function Idea({ chat, engine, prefs, run, incoming, close, created }) {
     // Bilder nur mitschicken, wenn das geladene Modell sie auch sehen kann
     const messages = condense(chat).map((m) => (engine.images ? m : { ...m, image: null }));
     const history = toHistory(messages, engine.context, prefs.maxTokens);
-    if (prefs.prompt.trim()) history.unshift({ role: "system", content: prefs.prompt.trim() });
+    const system = systemOf(chat, prefs);
+    if (system) history.unshift({ role: "system", content: system });
     history.push({ role: "user", content: request });
     const requestId = crypto.randomUUID();
     let text = "";
