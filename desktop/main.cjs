@@ -9,6 +9,7 @@ const {
   shell,
   clipboard,
   safeStorage,
+  screen,
   session,
 } = require("electron");
 const path = require("node:path");
@@ -16,6 +17,7 @@ const { pathToFileURL } = require("node:url");
 const fs = require("node:fs");
 const { createHash } = require("node:crypto");
 require("./certificates.cjs").trustSystem(); // vor der ersten Verbindung
+const lastWindow = require("./window.cjs");
 const { persistentKey } = require("./api.cjs");
 const { inspect, Engine } = require("./engine.cjs");
 const { download, space } = require("./download.cjs");
@@ -100,6 +102,7 @@ let version = preferred,
   root = rootFor(version);
 const chats = path.join(profile, "chats");
 const settings = path.join(profile, "library.json");
+const windowFile = path.join(profile, "window.json");
 app.setPath("userData", profile);
 app.setAppUserModelId("local.elsewise");
 if (!app.requestSingleInstanceLock()) {
@@ -922,9 +925,14 @@ async function boot() {
   session.defaultSession.setPermissionRequestHandler(
     (_contents, _permission, callback) => callback(false),
   );
+  const before = lastWindow.read(windowFile);
+  const main = screen.getPrimaryDisplay();
+  const displays = [main, ...screen.getAllDisplays().filter((display) => display.id !== main.id)];
   win = new BrowserWindow({
+    // So gross ist das Fenster beim ersten Start. Danach gilt, wie es zuletzt war (window.cjs).
     width: 1920,
     height: 1080,
+    ...lastWindow.place(before, displays.map((display) => display.workArea)),
     minWidth: 920,
     minHeight: 660,
     backgroundColor: "#0e1113",
@@ -995,6 +1003,10 @@ async function boot() {
         return;
       }
     }
+    try {
+      // "Normal" ist die Groesse, zu der ein maximiertes Fenster zurueckkehrt.
+      save(windowFile, { ...win.getNormalBounds(), maximized: win.isMaximized() });
+    } catch {} // Nicht so wichtig, dass Elsewise deshalb offen bleiben sollte.
     quitting = true;
     clearInterval(monitor);
     task?.abort();
@@ -1002,7 +1014,10 @@ async function boot() {
     fs.rmSync(modelFile, { force: true });
     engine.stop();
   });
-  win.once("ready-to-show", () => win.show());
+  win.once("ready-to-show", () => {
+    if (before?.maximized) win.maximize();
+    win.show();
+  });
   void rescan().catch((e) => {
     error = e.message;
     update();

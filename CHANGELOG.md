@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- The window opens in the size and place where you left it.
 - The sea of dots fills the whole setup page, with the form floating in front of it.
 - Write your own instructions for summaries: **Edit prompt** opens them as a text file, and **Write again** tries them out.
 - Start a chat with one of several system prompts. Each .md file in the prompts folder is a choice. A chat keeps the prompt it started with.
