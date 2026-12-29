@@ -8,7 +8,7 @@ Elsewise is a personal fork of **[Basalt Studio](https://github.com/ProteusFR/Ba
 
 [What is different](#what-is-different) · [Build it](#build-and-verification) · [Manual](docs/guide.md) · [Changelog](CHANGELOG.md)
 
-![Local chat with a JavaScript example and generation speed](docs/screenshots/chat.png)
+![The setup page of Elsewise with a sea of dots and the detected graphics card](docs/screenshots/setup.jpg)
 
 ## Why Elsewise exists
 
@@ -27,17 +27,23 @@ Edit your own Basalt config without touching JSON by hand.
 - Search the engine parameters, each with a short explanation.
 - **Check** asks the engine itself whether the config is valid. **Save/start** runs exactly this config.
 
+![Config editor with model profiles, the VRAM estimate and the parameter list](docs/screenshots/config-editor.jpg)
+
 ### A coding agent inside the app
 
 - **Agent** runs [Pi](https://pi.dev) in a terminal inside Elsewise and connects it to the model you have loaded. Pi must be installed separately.
 - **Build with Pi** turns a chat into a project: the model writes a brief, you check it, and Pi starts with a plan in a new folder.
 - Pi asks before it runs a command or changes a file outside the project folder. A command you allow can still reach the rest of your PC.
 
+![Pi shows a plan for a project in the Agent page](docs/screenshots/agent.jpg)
+
 ### A chat for long conversations
 
 - Code is colored, and each block can be copied on its own.
 - Pull up an overview of all your questions and jump to any of them.
 - Each reply shows its measurements: speed, tokens, time to the first token, total time and how full the context is.
+
+![A new chat with a loaded model](docs/screenshots/chat.jpg)
 
 ### Look and details
 
@@ -50,12 +56,12 @@ Edit your own Basalt config without touching JSON by hand.
 
 These parts come from the original and work the same way: the model library and downloads, the memory plan before loading, engine setup and switching, the monitor and benchmark, and the local server with OpenAI- and Anthropic-compatible APIs.
 
-| Find and configure models | Run a local server |
+| Models | Engine and server |
 | --- | --- |
-| [![Download catalog](docs/screenshots/list.png)](docs/screenshots/list.png) | [![Monitor with two API models](docs/screenshots/monitor.png)](docs/screenshots/monitor.png) |
-| [![Library with context and RAM controls](docs/screenshots/library.png)](docs/screenshots/library.png) | [![API defaults](docs/screenshots/defaults.png)](docs/screenshots/defaults.png) |
+| [![Library with context and RAM controls](docs/screenshots/library.jpg)](docs/screenshots/library.jpg) | [![Monitor with a benchmark, the local API and system readings](docs/screenshots/monitor.jpg)](docs/screenshots/monitor.jpg) |
+| [![Catalog of models to download](docs/screenshots/download.jpg)](docs/screenshots/download.jpg) | [![Settings with the engine version and diagnostics](docs/screenshots/settings.jpg)](docs/screenshots/settings.jpg) |
 
-These screenshots still show Basalt Studio with sample data. Click a thumbnail to enlarge it.
+Click a picture to enlarge it.
 
 ## What you need
 
