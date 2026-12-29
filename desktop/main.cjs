@@ -889,7 +889,7 @@ async function run(name, arg) {
         driver: "https://www.nvidia.com/en-us/drivers/",
         cuda: "https://docs.nvidia.com/cuda/eula/index.html",
         models:
-          "https://github.com/jesdga95/basalt/blob/v0.11.0/docs/models/index.md",
+          "https://github.com/jesdga95/basalt/blob/v" + preferred + "/docs/models/index.md",
       };
       if (Object.hasOwn(urls, arg)) return shell.openExternal(urls[arg]);
       return;

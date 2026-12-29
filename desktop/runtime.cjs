@@ -12,6 +12,11 @@ const repo = "jesdga95/basalt";
 // The first entry is recommended and used for new installations.
 const pinned = [
   {
+    version: "0.12.0",
+    bytes: 83197970,
+    sha256: "80cb6ca543be672c2c8e9bbd63cfaf6680dfaf6cd9686bf8a2d43c2adaf626a8",
+  },
+  {
     version: "0.11.0",
     bytes: 106434979,
     sha256: "9858b53058cb57808cb44b49049cc90360767dee3efe430eceeefa06fdb1db65",

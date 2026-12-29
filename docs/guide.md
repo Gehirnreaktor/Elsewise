@@ -12,7 +12,9 @@ The manual for everyday use. Most of it comes from [Basalt Studio](https://githu
 
 In **Models → Library**, select **Check fit** beside a local pack. After installing Basalt, choose **Estimate RAM and VRAM**. Elsewise checks the pack headers, driver and selected GPUs, then asks Basalt to plan the load. With Auto context it plans again at the selected context size. Allow up to a minute.
 
-![Example memory plan with simulated data](screenshots/plan.png)
+![Memory plan for a model that needs system RAM, with the estimated and the free memory](screenshots/plan.jpg)
+
+**Needs system RAM** means the model fits, but part of it stays in normal memory. Choose **Stop API** before you check. A loaded model takes up video memory, and the plan would say that it does not fit.
 
 The estimates show planned host allocations and memory per GPU. Close other GPU workloads before checking. Memory conditions can change, and an estimate does not guarantee a successful load. Vision assumes the pack will be the primary model.
 
@@ -24,7 +26,7 @@ If Mistral 5 Nano stops with a low RAM error after a few replies, try **Settings
 
 - **Downloads** — Confirm another download while one runs to queue it. Move a waiting item first or remove it. A pause or failure keeps the unfinished item at the front for retry. Closing Elsewise clears the waiting list. Partial files remain on disk.
 - **Idle unloading** — In Settings, set **Unload idle models** before starting the API. The default is Never. When the timer expires, Basalt releases the model and keeps the API available. The next request can take longer.
-- **Engine versions** — In Settings, stop the API and choose an engine. Basalt 0.11.0 is recommended. After updating Elsewise, your installed engine stays selected until you switch. The optional 0.10.0 and 0.9.0 legacy builds install separately and may lack newer model support. Choose **Check for engine updates** to look for later Basalt releases on GitHub. They are marked New because they came out after your Elsewise release and have not been tested with it. Switch back by selecting the installed version.
+- **Engine versions** — In Settings, stop the API and choose an engine. Basalt 0.12.0 is recommended. After updating Elsewise, your installed engine stays selected until you switch. The optional 0.11.0, 0.10.0 and 0.9.0 legacy builds install separately and may lack newer model support. Qwen3.6-35B-A3B packs need 0.11.0 or older, because later Basalt builds leave that model out. Choose **Check for engine updates** to look for later Basalt releases on GitHub. They are marked New because they came out after your Elsewise release and have not been tested with it. Switch back by selecting the installed version.
 - **Benchmark** — Load the Elsewise chat model and open Monitor. Run the fixed prompt with no other requests active. Compare results with the same model, engine and context. Each run requests up to 128 tokens at temperature zero. Overall speed includes prompt processing when decode timings are unavailable. The test does not save a chat.
 
 ## Personalize and export
@@ -65,4 +67,4 @@ Copy the base URL and key in Monitor. Send the key as a bearer token in the Auth
 
 - If the compatibility check is inconclusive, update the NVIDIA driver and run **Settings → Run diagnostics**. An unavailable port can be changed under Settings while the server is stopped. Use **Repair installation** to re-fetch missing engine files.
 - If a load fails, check **Monitor → Engine log**. Stop the model, reduce context, disable vision or select a smaller compatible pack. Optional KV formats, vision and multiple GPUs depend on the exact model. For multiple GPUs enter comma-separated NVIDIA device numbers, primary first.
-- See the [Basalt model guides](https://github.com/jesdga95/basalt/blob/v0.11.0/docs/models/index.md) and [platform documentation](https://github.com/jesdga95/basalt/blob/v0.11.0/docs/platforms.md).
+- See the [Basalt model guides](https://github.com/jesdga95/basalt/blob/v0.12.0/docs/models/index.md) and [platform documentation](https://github.com/jesdga95/basalt/blob/v0.12.0/docs/platforms.md).

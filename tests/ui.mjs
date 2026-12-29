@@ -323,7 +323,7 @@ try {
   await click("Reset");
   await page.keyboard.press("Control+e");
   await shot("list");
-  assert.equal(await page.locator(".pack").count(), 26);
+  assert.equal(await page.locator(".pack").count(), 25);
   await page.getByLabel("Find models").fill("qwen4");
   assert.equal(await page.locator(".pack").count(), 2);
   await click("Download");
@@ -336,7 +336,7 @@ try {
   await page.getByRole("dialog").getByText("Sample.basalt").waitFor();
   await click("Cancel");
   await click("Show catalog");
-  assert.equal(await page.locator(".pack").count(), 26);
+  assert.equal(await page.locator(".pack").count(), 25);
   await click("Import .basalt");
   await click("Settings");
   await page.getByLabel("API key", { exact: true }).selectOption("none");

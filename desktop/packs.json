@@ -40,14 +40,6 @@
     "license": "apache-2.0"
   },
   {
-    "file": "Qwen3.6-35B-A3B-NVFP4.basalt",
-    "bytes": 22642604981,
-    "sha256": "57fca1e920fce077e917c5a9d3b9e9f7052a2d94c627d67a8c26ef6472bbd536",
-    "repo": "jesdga/Qwen3.6-35B-A3B-Basalt",
-    "revision": "e46bf8b2bb89e82f77b7de6782e1a262ecf45a15",
-    "license": "apache-2.0"
-  },
-  {
     "file": "Gemma-4-31B-it-NVFP4-F8.basalt",
     "bytes": 26128119876,
     "sha256": "acafc6548e0ce2ca604c5940c961d114fa126100c2a74376312ced42b0040e2c",

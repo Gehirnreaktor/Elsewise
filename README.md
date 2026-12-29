@@ -1,6 +1,6 @@
 # Elsewise
 
-![Windows x64](https://img.shields.io/badge/Windows-x64-2266aa) ![NVIDIA Blackwell](https://img.shields.io/badge/NVIDIA-Blackwell-527700) ![Basalt 0.11.0](https://img.shields.io/badge/Basalt-0.11.0-006857) [![MIT](https://img.shields.io/badge/license-MIT-7C42CB)](LICENSE)
+![Windows x64](https://img.shields.io/badge/Windows-x64-2266aa) ![NVIDIA Blackwell](https://img.shields.io/badge/NVIDIA-Blackwell-527700) ![Basalt 0.12.0](https://img.shields.io/badge/Basalt-0.12.0-006857) [![MIT](https://img.shields.io/badge/license-MIT-7C42CB)](LICENSE)
 
 **Elsewise** is a Windows desktop app for running large language models on your own PC. It downloads models, runs them with the [Basalt](https://github.com/jesdga95/basalt) engine, and gives you a chat, an editor for the engine config and a coding agent in one window.
 
@@ -8,7 +8,7 @@ Elsewise is a personal fork of **[Basalt Studio](https://github.com/ProteusFR/Ba
 
 [What is different](#what-is-different) · [Build it](#build-and-verification) · [Manual](docs/guide.md) · [Changelog](CHANGELOG.md)
 
-![The setup page of Elsewise with a sea of dots and the detected graphics card](docs/screenshots/setup.jpg)
+![The setup page of Elsewise with the detected graphics card in front of a wireframe sea and a purple wave](docs/screenshots/setup.jpg)
 
 ## Why Elsewise exists
 
@@ -43,7 +43,7 @@ Edit your own Basalt config without touching JSON by hand.
 - Pull up an overview of all your questions and jump to any of them.
 - Each reply shows its measurements: speed, tokens, time to the first token, total time and how full the context is.
 
-![A new chat with a loaded model](docs/screenshots/chat.jpg)
+![A chat with colored Python code. Below it, the overview lists all five questions with their token counts](docs/screenshots/chat.jpg)
 
 ### Look and details
 

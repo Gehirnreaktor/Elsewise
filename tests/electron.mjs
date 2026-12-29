@@ -49,7 +49,7 @@ try {
   await page
     .getByRole("button", { name: "Download models", exact: true })
     .click();
-  assert.equal(await page.locator(".pack").count(), 26);
+  assert.equal(await page.locator(".pack").count(), 25);
   await page.screenshot({ path: ".cache/electron.png" });
   page.setDefaultTimeout(5000);
   const chooseFolder = async (dir) => {

@@ -136,7 +136,7 @@ test("chat stream handles split unicode, reasoning and usage, and reports errors
 });
 test("catalog pack sizes and pinned revisions", () => {
   const packs = require("../desktop/packs.json");
-  assert.equal(new Set(packs.map((p) => p.file)).size, 26);
+  assert.equal(new Set(packs.map((p) => p.file)).size, 25);
   for (const pack of packs) {
     assert.match(pack.file, /^[\w.\-]+\.basalt$/);
     assert.match(pack.revision, /^[0-9a-f]{40}$/);

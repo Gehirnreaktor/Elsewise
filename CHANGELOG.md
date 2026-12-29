@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Basalt 0.12.0 is now the recommended engine. An engine you already installed stays selected. The Qwen3.6-35B-A3B pack left the download list, because Basalt 0.12.0 no longer runs it. Its successor is Qwen4-35B-A3B.
 - The window opens in the size and place where you left it.
 - The sea of dots fills the whole setup page, with the form floating in front of it.
 - Write your own instructions for summaries: **Edit prompt** opens them as a text file, and **Write again** tries them out.
