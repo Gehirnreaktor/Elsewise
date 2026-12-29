@@ -656,8 +656,23 @@ try {
   // Aus dem Chat wird ein Projekt: Auftrag schreiben lassen, aendern, anlegen, Pi startet dort.
   // Auf der Agent-Seite heisst der Knopf links "Chat", sonst "Agent".
   const side = page.locator(".nav__foot");
+  const back = side.locator(".navitem[data-back]");
+  const color = (el) => el.locator("svg").evaluate((svg) => getComputedStyle(svg).color);
   assert.equal(await side.getByRole("button", { name: "Agent", exact: true }).count(), 0);
+  const orange = await color(back);
   await shot("agent-side");
+  // Beim Config editor ist es genauso.
+  await click("Config editor");
+  await side.getByRole("button", { name: "Agent", exact: true }).waitFor();
+  assert.equal(await side.getByRole("button", { name: "Config editor", exact: true }).count(), 0);
+  assert.equal(await color(back), orange);
+  await back.click();
+  await side.getByRole("button", { name: "Config editor", exact: true }).waitFor();
+  assert.equal(await back.count(), 0);
+  // Alle anderen Seiten bleiben lila.
+  await click("Settings");
+  assert.notEqual(await color(side.locator('[aria-current="page"]')), orange);
+  await click("Agent");
   await side.getByRole("button", { name: "Chat", exact: true }).click();
   await side.getByRole("button", { name: "Agent", exact: true }).waitFor();
   assert.equal(await side.getByRole("button", { name: "Chat", exact: true }).count(), 0);

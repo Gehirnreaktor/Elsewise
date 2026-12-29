@@ -38,6 +38,7 @@
   --st-accent:#7c42cb;           /* Knoepfe, aktive Elemente */
   --st-accent-hover:#6b36b3;
   --st-accent-ink:#ffffff;       /* Schrift AUF Lila */
+  --st-basalt:#e8601f;           /* Orange von Basalt: hier geht es zurueck zum Chat */
   --st-accent-tint:#f3edfb;      /* zarter Hintergrund */
   --st-accent-text:#6b36b3;      /* Lila als Schrift auf hellem Grund */
   --st-focus:#405de6;
@@ -79,6 +80,7 @@
   --st-accent:#7c42cb;
   --st-accent-hover:#8a52d6;
   --st-accent-ink:#ffffff;
+  --st-basalt:#ff7a3d;           /* wie im Config editor */
   --st-accent-tint:rgba(124,66,203,.22);
   --st-accent-text:#bb98f0;      /* auf dunklem Grund heller, sonst kaum lesbar */
   --st-focus:#7b93ff;

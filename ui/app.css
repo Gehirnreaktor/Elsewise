@@ -246,6 +246,14 @@ input:disabled {
   font-weight: 550;
   gap: 12px;
 }
+/* Du bist auf dieser Seite, aber der Knopf fuehrt zurueck zum Chat. */
+.navitem[data-back] {
+  background: var(--st-surface-2);
+  color: var(--st-ink);
+}
+.navitem[data-back] svg {
+  color: var(--st-basalt);
+}
 .nav__foot {
   gap: 4px;
   padding-bottom: 16px;

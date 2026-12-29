@@ -143,9 +143,10 @@ function App() {
   // Dasselbe fuer die linke Leiste. Seiten in dieser Liste ersetzen dort die Chats durch ihre eigene Navigation.
   const [sideSlot, setSideSlot] = useState(null);
   const [sideWidth, setSideWidth] = useSidebarWidth();
-  // Auf der Seite "Agent" wird aus dem Knopf "Agent" der Weg zurueck zum Chat.
-  const nav = pages.map((item) => (item[0] === "Agent" && page === "Agent" ? ["Chat", "chat"] : item));
+  // Diese Seiten haben links ihre eigene Liste, die Chats sind dort nicht zu sehen. Deshalb wird ihr Knopf im Menue zum Weg
+  // zurueck zum Chat, solange man auf der Seite ist. Sein Symbol ist dann orange statt lila (data-back in app.css).
   const ownSide = ["Config editor", "Agent"].includes(page);
+  const nav = pages.map(([name, icon]) => (ownSide && name === page ? ["Chat", "chat", true] : [name, icon, false]));
   useEffect(() => {
     if (page === "Config editor") openEditor(true);
   }, [page]);
@@ -466,11 +467,12 @@ function App() {
               </div>
             )}
           </button>
-          {nav.map(([name, icon]) => (
+          {nav.map(([name, icon, back]) => (
             <button
               key={name}
-              title={name}
+              title={back ? "Back to chat" : name}
               className="navitem"
+              data-back={back || undefined}
               aria-current={page === name ? "page" : undefined}
               onClick={() => go(name)}
             >
@@ -562,7 +564,7 @@ function App() {
           {active && page !== "Monitor" && (
             <IconBtn name="power" title="Stop API" onClick={() => run("stop")} />
           )}
-          {active && !["Chat", "Agent"].includes(page) && (
+          {active && !ownSide && page !== "Chat" && (
             <Btn icon="chat" size="sm" onClick={() => go("Chat")}>
               Chat
             </Btn>

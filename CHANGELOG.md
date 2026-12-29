@@ -4,6 +4,7 @@
 
 - Tidier Agent page: end the agent right at its project in the sidebar.
 - Stop API has a power icon, so it no longer looks like a window button.
+- On the Config editor and Agent pages, the menu entry leads back to the chat. Its icon is orange then.
 - Rename a chat: double-click it in the sidebar, or press F2. Enter saves, Esc cancels, and an empty name brings back the automatic one.
 - Straighter look: small corners everywhere instead of round shapes.
 - The chat shows your question as a heading above its answer, and clear lines separate the conversation from the controls.
