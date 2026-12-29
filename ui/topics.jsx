@@ -1,17 +1,25 @@
 // topics.jsx: die Uebersicht ueber einen langen Chat. Die lila Linie ueber dem Eingabefeld zieht sie auf, ein Klick auf eine
 // Frage springt dorthin. Vorbild ist die Fragenliste im HAL-Chat. Ein Topic ist eine Frage mit ihrer Antwort.
-import { memo, useRef, useState } from "react";
+import { memo, useEffect, useRef, useState } from "react";
+import { Icon } from "./common";
 
-const opened = 220, // Hoehe nach einem Klick auf die Linie
-  snap = 48, // darunter klappt die Uebersicht ganz zu
+const opened = 250, // Hoehe nach einem Klick auf die Linie
+  snap = 80, // darunter klappt die Uebersicht ganz zu
   share = 0.6; // hoechstens so viel vom Chat, der Rest bleibt fuer den Verlauf
 
 // memo: Die Zeilen bleiben stehen, waehrend das Modell schreibt.
-const Row = memo(function Row({ number, text, index, tokens, detail, jump }) {
+const Row = memo(function Row({ number, text, index, tokens, detail, current, query, found, jump }) {
   return (
-    <button className="topic" title={text} onClick={() => jump(index)}>
+    <button className="topic" title={text} aria-current={current || undefined} onClick={() => jump(index)}>
       <span className="topic__number">{number}</span>
-      <span className="topic__text">{text}</span>
+      <span className="topic__text">
+        <Marked text={text} query={query} />
+        {found && (
+          <span className="topic__found">
+            <Marked text={found} query={query} />
+          </span>
+        )}
+      </span>
       {tokens && (
         <span className="topic__tokens" title={detail}>
           {tokens}
@@ -20,6 +28,30 @@ const Row = memo(function Row({ number, text, index, tokens, detail, jump }) {
     </button>
   );
 });
+// Hebt den Suchbegriff im Text hervor.
+function Marked({ text, query }) {
+  const at = query ? text.toLowerCase().indexOf(query) : -1;
+  if (at < 0) return text;
+  const end = at + query.length;
+  return (
+    <>
+      {text.slice(0, at)}
+      <b>{text.slice(at, end)}</b>
+      {text.slice(end)}
+    </>
+  );
+}
+// Die Suche. Gibt null zurueck, wenn das Topic nicht passt. Steht der Begriff nur in der Antwort, kommt die Stelle als
+// "found" mit, sonst waere nicht zu sehen, warum die Frage in der Liste bleibt.
+const flat = (text) => text.trim().replace(/\s+/g, " ");
+function search(topic, answer, query) {
+  if (!query || topic.text.toLowerCase().includes(query)) return topic;
+  const text = answer?.role === "assistant" ? flat(answer.text) : "";
+  const at = text.toLowerCase().indexOf(query);
+  if (at < 0) return null;
+  const start = Math.max(0, at - 40);
+  return { ...topic, found: (start ? "…" : "") + text.slice(start, at + 160) };
+}
 // Wie viel Kontext braucht ein Topic, also Frage und Antwort zusammen? Die Laenge der Antwort zaehlt die Engine. Die Frage ist
 // geschaetzt, mit 4 Zeichen je Token, ebenso eine abgebrochene Antwort. Deshalb steht "~" davor. Bilder zaehlen nicht mit.
 const estimate = (text = "") => Math.ceil(text.length / 4);
@@ -33,16 +65,24 @@ function size(question, answer) {
     detail: `Question about ${format(asked)}, reply ${format(written)} tokens including reasoning`,
   };
 }
-export function Topics({ messages, height, setHeight, jump }) {
-  const [active, setActive] = useState(false);
+// current ist die Stelle im Chat, die gerade oben zu lesen ist. Sie kommt aus chat.jsx, denn dort wird gescrollt.
+export function Topics({ messages, height, setHeight, current, jump }) {
+  const [active, setActive] = useState(false),
+    [typed, setTyped] = useState("");
   const list = useRef(),
     drag = useRef(null);
   // index ist die Stelle im Chat. Zum Anzeigen reicht der Anfang der Frage, den Rest kuerzt app.css nach Breite.
   const topics = messages.flatMap((m, index) =>
     m.role === "user"
-      ? [{ index, text: m.text.trim().slice(0, 300).replace(/\s+/g, " "), ...size(m, messages[index + 1]) }]
+      ? [{ index, text: flat(m.text.slice(0, 1000)).slice(0, 300), ...size(m, messages[index + 1]) }]
       : [],
   );
+  const query = flat(typed).toLowerCase();
+  const shown = topics.map((topic, i) => search({ ...topic, number: i + 1 }, messages[topic.index + 1], query)).filter(Boolean);
+  // Wandert die Markierung aus dem sichtbaren Teil der Liste, rutscht die Liste nach.
+  useEffect(() => {
+    if (height) list.current?.querySelector("[aria-current]")?.scrollIntoView({ block: "nearest" });
+  }, [current, !height, query]);
   // Die lila Linie ist immer da. Bei einer einzigen Frage gibt es aber nichts zu springen, dann laesst sie sich nicht ziehen.
   if (topics.length < 2) return <div className="topicsLine" />;
 
@@ -92,10 +132,30 @@ export function Topics({ messages, height, setHeight, jump }) {
         }}
       />
       <nav className="topics" aria-label="Questions in this chat" ref={list} hidden={!height} style={{ height }}>
-        <div>
-          {topics.map((topic, i) => (
-            <Row key={topic.index} number={i + 1} {...topic} jump={jump} />
+        <label className="topics__search">
+          <Icon name="search" size={14} />
+          <input
+            aria-label="Search this chat"
+            placeholder="Search questions and replies"
+            value={typed}
+            onChange={(e) => setTyped(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Escape") setTyped("");
+              if (e.key !== "Enter" || !query || !shown.length) return;
+              // Enter springt zum naechsten Treffer, Umschalt+Enter zum vorigen. Am Ende geht es von vorne los.
+              const next = e.shiftKey
+                ? shown.findLast((topic) => topic.index < current) || shown.at(-1)
+                : shown.find((topic) => topic.index > current) || shown[0];
+              jump(next.index);
+            }}
+          />
+          <span>{query ? `${shown.length} / ${topics.length}` : topics.length}</span>
+        </label>
+        <div className="topics__list">
+          {shown.map((topic) => (
+            <Row key={topic.index} {...topic} query={query} current={topic.index === current} jump={jump} />
           ))}
+          {!shown.length && <p>No matches</p>}
         </div>
       </nav>
     </>

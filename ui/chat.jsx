@@ -202,6 +202,19 @@ export function Chat({
     follow = useRef(true),
     jumped = useRef(false);
   const [overview, setOverview] = useState(0); // Hoehe der Uebersicht, 0 ist zu
+  const [current, setCurrent] = useState(0); // Stelle der Frage, die gerade zu lesen ist, fuer die Uebersicht
+  function track() {
+    // Am Ende des Chats zaehlt die letzte Frage, auch wenn sie zu kurz ist, um oben anzukommen.
+    // Sonst die unterste Frage, die den oberen Rand erreicht hat. Nach einem Sprung steht sie 20 Pixel darunter.
+    const top = scroller.current.getBoundingClientRect().top + 40;
+    setCurrent(
+      chat.messages.findLastIndex(
+        (m, i) =>
+          m.role === "user" &&
+          (follow.current || scroller.current.querySelector(".thread").children[i].getBoundingClientRect().top <= top),
+      ),
+    );
+  }
   const e = s.engine,
     ready =
       !e.refreshing &&
@@ -225,6 +238,7 @@ export function Chat({
   useEffect(() => {
     if (visible && follow.current && scroller.current)
       scroller.current.scrollTop = scroller.current.scrollHeight;
+    if (visible && follow.current) track();
   }, [chat.messages, visible, overview]);
   async function send(retry = false) {
     if (streaming || !ready || (!retry && !draft.trim())) return;
@@ -335,6 +349,7 @@ export function Chat({
       follow.current = false;
       message.scrollIntoView();
       jumped.current = el.scrollTop !== before; // Dieses eine Scrollen war nicht deins, siehe onScroll.
+      setCurrent(index); // Angeklickt ist angeklickt, auch wenn die Frage nicht ganz nach oben passt.
       message
         .querySelector(".question")
         .animate([{ color: "var(--st-accent-text)" }, {}], { duration: 1200, easing: "ease-in" });
@@ -357,6 +372,7 @@ export function Chat({
           const el = ev.target;
           follow.current =
             el.scrollTop + el.clientHeight >= el.scrollHeight - 60;
+          track();
         }}
       >
         {!chat.messages.length ? (
@@ -425,7 +441,14 @@ export function Chat({
           </div>
         )}
       </div>
-      <Topics messages={chat.messages} height={overview} setHeight={setOverview} jump={actions.jump} />
+      <Topics
+        key={chat.id}
+        messages={chat.messages}
+        height={overview}
+        setHeight={setOverview}
+        current={current}
+        jump={actions.jump}
+      />
       <div className="composer">
         <div className="st-composer">
           {image && (

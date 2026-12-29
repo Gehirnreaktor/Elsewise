@@ -498,7 +498,38 @@ try {
   await page.evaluate(() => window.finishReply()); // die Antwort waechst und wird fertig
   await button("Send").waitFor();
   assert.equal(await top(), 20);
+  // Die Markierung zeigt, wo man liest: die angeklickte Frage, oben die erste und am Ende die letzte.
+  const marked = () => topics.locator("[aria-current] .topic__number").innerText();
+  const scrollTo = async (end) => {
+    await scroller.evaluate((el, end) => (el.scrollTop = end ? el.scrollHeight : 0), end);
+    await page.waitForTimeout(100);
+  };
+  const clicked = await marked();
+  assert.equal(await topics.locator("[aria-current]").innerText().then((text) => text.includes("Continue")), true);
+  await scrollTo(false);
+  assert.equal(await marked(), "1");
+  await scrollTo(true);
+  assert.equal(await marked(), "4");
+  // Suche in den Fragen und in den Antworten. Enter springt von Treffer zu Treffer.
+  const find = page.getByLabel("Search this chat");
+  await find.fill("continue");
+  assert.equal(await topics.getByRole("button").count(), 1);
+  assert.equal(await topics.locator(".topic b").innerText(), "Continue");
+  await find.press("Enter");
+  assert.equal(await marked(), clicked);
+  await find.fill("CODE  block");
+  assert.equal(await topics.getByRole("button").count(), 4);
+  assert.match(await topics.locator(".topic__found").first().innerText(), /with a code block/);
+  await find.press("Enter");
+  assert.equal(await marked(), String(Number(clicked) + 1));
+  await find.press("Shift+Enter");
+  assert.equal(await marked(), clicked);
   await shot("topics");
+  await find.fill("nothing like this");
+  await topics.getByText("No matches").waitFor();
+  await find.press("Escape");
+  assert.equal(await topics.getByRole("button").count(), 4);
+  assert.equal(await marked(), clicked);
   // Wer selbst ans Ende scrollt, ist wieder dabei.
   await scroller.evaluate((el) => (el.scrollTop = el.scrollHeight));
   await page.waitForTimeout(100);

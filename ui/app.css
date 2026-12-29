@@ -971,12 +971,46 @@ article {
 .topics {
   flex: none;
   max-height: 60%;
-  overflow: auto;
+  display: flex;
+  flex-direction: column;
   background: var(--st-surface);
   border-bottom: 1px solid var(--st-line);
 }
-.topics > div {
+.topics[hidden] {
+  display: none;
+}
+.topics__list {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
   padding: 6px;
+}
+.topics__list p {
+  margin: 6px 14px;
+  font-size: 13px;
+  color: var(--st-ink-muted);
+}
+/* Die Suche ist die erste Zeile der Uebersicht, ohne eigenen Kasten. Rechts steht, wie viele Fragen passen. */
+.topics__search {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 36px;
+  padding: 0 20px 0 26px;
+  border-bottom: 1px solid var(--st-line-soft);
+  color: var(--st-ink-muted);
+  font: 12px var(--st-font-mono);
+}
+.topics__search input {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  outline: none;
+  background: none;
+  color: var(--st-ink);
+  font: 13px var(--st-font);
 }
 .topic {
   display: flex;
@@ -996,6 +1030,24 @@ article {
 .topic:focus-visible {
   background: var(--st-line-soft);
   color: var(--st-ink);
+}
+.topic[aria-current] {
+  background: var(--st-accent-tint);
+  color: var(--st-ink);
+}
+.topic[aria-current] .topic__number {
+  color: var(--st-accent-text);
+}
+.topic b {
+  color: var(--st-accent-text);
+}
+/* Die Stelle in der Antwort, an der der Suchbegriff steht */
+.topic__found {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 12px;
+  color: var(--st-ink-muted);
 }
 .topic__number {
   flex: none;
