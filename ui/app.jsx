@@ -521,7 +521,7 @@ function App() {
                       row.status,
                     )}
                   >
-                    {modelName(row)} · {modelLabels[row.status]}
+                    {modelName(row)}{row.status !== "loaded" && " · " + modelLabels[row.status]}
                   </option>
                 ))}
               </select>
