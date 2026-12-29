@@ -75,7 +75,7 @@ test("the wire mesh and the wide band draw only valid lines", async () => {
   const { createWaves, sea } = await import("../ui/waves.mjs");
   const lines = (extra) => {
     const { ctx, seen } = paper();
-    const waves = createWaves(ctx, { ...sea, run: 2, pause: 0.2, ...extra });
+    const waves = createWaves(ctx, { ...sea, run: 2, pause: 0.2, power: 0.5, dense: 0.6, mesh: 4, tris: true, ...extra });
     waves.resize(900, 500);
     for (let i = 0; i < 60; i++) {
       waves.step(0.05);
@@ -92,4 +92,28 @@ test("the wire mesh and the wide band draw only valid lines", async () => {
   // Groessere Maschen heisst weniger Linien, und eine Maschenweite von 0 darf nichts kaputt machen.
   assert.ok(lines({ wire: 1, mesh: 8 }) < lines({ wire: 1, mesh: 2 }));
   assert.ok(lines({ wire: 1, mesh: 0 }) > 1000);
+});
+
+test("every value of the sea has a slider and survives copying", async () => {
+  const { sea } = await import("../ui/waves.mjs");
+  const { knobs, seaCode } = await import("../ui/tune.mjs");
+  assert.deepEqual(knobs.map((knob) => knob.name), Object.keys(sea));
+  // Der kopierte Text muss gueltiger Code mit denselben Werten sein.
+  const look = { ...sea, height: 1.35, tris: !sea.tris };
+  const copied = new Function(seaCode(look).replace("export const sea =", "return"))();
+  assert.deepEqual(copied, look);
+});
+
+test("sliders change the running sea", async () => {
+  const { createWaves, sea } = await import("../ui/waves.mjs");
+  const { ctx, seen } = paper();
+  const look = { ...sea, wire: 0 };
+  const waves = createWaves(ctx, look);
+  waves.resize(900, 500);
+  waves.step(0.02);
+  waves.draw();
+  assert.equal(seen.lines, 0);
+  look.wire = 1;
+  waves.draw();
+  assert.ok(seen.lines > 100);
 });

@@ -290,8 +290,38 @@ try {
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.setViewportSize({ width: 920, height: 660 });
   await shot("small");
+  // Strg+E tauscht das Formular gegen die Regler fuer das Meer und zurueck. Die Karte behaelt ihre Groesse.
+  await page.setViewportSize({ width: 1320, height: 843 });
+  const card = page.locator(".setup");
+  const plain = await card.boundingBox();
+  await page.keyboard.press("Control+e");
+  await page.getByText("Ctrl+E closes").waitFor();
+  const tuned = await card.boundingBox();
+  for (const side of ["width", "height"]) assert.ok(Math.abs(tuned[side] - plain[side]) <= 1, side);
+  assert.equal(await page.locator(".tune input").count(), 18);
+  await page.getByLabel("height").fill("1.5");
+  await page.getByLabel("tris").setChecked(true);
+  await click("Send wave");
+  await shot("tune");
+  await click("Copy values");
+  await page.waitForFunction(() => window.copied?.includes("height: 1.5,") && window.copied.includes("tris: true,"));
+  await click("Reset");
+  assert.equal(await page.locator(".tune [data-changed]").count(), 0);
+  await page.keyboard.press("Control+e");
+  await button("Install engine").waitFor();
+  await page.setViewportSize({ width: 920, height: 660 });
   await click("Install engine");
   await click("Open library");
+  // Ist die Engine installiert, fuehrt sonst kein Weg mehr zum Setup. Strg+E geht von ueberall und danach wieder zurueck.
+  await page.keyboard.press("Control+e");
+  await page.getByLabel("height").fill("1.2");
+  await shot("tune-ready");
+  await page.keyboard.press("Control+e");
+  await page.locator(".pack").first().waitFor();
+  await page.keyboard.press("Control+e");
+  assert.equal(await page.getByLabel("height").inputValue(), "1.2"); // die Werte sind noch da
+  await click("Reset");
+  await page.keyboard.press("Control+e");
   await shot("list");
   assert.equal(await page.locator(".pack").count(), 26);
   await page.getByLabel("Find models").fill("qwen4");

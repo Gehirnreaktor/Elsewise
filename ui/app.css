@@ -390,6 +390,62 @@ input:disabled {
   background: rgb(14 17 19 / 0.45);
   border-color: #ffffff1a;
 }
+/* Die Regler fuer das Meer (Strg+E): 18 Werte in zwei Spalten, in der Reihenfolge von waves.mjs */
+.sea .setup:has(.tune) {
+  display: flex;
+  flex-direction: column;
+}
+.tune__head h1 {
+  margin: 0;
+  font-size: 20px;
+}
+.tune__head small {
+  color: var(--st-ink-muted);
+}
+.tune {
+  display: grid;
+  grid-template: repeat(9, 23px) / 1fr 1fr;
+  grid-auto-flow: column;
+  column-gap: 28px;
+  margin: 12px 0 14px;
+}
+.tune label {
+  display: grid;
+  grid-template-columns: 46px 1fr 40px;
+  align-items: center;
+  gap: 8px;
+  color: var(--st-ink-soft);
+  font: 12px var(--st-font-mono);
+}
+.tune output {
+  text-align: right;
+}
+.tune [data-changed] output {
+  color: var(--st-accent-text); /* anders als in waves.mjs */
+}
+.tune input {
+  margin: 0;
+  accent-color: var(--st-accent);
+}
+.tune input[type="checkbox"] {
+  justify-self: start;
+}
+.tune input[type="range"] {
+  appearance: none;
+  width: 100%;
+  height: 18px;
+  background: linear-gradient(#ffffff38, #ffffff38) center / 100% 2px no-repeat;
+}
+.tune input[type="range"]::-webkit-slider-thumb {
+  appearance: none;
+  width: 8px;
+  height: 14px;
+  border-radius: 2px;
+  background: var(--st-accent-text);
+}
+.tune__foot {
+  margin-top: auto;
+}
 /* "What's new": durchsichtige Box vor dem Meer. */
 .news {
   position: relative;

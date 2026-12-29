@@ -1,13 +1,19 @@
 // waves.jsx: das Punktmeer als Bild. Wie es aussieht, steht in waves.mjs.
 import { useEffect, useRef } from "react";
-import { createWaves } from "./waves.mjs";
+import { createWaves, sea } from "./waves.mjs";
 
-export function Waves() {
+// "look": andere Werte als in waves.mjs, siehe tune.jsx. "control" bekommt das laufende Meer, damit man von aussen eine Welle
+// losschicken kann. Beides darf fehlen.
+export function Waves({ look = sea, control }) {
   const ref = useRef(null);
+  const own = useRef(null);
+  const live = useRef({ ...look }); // dieses Objekt liest das Meer bei jedem Bild
   useEffect(() => {
     const canvas = ref.current;
     const ctx = canvas.getContext("2d");
-    const waves = createWaves(ctx);
+    const waves = createWaves(ctx, live.current);
+    own.current = waves;
+    if (control) control.current = waves;
     const calm = matchMedia("(prefers-reduced-motion: reduce)");
     let next,
       last = performance.now();
@@ -39,5 +45,10 @@ export function Waves() {
       cancelAnimationFrame(next);
     };
   }, []);
+  useEffect(() => {
+    Object.assign(live.current, look);
+    // Steht das Bild still, zeigt es die neuen Werte nur, wenn wir es einmal neu malen.
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) own.current.draw();
+  }, [look]);
   return <canvas ref={ref} className="waves" aria-hidden="true" />;
 }

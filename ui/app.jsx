@@ -68,6 +68,7 @@ function App() {
   const [s, state] = useState(),
     [packs, catalog] = useState([]),
     [page, go] = useState("Setup");
+  const [tuning, setTuning] = useState(null); // Regler fuers Punktmeer (Strg+E): die Seite, auf der man vorher war
   const [prefs, savePrefs] = useState(loadPrefs);
   const [rail, collapse] = useState(false),
     [query, search] = useState(null),
@@ -301,6 +302,13 @@ function App() {
         e.preventDefault();
         newChat();
       }
+      // Nicht auf der Agent-Seite: Im Terminal springt Strg+E ans Ende der Zeile.
+      if (e.ctrlKey && !e.altKey && e.key === "e" && page !== "Agent" && !document.querySelector("dialog[open]")) {
+        e.preventDefault();
+        const open = page !== "Setup" || !tuning;
+        go(open ? "Setup" : tuning);
+        setTuning(open ? page : null);
+      }
       if (e.ctrlKey && e.key === "f") {
         e.preventDefault();
         collapse(false);
@@ -309,7 +317,7 @@ function App() {
     }
     window.addEventListener("keydown", key);
     return () => window.removeEventListener("keydown", key);
-  }, [streaming]);
+  }, [streaming, page, tuning]);
   if (!s)
     return (
       <div className="empty splash">
@@ -597,7 +605,7 @@ function App() {
             />
           </div>
         )}
-        {page === "Setup" && <Setup {...shared} />}
+        {page === "Setup" && <Setup {...shared} tuning={!!tuning} />}
         {page === "What's new" && (
           <News
             {...shared}

@@ -93,18 +93,10 @@ function glow() {
 
 // Ein Meer, das auf "ctx" (die Zeichenflaeche eines Canvas) malt.
 export function createWaves(ctx, look = sea) {
-  // Breite des lila Bands. Fehlt der Wert in "sea", gilt 1. Ganz ohne Breite gaebe es nichts zu rechnen, daher mindestens 0.1.
-  const band = Math.max(0.1, look.band ?? 1);
-  const spread = Math.max(1, band);
-  // Das Drahtgitter. Fehlen die Werte in "sea", ist es aus.
-  const wire = Math.min(1, look.wire ?? 0), // Staerke
-    mesh = Math.max(1, Math.round(look.mesh ?? 4)), // nur jede vierte Reihe und Spalte bekommt eine Linie
-    thick = look.line ?? 1, // Linienstaerke
-    tris = look.tris ?? true; // true: Dreiecke, false: Vierecke
   let W = 0,
     H = 0; // Groesse in Pixeln
   const bucket = Array.from({ length: layerSize * (veils + 1) }, () => []);
-  const wires = wire > 0 ? bucket.map(() => []) : []; // Linien, nach denselben Farben sortiert wie die Punkte: x, y, x, y
+  const wires = bucket.map(() => []); // Linien, nach denselben Farben sortiert wie die Punkte: x, y, x, y
   const spray = []; // Gischt: jeder Eintrag ist ein Pixel, das aufsteigt und vergeht
   let crests = []; // Stellen auf dem Kamm, an denen gerade Gischt entstehen kann
   let stamp; // der fertige Schein, siehe glow()
@@ -116,6 +108,15 @@ export function createWaves(ctx, look = sea) {
 
   function draw() {
     if (W < 2 || H < 2) return; // Groesse steht noch nicht fest oder das Bild ist gerade ausgeblendet
+    // Die Werte lesen wir bei jedem Bild neu, damit die Regler (tune.jsx) sofort wirken.
+    // Breite des lila Bands. Fehlt der Wert in "sea", gilt 1. Ganz ohne Breite gaebe es nichts zu rechnen, daher mindestens 0.1.
+    const band = Math.max(0.1, look.band ?? 1);
+    const spread = Math.max(1, band);
+    // Das Drahtgitter. Fehlen die Werte in "sea", ist es aus.
+    const wire = Math.min(1, look.wire ?? 0), // Staerke
+      mesh = Math.max(1, Math.round(look.mesh ?? 4)), // nur jede vierte Reihe und Spalte bekommt eine Linie
+      thick = look.line ?? 1, // Linienstaerke
+      tris = look.tris ?? true; // true: Dreiecke, false: Vierecke
     ctx.fillStyle = "#0b0d0f";
     ctx.fillRect(0, 0, W, H);
     // Je kleiner die Augenhoehe, desto tiefer der Blick: Der Horizont rueckt zur Mitte, die Ferne wird laenger und flacher.
@@ -454,8 +455,12 @@ export function createWaves(ctx, look = sea) {
           wave = -1;
           wait = look.pause;
         }
-      } else if ((wait -= seconds) <= 0) wave = 0;
+      } else if ((wait = Math.min(wait, look.pause) - seconds) <= 0) wave = 0;
       drift(seconds);
+    },
+    // Schickt sofort eine Inferenzwelle los.
+    launch() {
+      wave = 0;
     },
     draw,
   };
