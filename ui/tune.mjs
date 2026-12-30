@@ -1,6 +1,6 @@
 // tune.mjs: die Regler fuer das Punktmeer. Das Formular dazu ist tune.jsx, die Werte selbst stehen in waves.mjs.
 //
-// Kommt in "sea" ein Wert dazu, braucht er hier eine Zeile. Sonst hat er keinen Regler, und npm test sagt Bescheid.
+// Kommt in "sea" ein Wert dazu, braucht er hier eine Zeile. Sonst hat er keinen Regler, und npm run test:all sagt Bescheid.
 
 // Name, kleinster und groesster Wert, Schritt, Hinweis beim Zeigen mit der Maus, Kommentar fuer den kopierten Code
 export const knobs = [

@@ -95,6 +95,7 @@ npm run dev
 | `npm run app` | Build the app without starting it |
 | `npm start` | Start the last build |
 | `npm test` | Run the tests |
+| `npm run test:all` | Run all tests, including the slow ones for the sea of dots |
 | `npm run package` | Build the installer into `release/` |
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for the interface tests and optional checks with a real engine.

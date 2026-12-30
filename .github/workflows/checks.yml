@@ -20,7 +20,7 @@ jobs:
           node-version: 24
           package-manager-cache: false
       - run: npm ci
-      - run: npm test
+      - run: npm run test:all
       - name: Test desktop interface in Chrome
         run: CHROMIUM="$(command -v google-chrome)" npm run test:ui
   windows:

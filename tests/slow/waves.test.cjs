@@ -1,4 +1,5 @@
-// Tests fuer ui/waves.mjs. Start: npm test
+// Tests fuer das Punktmeer (ui/waves.mjs, ui/tune.mjs). Start: npm run test:all
+// Sie rechnen lange und liegen deshalb im Ordner "slow", den npm test nicht anschaut.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 
@@ -6,7 +7,8 @@ const assert = require("node:assert/strict");
 function paper() {
   const seen = { dots: 0, lines: 0 };
   const check = (...values) => {
-    for (const x of values) assert.ok(Number.isFinite(x), "not a number: " + x);
+    // Erst pruefen, dann melden: Das laeuft millionenfach. Der Text "not a number" fuer jede gute Zahl waere das Langsamste am Test.
+    for (const x of values) if (!Number.isFinite(x)) assert.fail("not a number: " + x);
     seen.dots++;
   };
   const line = (...values) => {
@@ -20,7 +22,7 @@ function paper() {
 }
 
 test("the sea keeps moving with any look and size", async () => {
-  const { createWaves, sea } = await import("../ui/waves.mjs");
+  const { createWaves, sea } = await import("../../ui/waves.mjs");
   const looks = [sea];
   for (const yaw of [-40, 0, 25, 40]) {
     for (const fade of [0, 0.5, 1]) {
@@ -44,7 +46,7 @@ test("the sea keeps moving with any look and size", async () => {
 });
 
 test("the spray flows evenly through the whole wave", async () => {
-  const { createWaves, sea } = await import("../ui/waves.mjs");
+  const { createWaves, sea } = await import("../../ui/waves.mjs");
   // Dasselbe Meer mit und ohne Gischt. Was mehr gemalt wird, sind die Teilchen.
   const count = (spray) => {
     const { ctx, seen } = paper();
@@ -72,7 +74,7 @@ test("the spray flows evenly through the whole wave", async () => {
 });
 
 test("the wire mesh and the wide band draw only valid lines", async () => {
-  const { createWaves, sea } = await import("../ui/waves.mjs");
+  const { createWaves, sea } = await import("../../ui/waves.mjs");
   const lines = (extra) => {
     const { ctx, seen } = paper();
     const waves = createWaves(ctx, { ...sea, run: 2, pause: 0.2, power: 0.5, dense: 0.6, mesh: 4, tris: true, ...extra });
@@ -95,8 +97,8 @@ test("the wire mesh and the wide band draw only valid lines", async () => {
 });
 
 test("every value of the sea has a slider and survives copying", async () => {
-  const { sea } = await import("../ui/waves.mjs");
-  const { knobs, seaCode } = await import("../ui/tune.mjs");
+  const { sea } = await import("../../ui/waves.mjs");
+  const { knobs, seaCode } = await import("../../ui/tune.mjs");
   assert.deepEqual(knobs.map((knob) => knob.name), Object.keys(sea));
   // Der kopierte Text muss gueltiger Code mit denselben Werten sein.
   const look = { ...sea, height: 1.35, tris: !sea.tris };
@@ -105,7 +107,7 @@ test("every value of the sea has a slider and survives copying", async () => {
 });
 
 test("sliders change the running sea", async () => {
-  const { createWaves, sea } = await import("../ui/waves.mjs");
+  const { createWaves, sea } = await import("../../ui/waves.mjs");
   const { ctx, seen } = paper();
   const look = { ...sea, wire: 0 };
   const waves = createWaves(ctx, look);

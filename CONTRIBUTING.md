@@ -8,7 +8,7 @@ Use Node.js 24.12 or later and npm. From the repository root on Linux, run
 
 ```sh
 npm ci
-npm test
+npm run test:all
 CHROMIUM=/usr/bin/chromium npm run test:ui
 ```
 
