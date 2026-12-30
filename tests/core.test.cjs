@@ -38,6 +38,21 @@ function model(index = 0, extra = 0) {
   header[25] = extra;
   return header;
 }
+test("reads the drafters from the section list of the model file", (t) => {
+  const file = path.join(tmp(t), "sample.basalt");
+  const drafters = (...sections) => {
+    const pack = model();
+    pack.writeUInt32LE(sections.length, 12);
+    sections.forEach((name, i) => pack.write(name, 64 + i * 128));
+    fs.writeFileSync(file, pack);
+    return inspect(file).drafters;
+  };
+  const mtp = ["mtp/dense", "mtp/dense.index", "mtp/experts"];
+  assert.deepEqual(drafters("meta", "dense"), []);
+  assert.deepEqual(drafters("meta", ...mtp, "dflash2"), ["dflash2", "mtp"]);
+  assert.deepEqual(drafters("dmtp", "dflash2", ...mtp), ["dmtp", "dflash2", "mtp"]);
+  assert.deepEqual(drafters("dmtp", "mtp/dense"), []); // ohne vollstaendiges MTP geht beides nicht
+});
 test("checks imported Basalt model headers, lengths and split packs", (t) => {
   const dir = tmp(t);
   const file = path.join(dir, "sample-01.basalt"),

@@ -12,6 +12,28 @@ const { serverStatus, chatTarget } = require("./status.cjs");
 const { forStart } = require("./own-config.cjs");
 const { request } = require("./sampling.cjs");
 
+// Welche Drafter in der Modelldatei stecken. Der Kopf (64 KiB) listet alle Abschnitte auf: ab Byte 64 je 128 Bytes,
+// vorn der Name. In dieser Reihenfolge sucht auch Basalt aus, wenn man nichts vorgibt.
+function draftersIn(file) {
+  const head = Buffer.alloc(65536);
+  const fd = fs.openSync(file, "r");
+  try {
+    fs.readSync(fd, head, 0, head.length, 0);
+  } finally {
+    fs.closeSync(fd);
+  }
+  const names = new Set();
+  for (let i = 0; i < Math.min(head.readUInt32LE(12), 511); i++) {
+    const at = 64 + i * 128;
+    names.add(head.toString("utf8", at, at + 64).split("\0")[0]);
+  }
+  const mtp = ["mtp/dense", "mtp/dense.index", "mtp/experts"].every((name) => names.has(name));
+  return [
+    ...(names.has("dmtp") && mtp ? ["dmtp"] : []), // braucht MTP fuer das erste Token
+    ...(names.has("dflash2") ? ["dflash2"] : []),
+    ...(mtp ? ["mtp"] : []),
+  ];
+}
 function inspect(file) {
   function header(name) {
     const fd = fs.openSync(name, "r");
@@ -63,6 +85,7 @@ function inspect(file) {
     name: path.basename(file).replace(/\.basalt$/i, ""),
     bytes,
     parts: 1 + first.extra,
+    drafters: draftersIn(file),
   };
 }
 function validInt(value, low, high, key) {

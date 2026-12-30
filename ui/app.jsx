@@ -661,6 +661,7 @@ function App() {
             <Params
               {...{ prefs, setPrefs, run, notice, fail, streaming }}
               engine={e}
+              items={s.library.items}
               name={modelName(e.info || { file: e.file, id: e.modelId })}
               close={() => setPrefs({ params: false })}
             />

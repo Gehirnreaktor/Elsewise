@@ -33,6 +33,10 @@ try {
     };
     const history = new Map();
     const update = () => window.listener({ state: structuredClone(state) });
+    window.setDrafters = (file, drafters) => {
+      state.library.items = [{ file, name: "Test", bytes: 2 ** 34, parts: 1, drafters }];
+      update();
+    };
     window.setEngine = (engine) => {
       state.engine = engine;
       update();
@@ -983,7 +987,11 @@ try {
     });
   });
   assert.deepEqual(await choices("KV cache"), ["", "auto", "fp16", "int8", "nvfp4"]);
-  assert.deepEqual(await choices("Drafter"), ["", "dmtp", "dflash2", "mtp", "off"]);
+  // Angeboten wird nur, was in der Modelldatei steckt.
+  assert.deepEqual(await choices("Drafter"), ["", "off"]);
+  await page.evaluate(() => window.setDrafters("D:\\Qwen4-35B-A3B-NVFP4.basalt", ["dflash2", "mtp"]));
+  await setting("Drafter").locator("option[value=mtp]").waitFor({ state: "attached" });
+  assert.deepEqual(await choices("Drafter"), ["", "dflash2", "mtp", "off"]);
   assert.equal(await button("Reload model").count(), 0);
   await setting("KV cache").selectOption("int8");
   await setting("Context").selectOption("32768");
@@ -1016,7 +1024,7 @@ try {
   assert.equal(await setting("Drafter").inputValue(), "mtp");
   assert.equal(await button("Reload model").count(), 0);
   await click("Dismiss");
-  await panelModel("Gemma"); // hat nur einen Drafter
+  await panelModel("Gemma"); // hier laesst Basalt keine Wahl
   await page.locator(".params__head").getByText("Gemma").waitFor();
   assert.deepEqual(await choices("Drafter"), ["", "off"]);
   await click("Close parameters");

@@ -11,12 +11,14 @@ import { IconBtn } from "./common";
 export const contexts = [2, 4, 8, 16, 32, 64, 128, 256, 512, 1024]; // in K
 export const formats = ["fp16", "int8", "fp8", "nvfp4", "f32", "k8v4", "k8v5"];
 const keys = ["context", "kv", "drafter"];
-// Nur dieses Modell bringt mehrere Drafter mit (Basalt 0.12.0). Bei allen anderen kann man ihn nur abschalten.
-const drafters = (file) => (/qwen4[^\\/]*35b[^\\/]*$/i.test(file) ? ["dmtp", "dflash2", "mtp"] : []);
+// Waehlen laesst Basalt nur bei diesem Modell (Stand 0.12.0), und nur, was in der Datei steckt.
+// Bei allen anderen kann man den Drafter nur abschalten.
+const drafters = (file, items) =>
+  (/qwen4[^\\/]*35b[^\\/]*$/i.test(file) && items.find((item) => item.file === file)?.drafters) || [];
 const size = (n) => (n > 0 ? n / 1024 + "K" : n);
 
 // Wie das Modell geladen wird. "Default" heisst: der gemeinsame Wert von der Seite "Models".
-function Load({ engine, prefs, setPrefs, run, notice, fail, streaming }) {
+function Load({ engine, items, prefs, setPrefs, run, notice, fail, streaming }) {
   const { file, applied, refreshing } = engine;
   const values = prefs.profiles?.[file] || {};
   const running = engine.profiles?.[file] || {};
@@ -72,7 +74,7 @@ function Load({ engine, prefs, setPrefs, run, notice, fail, streaming }) {
         ...(engine.info?.kv || formats),
       ])}
       {row("drafter", "Drafter", "Guesses tokens ahead to write faster. Default uses the one in the model file.", "", [
-        ...drafters(file),
+        ...drafters(file, items),
         "off",
       ])}
       <div className="params__foot">
@@ -92,7 +94,7 @@ function Load({ engine, prefs, setPrefs, run, notice, fail, streaming }) {
   );
 }
 
-export function Params({ engine, name, prefs, setPrefs, run, notice, fail, streaming, close }) {
+export function Params({ engine, items, name, prefs, setPrefs, run, notice, fail, streaming, close }) {
   const { file, modelId } = engine;
   const loaded = engine.info?.status === "loaded";
   const [auto, setAuto] = useState({}); // Standardwerte des Modells, so wie Basalt sie meldet
@@ -174,7 +176,7 @@ export function Params({ engine, name, prefs, setPrefs, run, notice, fail, strea
           <h2>
             Model <small>needs a reload</small>
           </h2>
-          <Load {...{ engine, prefs, setPrefs, run, notice, fail, streaming }} />
+          <Load {...{ engine, items, prefs, setPrefs, run, notice, fail, streaming }} />
         </section>
       )}
     </aside>
