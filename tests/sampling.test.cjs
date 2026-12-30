@@ -24,7 +24,7 @@ test("panel values win over the settings, and defaults come from /props", async 
   const server = http.createServer(async (req, res) => {
     if (req.url.startsWith("/props")) {
       asked = req.url;
-      const params = { temperature: 1, repeat_penalty: 1.1 };
+      const params = { temperature: 1, repeat_penalty: 1.1, repeat_last_n: 128 };
       return res.end(JSON.stringify({ default_generation_settings: { params } }));
     }
     if (req.method !== "POST") return res.end("{}");
@@ -51,6 +51,6 @@ test("panel values win over the settings, and defaults come from /props", async 
   await chat();
   assert.equal(body.temperature, 0.2);
   assert.equal(body.max_tokens, 100);
-  assert.deepEqual(await engine.samplingDefaults(), { temperature: 1, repetition_penalty: 1.1 });
+  assert.deepEqual(await engine.samplingDefaults(), { temperature: 1, repetition_penalty: 1.1, penalty_last_n: 128 });
   assert.equal(asked, "/props?model=my%20model");
 });

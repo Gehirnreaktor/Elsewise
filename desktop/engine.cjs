@@ -614,7 +614,7 @@ class Engine {
     terminate(child);
     this.clearKey();
   }
-  // Die Standardwerte des Chat-Modells, fuer die grauen Zahlen im Panel. /props nennt einen davon anders als die Anfrage.
+  // Die Standardwerte des Chat-Modells, fuer die grauen Zahlen im Panel. /props nennt zwei davon anders als die Anfrage.
   async samplingDefaults() {
     const res = await fetch(this.url + "/props?model=" + encodeURIComponent(this.state.modelId), {
       headers: this.headers,
@@ -622,8 +622,8 @@ class Engine {
       redirect: "error",
     });
     if (!res.ok) throw Error("Basalt returned HTTP " + res.status);
-    const { repeat_penalty, ...params } = (await res.json()).default_generation_settings.params;
-    return { ...params, repetition_penalty: repeat_penalty };
+    const { repeat_penalty, repeat_last_n, ...params } = (await res.json()).default_generation_settings.params;
+    return { ...params, repetition_penalty: repeat_penalty, penalty_last_n: repeat_last_n };
   }
   async chat({ messages, maxTokens, temperature, effort, sampling }, emit) {
     if (
