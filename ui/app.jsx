@@ -333,7 +333,7 @@ function App() {
   const chats = history
     .filter((h) => h.title.toLowerCase().includes((query || "").toLowerCase()))
     .sort((a, b) => b.time - a.time);
-  const problem = error || s.error || e.error;
+    const problem = error || s.error || (!e.refreshing && e.error);
   return (
     <div
       className="app"
