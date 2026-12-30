@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Elsewise opens with a start page in front of the sea of dots. It shows new engines and models, with **Check now** if automatic update checks are off. A click on the logo leads back to it. The first setup is a plain form.
 - The Config editor lists the parameters of the active engine version, read from Basalt itself. After an engine update, new parameters appear on their own, at first in the group **Unsorted (new)**.
 - **Parameters** panel beside the chat: temperature, Top P, Top K, penalties, seed, stop texts and reply length, saved for each model. Open it with the slider icon below the message box. Changes apply from the next message.
 - The same panel sets context, KV cache format and drafter for each model. It offers only the formats the model accepts and the drafters its file contains, and **Reload model** applies them. If the model does not load with them, Elsewise goes back to the previous values and names the reason.

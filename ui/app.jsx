@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import "@fontsource-variable/dm-sans";
-import { News, findNews, newsItems, unseen, markSeen } from "./news";
+import { Home, findNews, newsItems } from "./home";
 import "./strata/tokens.css";
 import "./strata/components.css";
 import "./strata/shell.css";
@@ -136,7 +136,7 @@ function App() {
   const [idea, setIdea] = useState(false); // Fenster "Build with Pi" offen?
   const [newProject, setNewProject] = useState(null); // daraus entstanden, wartet auf die Seite "Agent"
   const [upgrade, setUpgrade] = useState(null);
-  const [news, setNews] = useState(null); // Inhalt der Seite "What's new"
+  const [news, setNews] = useState(null); // was auf der Startseite unter "What's new" steht
   const [wanted, setWanted] = useState(""); // Modell, das die Download-Seite gleich nachschlagen soll
   // Der Editor wird erst beim ersten Besuch geladen und bleibt danach im Hintergrund offen.
   const [editorOpened, openEditor] = useState(false);
@@ -172,31 +172,20 @@ function App() {
       clearInterval(t);
     };
   }, [s?.windows, prefs.autoUpdates]);
-  // Beim Start nach neuen Engines und Modellen sehen. Die Seite kommt nur, wenn etwas dabei ist, das du noch nicht kennst.
-  useEffect(() => {
-    if (!s?.windows || !s.ready || !prefs.autoUpdates) return;
-    let late = false;
-    const timer = setTimeout(() => (late = true), 6000); // Wer schon arbeitet, soll nicht mehr gestoert werden.
-    findNews(run).then((found) => {
-      const items = unseen(newsItems(found, s));
-      if (late || !items.length) return;
-      setNews({ items, problems: found.problems });
-      go((current) => (current === "Models" ? "What's new" : current));
-    });
-    return () => {
-      late = true;
-      clearTimeout(timer);
-    };
-  }, [s?.windows, prefs.autoUpdates]);
-  useEffect(() => {
-    if (page === "What's new" && news.items) markSeen(news.items);
-  }, [page, news]);
-  // Von Hand, aus den Einstellungen: zeigt alles, auch schon Gesehenes.
-  async function showNews() {
+  // Sucht nach neuen Engines und Modellen. "before" ist die Engine von jetzt, nach einem Wechsel stimmt s.version nicht mehr.
+  async function checkNews() {
     setNews({ checking: true });
-    go("What's new"); // sofort hin, die Antwort kann ein paar Sekunden dauern
     const found = await findNews(run);
-    setNews({ items: newsItems(found, s), problems: found.problems });
+    setNews({ items: newsItems(found, s), problems: found.problems, before: s.version });
+  }
+  // Beim Start von selbst, aber nur, wenn es in den Einstellungen erlaubt ist.
+  useEffect(() => {
+    if (s?.windows && s.ready && prefs.autoUpdates) checkNews();
+  }, [s?.windows, s?.ready, prefs.autoUpdates]);
+  // Von Hand: "Check now" auf der Startseite oder "Show what's new" in den Einstellungen.
+  function showNews() {
+    go("Home"); // sofort hin, die Antwort kann ein paar Sekunden dauern
+    checkNews();
   }
   async function run(name, arg, propagate = false) {
     try {
@@ -230,7 +219,7 @@ function App() {
       state(data.state);
       catalog(data.packs);
       setHistory(data.history);
-      go(data.state.ready ? "Models" : "Setup");
+      go(data.state.ready ? "Home" : "Setup");
     });
     return off;
   }, []);
@@ -306,8 +295,8 @@ function App() {
       // Nicht auf der Agent-Seite: Im Terminal springt Strg+E ans Ende der Zeile.
       if (e.ctrlKey && !e.altKey && e.key === "e" && page !== "Agent" && !document.querySelector("dialog[open]")) {
         e.preventDefault();
-        const open = page !== "Setup" || !tuning;
-        go(open ? "Setup" : tuning);
+        const open = page !== "Home" || !tuning;
+        go(open ? "Home" : tuning);
         setTuning(open ? page : null);
       }
       if (e.ctrlKey && e.key === "f") {
@@ -343,11 +332,19 @@ function App() {
       <aside className="nav" aria-label="Main navigation">
         <div className="nav__top">
           {!rail && (
-            <div className="nav__brand">
+            <button
+              className="nav__brand"
+              title="Home"
+              aria-label="Home"
+              onClick={() => {
+                setTuning(null);
+                go(s.ready ? "Home" : "Setup");
+              }}
+            >
               <Logo size={28} motion="pulse" />
               Elsewise
               <span className="version">{version}</span>
-            </div>
+            </button>
           )}
           <IconBtn
             name="panel"
@@ -503,7 +500,7 @@ function App() {
                   ? "Model manager"
                   : page === "Monitor"
                     ? "System activity"
-                    : ["Config editor", "Agent", "What's new"].includes(page)
+                    : ["Config editor", "Agent", "Home"].includes(page)
                       ? page
                       : "Preferences"}
           </strong>
@@ -606,10 +603,11 @@ function App() {
             />
           </div>
         )}
-        {page === "Setup" && <Setup {...shared} tuning={!!tuning} />}
-        {page === "What's new" && (
-          <News
+        {page === "Setup" && <Setup {...shared} />}
+        {page === "Home" && (
+          <Home
             {...shared}
+            tuning={!!tuning}
             news={news}
             view={(repo) => {
               setWanted(repo);

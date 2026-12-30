@@ -11,17 +11,17 @@ export const sea = {
   soft: 0, // Weichheit der Kaemme. 0 ist spitz, 1 ist rund
   speed: 1.25, // Tempo der Wellen
   dense: 0.6, // Punktdichte
-  dot: 0.6, // Punktgroesse
-  pause: 10, // Sekunden zwischen zwei Inferenzwelle
+  dot: 0.6, // Punktgroesse. 0: keine Punkte
+  pause: 10, // Sekunden zwischen zwei Inferenzwellen
   run: 8, // so viele Sekunden laeuft eine
-  power: 1.2, // Hoehe der Inferenzwelle
-  spray: 2.5, // Gischt: Menge
+  power: 0.9, // Hoehe der Inferenzwelle
+  spray: 5, // Gischt: Menge
   rise: 1.75, // Gischt: Auftrieb
   band: 0.65, // Breite des lila Bands
-  wire: 1, // Drahtgitter: 0 aus, 1 volle Staerke
+  wire: 0.75, // Drahtgitter: 0 aus, 1 volle Staerke
   tris: false, // true: Dreiecke, false: Vierecke
   mesh: 1, // Maschenweite: groesser heisst groebere Dreiecke
-  line: 0.2, // Linienstaerke
+  line: 0.4, // Linienstaerke
 };
 
 const mix = (a, b, t) => a + (b - a) * t;

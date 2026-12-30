@@ -48,7 +48,7 @@ Edit your own Basalt config without touching JSON by hand.
 ### Look and details
 
 - Form follows function: straight lines, clear areas, and color only where it means something.
-- **What's new** shows new Basalt engines and models once, if you turn on update checks.
+- The **start page** shows new Basalt engines and models. It checks when you ask, or at every start if you turn on update checks.
 - Installing another engine version reuses the cuBLAS files you already have, which saves a 400 MB download.
 - Downloads work with antivirus software that inspects encrypted connections, such as Kaspersky.
 

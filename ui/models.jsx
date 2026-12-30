@@ -1,6 +1,6 @@
 import { contexts, formats } from "./params";
 import { ModelPlan } from "./plan";
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect } from "react";
 import {
   Btn,
   Icon,
@@ -15,97 +15,67 @@ import {
   modelName,
   Checks,
 } from "./common";
-import { Waves } from "./waves";
-import { Tuner, useLook } from "./tune";
-export function Setup({ s, go, run, prefs, notice, tuning }) {
+export function Setup({ s, go, run, prefs }) {
   const ok = s.ready && s.checks?.ok !== false;
-  // Versteckt: Strg+E tauscht das Formular gegen die Regler fuer das Meer. Die Taste steht in app.jsx, die Regler in tune.jsx.
-  const [look, setLook] = useLook();
-  const waves = useRef(null);
-  const card = useRef(null);
-  const tall = useRef(0); // so hoch war das Formular, mit den Reglern soll es nicht kleiner werden
-  useEffect(() => {
-    if (!tuning) tall.current = card.current.offsetHeight;
-  });
-  const theme = prefs.theme === "light" ? "dark" : undefined; // Das Meer ist immer dunkel, also ist es das Formular davor auch.
   return (
-    <div className="sea">
-      <Waves look={look} control={waves} />
-      <div className="page center">
-        <section
-          ref={card}
-          className="st-card setup"
-          data-theme={theme}
-          style={tuning ? { minHeight: tall.current } : undefined}
-        >
-          {tuning ? (
-            <Tuner look={look} setLook={setLook} launch={() => waves.current.launch()} run={run} notice={notice} />
+    <div className="page center">
+      <section className="st-card setup">
+        <div className="intro">
+          <h1>
+            {ok
+              ? "Your engine is ready"
+              : s.ready
+                ? "Check your setup"
+                : "Set up Elsewise"}
+          </h1>
+          <p>
+            {ok
+              ? "Choose a model to start chatting on this PC."
+              : s.ready
+                ? "Review the checks below before starting a model."
+                : "Run language models on your own NVIDIA GPU. Elsewise installs Basalt " +
+                  s.version +
+                  ", cuBLAS and a private copy of Python for you."}
+          </p>
+        </div>
+        <Hardware s={s} run={run} />
+        <Checks checks={s.checks} />
+        {!s.ready && (
+          <p className="small">
+            Allow about 600 MB of downloads and 2 GiB of free space. Models
+            download separately.{" "}
+            <button className="link" onClick={() => run("docs", "cuda")}>
+              NVIDIA license
+            </button>
+          </p>
+        )}
+        <div className="row actions">
+          <Btn onClick={() => go(ok ? "Home" : s.library.items.length ? "Models" : "Download models")} icon={ok ? undefined : "models"}>
+            {ok ? "Continue" : "Browse models"}
+          </Btn>
+          <div className="grow" />
+          {ok ? (
+            <Btn
+              variant="primary"
+              icon="folder-plus"
+              onClick={async () => {
+                if (await run("import")) go("Models");
+              }}
+            >
+              Import .basalt
+            </Btn>
           ) : (
-            <>
-              <div className="intro">
-                <h1>
-                  {ok
-                    ? "Your engine is ready"
-                    : s.ready
-                      ? "Check your setup"
-                      : "Set up Elsewise"}
-                </h1>
-                <p>
-                  {ok
-                    ? "Choose a model to start chatting on this PC."
-                    : s.ready
-                      ? "Review the checks below before starting a model."
-                      : "Run language models on your own NVIDIA GPU. Elsewise installs Basalt " +
-                        s.version +
-                        ", cuBLAS and a private copy of Python for you."}
-                </p>
-              </div>
-              <Hardware s={s} run={run} />
-              <Checks checks={s.checks} />
-              {!s.ready && (
-                <p className="small">
-                  Allow about 600 MB of downloads and 2 GiB of free space. Models
-                  download separately.{" "}
-                  <button className="link" onClick={() => run("docs", "cuda")}>
-                    NVIDIA license
-                  </button>
-                </p>
-              )}
-              <div className="row actions">
-                <Btn
-                  onClick={() =>
-                    go(s.library.items.length ? "Models" : "Download models")
-                  }
-                  icon="models"
-                >
-                  {ok ? "Open library" : "Browse models"}
-                </Btn>
-                <div className="grow" />
-                {ok ? (
-                  <Btn
-                    variant="primary"
-                    icon="folder-plus"
-                    onClick={async () => {
-                      if (await run("import")) go("Models");
-                    }}
-                  >
-                    Import .basalt
-                  </Btn>
-                ) : (
-                  <Btn
-                    variant="primary"
-                    icon={s.ready ? "refresh" : "download"}
-                    disabled={!!s.job || running(s.engine)}
-                    onClick={() => run(s.ready ? "doctor" : "setup", prefs.port)}
-                  >
-                    {s.ready ? "Run checks again" : "Install engine"}
-                  </Btn>
-                )}
-              </div>
-            </>
+            <Btn
+              variant="primary"
+              icon={s.ready ? "refresh" : "download"}
+              disabled={!!s.job || running(s.engine)}
+              onClick={() => run(s.ready ? "doctor" : "setup", prefs.port)}
+            >
+              {s.ready ? "Run checks again" : "Install engine"}
+            </Btn>
           )}
-        </section>
-      </div>
+        </div>
+      </section>
     </div>
   );
 }

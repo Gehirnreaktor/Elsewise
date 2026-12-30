@@ -159,6 +159,12 @@ input:disabled {
   font-size: 20px;
   letter-spacing: -0.8px;
   gap: 9px;
+  /* ein Knopf, der nicht wie einer aussieht: Klick fuehrt zur Startseite */
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  cursor: pointer;
 }
 .nav__scroll {
   padding-top: 20px;
@@ -346,18 +352,10 @@ input:disabled {
   box-shadow: var(--st-sh-card);
   background: var(--st-surface);
 }
-/* Das Punktmeer im Setup. Es bleibt auch im hellen Design dunkel, weil es nur dann leuchtet. */
-.waves {
-  display: block;
-  width: calc(100% + 16px);
-  height: 245px;
-  margin: 0 -8px 24px;
-  border-radius: var(--st-r);
-  background: #0b0d0f;
-}
-/* Beim Einrichten fuellt das Meer die ganze Seite, und das Formular steht durchsichtig davor. */
+/* Auf der Startseite fuellt das Punktmeer die ganze Seite, und der Kasten steht durchsichtig davor.
+   Es bleibt auch im hellen Design dunkel, weil es nur dann leuchtet. */
 .sea {
-  --clear: 0.62; /* Deckkraft des Formulars: 0 ist unsichtbar, 1 ist undurchsichtig */
+  --clear: 0.62; /* Deckkraft des Kastens: 0 ist unsichtbar, 1 ist undurchsichtig */
   position: relative;
   flex: 1;
   min-height: 0;
@@ -369,29 +367,24 @@ input:disabled {
   inset: 0;
   width: 100%;
   height: 100%;
-  margin: 0;
-  border-radius: 0;
 }
 .sea > .page {
   position: relative; /* vor dem Meer */
 }
 .sea .setup {
-  width: min(100%, 560px);
+  width: min(100%, 480px);
+  padding: 22px 26px;
   color: var(--st-ink);
   background: rgb(14 17 19 / var(--clear));
   border-color: #ffffff1f;
 }
 /* Heller als sonst, damit der Text vor den Punkten gut zu lesen ist */
-.sea .setup p,
-.sea .hardware .small {
+.sea .setup p {
   color: var(--st-ink-soft);
-}
-.sea .hardware {
-  background: rgb(14 17 19 / 0.45);
-  border-color: #ffffff1a;
 }
 /* Die Regler fuer das Meer (Strg+E): 18 Werte in zwei Spalten, in der Reihenfolge von waves.mjs */
 .sea .setup:has(.tune) {
+  width: min(100%, 560px);
   display: flex;
   flex-direction: column;
 }
@@ -446,44 +439,37 @@ input:disabled {
 .tune__foot {
   margin-top: auto;
 }
-/* "What's new": durchsichtige Box vor dem Meer. */
-.news {
-  position: relative;
-}
-.news .waves {
-  height: 340px;
-}
-.news__box {
-  position: absolute;
-  top: 40px;
-  left: 40px;
-  width: min(360px, calc(100% - 80px));
-  max-height: 308px;
-  overflow: auto;
-  padding: 14px 18px;
-  border: 1px solid #ffffff1f;
-  border-radius: var(--st-r);
-  background: rgb(14 17 19 / 0.66);
-  color: var(--st-ink);
-}
-.news__box h1 {
-  margin: 0 0 8px;
-  font-size: 22px;
+/* Startseite: der Kasten vor dem Meer, mit "What's new" */
+.sea h1 {
+  margin: 0;
+  font-size: 26px;
   letter-spacing: -0.5px;
 }
-.news__box p {
+.sea .home__state {
+  display: flex;
+  gap: 14px;
+  margin: 4px 0 14px;
+  font: 12px var(--st-font-mono);
+}
+.sea .setup .news__problem {
   margin: 0;
-}
-.news__box p,
-.news__box small {
-  color: var(--st-ink-soft);
-  font-size: 13px;
-}
-.news__box .news__problem {
   padding: 9px 0;
   border-top: 1px solid #ffffff1a;
   color: var(--st-warn-text);
+  font-size: 13px;
   overflow-wrap: anywhere;
+}
+.sea .actions {
+  margin-top: 0;
+  padding-top: 16px;
+  border-top: 1px solid #ffffff1a;
+}
+.sea .actions p {
+  margin: 0;
+}
+.news__item small {
+  color: var(--st-ink-soft);
+  font-size: 13px;
 }
 .news__item {
   display: flex;
@@ -1497,10 +1483,6 @@ article {
   z-index: 5;
 }
 @media (max-height: 780px) {
-  .waves {
-    height: 170px;
-    margin-bottom: 15px;
-  }
   .setup {
     padding: 18px 26px 22px;
   }

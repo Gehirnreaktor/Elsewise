@@ -294,6 +294,16 @@ try {
     );
   };
   await button("Install engine").waitFor();
+  // Die Einrichtung ist ein schlichtes Formular, das Meer kommt erst auf der Startseite.
+  assert.equal(await page.locator(".waves").count(), 0);
+  await shot("first");
+  await click("Home"); // ohne Engine fuehrt das Logo zur Einrichtung
+  await button("Install engine").waitFor();
+  await page.setViewportSize({ width: 920, height: 660 });
+  await shot("small");
+  await click("Install engine");
+  await click("Continue");
+  await page.getByRole("heading", { name: "Elsewise", exact: true }).waitFor();
   // Das Punktmeer bewegt sich, und wer in Windows weniger Animationen eingestellt hat, sieht ein stehendes Bild.
   const waves = () => page.locator(".waves").evaluate((canvas) => canvas.toDataURL());
   const wavesMove = async () => {
@@ -302,21 +312,14 @@ try {
     return before !== (await waves());
   };
   assert.equal(await wavesMove(), true);
-  await shot("first");
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.waitForTimeout(100);
   assert.equal(await wavesMove(), false);
   await page.emulateMedia({ reducedMotion: "no-preference" });
-  await page.setViewportSize({ width: 920, height: 660 });
-  await shot("small");
-  // Strg+E tauscht das Formular gegen die Regler fuer das Meer und zurueck. Die Karte behaelt ihre Groesse.
+  // Strg+E tauscht den Kasten gegen die Regler fuer das Meer und zurueck.
   await page.setViewportSize({ width: 1320, height: 843 });
-  const card = page.locator(".setup");
-  const plain = await card.boundingBox();
   await page.keyboard.press("Control+e");
   await page.getByText("Ctrl+E closes").waitFor();
-  const tuned = await card.boundingBox();
-  for (const side of ["width", "height"]) assert.ok(Math.abs(tuned[side] - plain[side]) <= 1, side);
   assert.equal(await page.locator(".tune input").count(), 18);
   await page.getByLabel("height").fill("1.5");
   await page.getByLabel("tris").setChecked(true);
@@ -327,14 +330,11 @@ try {
   await click("Reset");
   assert.equal(await page.locator(".tune [data-changed]").count(), 0);
   await page.keyboard.press("Control+e");
-  await button("Install engine").waitFor();
   await page.setViewportSize({ width: 920, height: 660 });
-  await click("Install engine");
   await click("Open library");
-  // Ist die Engine installiert, fuehrt sonst kein Weg mehr zum Setup. Strg+E geht von ueberall und danach wieder zurueck.
+  // Strg+E geht von ueberall und danach wieder zurueck.
   await page.keyboard.press("Control+e");
   await page.getByLabel("height").fill("1.2");
-  await shot("tune-ready");
   await page.keyboard.press("Control+e");
   await page.locator(".pack").first().waitFor();
   await page.keyboard.press("Control+e");
@@ -1054,47 +1054,46 @@ try {
   assert.equal(await editor.locator('[data-add="warp-speed"]').count(), 0);
   await editor.getByText("warp-speed").first().waitFor(); // schon Eingetragenes bleibt stehen
   await shot("parameters");
-  // "What's new": kommt beim Start nur mit eingeschalteter Pruefung, und jede Neuigkeit nur einmal.
+  // Startseite: Elsewise beginnt hier. Nach Neuem sieht es von selbst nur mit eingeschalteter Pruefung.
   const start = async (prefs) => {
     await page.evaluate((p) => localStorage.setItem("prefs", JSON.stringify(p)), prefs);
     await page.evaluate(() => localStorage.setItem("testReady", "1")); // Engine schon installiert
     await page.reload();
-    await button("Models").waitFor();
+    await button("Open library").waitFor();
   };
-  const box = page.locator(".news__box");
-  await start({ autoUpdates: false });
+  const box = page.locator(".sea .setup");
+  await page.setViewportSize({ width: 1320, height: 843 });
+  await start({ autoUpdates: false, theme: "light" });
   await page.waitForTimeout(300);
-  assert.equal(await box.count(), 0);
+  assert.equal(await box.locator(".news__item").count(), 0);
+  await shot("home-light");
+  await click("Check now");
+  await box.getByText("Hy4.1-flash").waitFor();
   await start({ autoUpdates: true, theme: "dark" });
   await box.getByText("Basalt engine 0.12.0").waitFor();
-  await box.getByText("Hy4.1-flash").waitFor();
-  await page.setViewportSize({ width: 1320, height: 843 });
-  await shot("news");
+  await page.waitForTimeout(4000); // eine Welle fuers Bild
+  await shot("home");
   await box.getByRole("button", { name: "Install" }).click();
   await box.getByText("Installed").waitFor();
   await box.getByText("You have 0.11.0").waitFor();
   assert.deepEqual(await page.evaluate(() => window.switched), { version: "0.12.0", port: 8080 });
+  // Weg und ueber das Logo zurueck: Die Neuigkeiten sind noch da.
+  await click("Monitor");
+  await click("Home");
+  await box.getByText("You have 0.11.0").waitFor();
   await box.getByRole("button", { name: "View" }).click();
   await page.getByRole("dialog").getByText("Sample.basalt").waitFor();
   assert.equal(await page.getByLabel("Hugging Face model link").inputValue(), "jesdga/Hy4.1-flash-Basalt");
   await click("Cancel");
-  await start({ autoUpdates: true });
-  await page.waitForTimeout(300);
-  assert.equal(await box.count(), 0);
-  // Von Hand geht es immer, und ohne Netz steht da nicht "up to date".
-  await click("Settings");
-  await click("Show what's new");
-  await box.getByText("Hy4.1-flash").waitFor();
+  // Von Hand auch aus den Einstellungen, und ohne Netz steht da nicht "up to date".
   await page.setViewportSize({ width: 920, height: 660 });
-  await shot("news-small");
-  await click("Continue");
   await click("Settings");
   await page.evaluate(() => (window.offline = true));
   await click("Show what's new");
   await box.getByText("Could not check").waitFor();
   await box.getByText("GitHub: no answer in time").waitFor();
   await box.getByText("Hugging Face: no answer in time").waitFor();
-  await shot("news-offline");
+  await shot("home-offline");
   await page.evaluate(() => (window.offline = false));
   await click("Try again");
   await box.getByText("Hy4.1-flash").waitFor();
