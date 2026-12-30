@@ -837,6 +837,8 @@ async function run(name, arg) {
       });
       return { ...result, text, thinking };
     }
+    case "samplingDefaults":
+      return engine.samplingDefaults();
     case "cancelChat":
       engine.cancel();
       return;

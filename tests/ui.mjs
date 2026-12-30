@@ -158,6 +158,7 @@ try {
           case "chat":
             window.sent = arg.messages;
             window.effort = arg.effort;
+            window.sampling = arg.sampling;
             if (/brief for a coding agent/.test(arg.messages.at(-1).content)) {
               const text = "FOLDER: neon\n\n# Neon\n## Goal\nA small game.";
               window.listener({ delta: { requestId: arg.requestId, text } });
@@ -188,6 +189,8 @@ try {
                 usage: { prompt_tokens: 187, completion_tokens: 13 },
               },
             };
+          case "samplingDefaults":
+            return { data: { temperature: 1, top_p: 0.95 } };
           case "windowColors":
             window.colors = arg;
             return {};
@@ -887,6 +890,76 @@ try {
     await page.getByLabel("Maximum output tokens").inputValue(),
     "16384",
   );
+  // Parameter-Panel: Werte gelten je Modell, gehen mit der naechsten Nachricht mit und ueberstehen einen Neustart.
+  await page.setViewportSize({ width: 1280, height: 840 });
+  const panelModel = (name) =>
+    page.evaluate(
+      (id) =>
+        window.setEngine({
+          phase: "ready",
+          online: true,
+          modelId: id,
+          file: "D:\\" + id + ".basalt",
+          context: 32768,
+          port: 8080,
+          models: [{ id, file: "D:\\" + id + ".basalt", status: "loaded", context: 32768 }],
+          info: {
+            id,
+            file: "D:\\" + id + ".basalt",
+            status: "loaded",
+            reasoning: { supported_efforts: ["none", "low"], default_effort: "low" },
+          },
+        }),
+      name,
+    );
+  const reply = (label) => page.getByLabel("Reply " + label, { exact: true });
+  const sampled = async () => {
+    await page.getByLabel("Message", { exact: true }).fill("Hi");
+    await click("Send");
+    await page.waitForFunction(() => !!window.finishReply);
+    const sent = await page.evaluate(() => {
+      window.finishReply();
+      window.finishReply = null;
+      return window.sampling;
+    });
+    await button("Send").waitFor();
+    return sent;
+  };
+  await page.evaluate(() => localStorage.setItem("testReady", "1"));
+  await page.reload();
+  await panelModel("Qwen");
+  await page.getByText("+ Add new chat").click();
+  await click("Parameters");
+  await page.locator('.params input[placeholder="0.95"]').waitFor(); // Standardwert des Modells
+  assert.equal(await sampled(), undefined);
+  await reply("Temperature").fill("0.7");
+  await reply("Top K").fill("40");
+  await reply("Stop").fill("END, \\n\\n");
+  assert.deepEqual(await sampled(), { temperature: 0.7, top_k: 40, stop: "END, \\n\\n" });
+  await shot("params");
+  await click("Switch theme");
+  await shot("params-dark");
+  await click("Switch theme");
+  await page.setViewportSize({ width: 920, height: 660 });
+  // Auch mit langem Promptnamen und Reasoning bleibt Send neben dem Panel sichtbar.
+  await page.evaluate(() => (window.systems = [{ name: "reviewer-long-name", text: "x".repeat(900) }]));
+  await page.getByText("+ Add new chat").click();
+  await page.getByLabel("System prompt", { exact: true }).waitFor();
+  const right = (el) => el.evaluate((node) => node.getBoundingClientRect().right);
+  assert.ok((await right(button("Send"))) <= (await right(page.locator(".chat"))));
+  await shot("params-small");
+  await page.setViewportSize({ width: 1280, height: 840 });
+  await panelModel("Gemma");
+  assert.equal(await reply("Temperature").inputValue(), "");
+  await page.reload();
+  await panelModel("Qwen");
+  await page.getByText("+ Add new chat").click();
+  assert.equal(await reply("Temperature").inputValue(), "0.7");
+  await click("Reset");
+  assert.equal(await reply("Temperature").inputValue(), "");
+  assert.equal(await page.evaluate(() => Object.keys(JSON.parse(localStorage.getItem("prefs")).sampling).length), 0);
+  await click("Close parameters");
+  assert.equal(await page.locator(".params").count(), 0);
   // "What's new": kommt beim Start nur mit eingeschalteter Pruefung, und jede Neuigkeit nur einmal.
   const start = async (prefs) => {
     await page.evaluate((p) => localStorage.setItem("prefs", JSON.stringify(p)), prefs);

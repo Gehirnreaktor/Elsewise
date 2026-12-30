@@ -22,6 +22,7 @@ import {
   phases,
 } from "./common";
 import { Chat } from "./chat";
+import { Params } from "./params";
 import { Models, Setup } from "./models";
 import { Settings, Monitor } from "./system";
 import { ConfigEditor } from "./config";
@@ -646,15 +647,25 @@ function App() {
           opened={() => setNewProject(null)}
         />
         {page === "Monitor" && <Monitor {...shared} samples={samples} />}
-        <Chat
-          {...shared}
-          chat={chat}
-          setChat={setChat}
-          saving={saving}
-          incoming={incoming}
-          setStreaming={setStreaming}
-          visible={page === "Chat"}
-        />
+        <div className="chatPage" hidden={page !== "Chat"}>
+          <Chat
+            {...shared}
+            chat={chat}
+            setChat={setChat}
+            saving={saving}
+            incoming={incoming}
+            setStreaming={setStreaming}
+            visible={page === "Chat"}
+          />
+          {prefs.params && (
+            <Params
+              {...{ prefs, setPrefs, run }}
+              engine={e}
+              name={modelName(e.info)}
+              close={() => setPrefs({ params: false })}
+            />
+          )}
+        </div>
         {idea && (
           <Idea
             {...{ chat, prefs, run, incoming }}

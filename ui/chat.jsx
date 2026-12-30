@@ -217,6 +217,7 @@ function folding({ messages, summaries = [] }, opened) {
 export function Chat({
   s,
   prefs,
+  setPrefs,
   go,
   run,
   notice,
@@ -302,7 +303,8 @@ export function Chat({
       notice("Load with Vision enabled or start a new chat.");
       return;
     }
-    const messages = toHistory(seen, e.context, prefs.maxTokens);
+    const sampling = prefs.sampling?.[e.file]; // eigene Werte dieses Modells aus dem Panel, siehe params.jsx
+    const messages = toHistory(seen, e.context, sampling?.max_tokens ?? prefs.maxTokens);
     // Mit der ersten Frage steht der System-Prompt fest: entweder der gewaehlte oder der aus den Einstellungen, nie beide.
     const own = chat.messages.length ? chat.system : chosen || { name: "", text: prefs.prompt };
     const instructions = systemOf({ system: own }, prefs);
@@ -354,6 +356,7 @@ export function Chat({
           messages,
           maxTokens: prefs.maxTokens,
           temperature: prefs.temperature,
+          sampling,
           effort,
         },
         true,
@@ -603,9 +606,10 @@ export function Chat({
               </>
             )}
             <IconBtn
-              title="Chat settings"
+              title="Parameters"
               name="sliders"
-              onClick={() => go("Settings")}
+              active={!!prefs.params}
+              onClick={() => setPrefs({ params: !prefs.params })}
             />
             <span className="small">
               {ready && e.context

@@ -343,7 +343,7 @@ export function Settings({ s, run, prefs, setPrefs, notice, showNews }) {
               <strong>Maximum output tokens</strong>
               <p>
                 Includes reasoning. Basalt limits replies to the available
-                context.
+                context. The Parameters panel can set it per model.
               </p>
             </div>
             <input
@@ -361,7 +361,10 @@ export function Settings({ s, run, prefs, setPrefs, notice, showNews }) {
           <div className="formrow">
             <div>
               <strong>Temperature</strong>
-              <p>Overrides API temperature in Elsewise chat only.</p>
+              <p>
+                For Elsewise chat only. A value in the chat’s Parameters panel
+                takes priority.
+              </p>
             </div>
             <input
               aria-label="Temperature"

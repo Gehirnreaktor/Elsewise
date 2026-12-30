@@ -1,0 +1,11 @@
+[
+  ["temperature", "Temperature", 0, 2, 0.05, "Higher is more varied. 0 always takes the most likely token."],
+  ["top_p", "Top P", 0.000001, 1, 0.01, "Keep the most likely tokens up to this probability. 1 is off."],
+  ["top_k", "Top K", 0, 2147483647, 1, "Limit the number of candidate tokens. 0 is off."],
+  ["min_p", "Min P", 0, 1, 0.01, "Minimum probability relative to the most likely token. 0 is off."],
+  ["repetition_penalty", "Repetition penalty", 0.000001, 100, 0.05, "Above 1 discourages repetition. 1 is off."],
+  ["presence_penalty", "Presence penalty", -2, 2, 0.1, "Lowers every token that already appeared. 0 is off."],
+  ["frequency_penalty", "Frequency penalty", -2, 2, 0.1, "Lowers tokens more the more often they appeared. 0 is off."],
+  ["seed", "Seed", 0, 2147483647, 1, "Fixes the random draw. Not every model repeats a reply exactly."],
+  ["max_tokens", "Max tokens", 1, 1048576, 1, "Longest reply, including reasoning."]
+]

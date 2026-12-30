@@ -10,6 +10,7 @@ const { apiDefaults, aliases, prepare } = require("./api.cjs");
 
 const { serverStatus, chatTarget } = require("./status.cjs");
 const { forStart } = require("./own-config.cjs");
+const { request } = require("./sampling.cjs");
 
 function inspect(file) {
   function header(name) {
@@ -613,7 +614,18 @@ class Engine {
     terminate(child);
     this.clearKey();
   }
-  async chat({ messages, maxTokens, temperature, effort }, emit) {
+  // Die Standardwerte des Chat-Modells, fuer die grauen Zahlen im Panel. /props nennt einen davon anders als die Anfrage.
+  async samplingDefaults() {
+    const res = await fetch(this.url + "/props?model=" + encodeURIComponent(this.state.modelId), {
+      headers: this.headers,
+      signal: AbortSignal.timeout(4000),
+      redirect: "error",
+    });
+    if (!res.ok) throw Error("Basalt returned HTTP " + res.status);
+    const { repeat_penalty, ...params } = (await res.json()).default_generation_settings.params;
+    return { ...params, repetition_penalty: repeat_penalty };
+  }
+  async chat({ messages, maxTokens, temperature, effort, sampling }, emit) {
     if (
       this.refreshOp ||
       !this.state.online ||
@@ -636,6 +648,7 @@ class Engine {
         throw new Error("Enter a temperature between 0 and 2.");
       body.temperature = temperature;
     }
+    Object.assign(body, request(sampling)); // Werte aus dem Panel gehen vor
     if (
       effort &&
       this.state.info?.reasoning?.supported_efforts?.includes(effort)
