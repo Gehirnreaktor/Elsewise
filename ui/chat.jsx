@@ -85,8 +85,7 @@ const Reply = ({ text }) =>
 // Neuer Wert: eine Zeile [Text, Erklaerung] dazu, sie erscheint als eigenes Feld.
 function Stats({ m }) {
   const number = (n) => n.toLocaleString("en-US");
-  const { prompt_tokens: read, completion_tokens: written } = m.usage || {};
-  const used = read + written;
+  const written = m.usage?.completion_tokens;
   const values = [
     m.tokensPerSecond > 0 && [
       m.tokensPerSecond.toFixed(1) + " tok/s" + (m.average ? " overall" : ""),
@@ -95,10 +94,6 @@ function Stats({ m }) {
     written >= 0 && [number(written) + " tokens", "Length of this reply, including reasoning"],
     m.firstToken && ["first token " + m.firstToken + " s", "Time until the model started to answer"],
     m.seconds && ["total " + m.seconds + " s", "Time for the whole reply"],
-    used > 0 && [
-      "context " + number(used) + (m.context ? ` / ${number(m.context)} (${Math.round((used / m.context) * 100)} %)` : ""),
-      "How much of the context this chat fills after this reply",
-    ],
   ].filter(Boolean);
   return (
     <span className="stats">
@@ -110,10 +105,22 @@ function Stats({ m }) {
     </span>
   );
 }
+// Wie voll der Kontext ist. Das meldet die Engine mit jeder Antwort, also gilt der Stand der letzten.
+function Context({ messages, size }) {
+  const usage = messages.findLast((m) => m.usage)?.usage;
+  const used = usage ? usage.prompt_tokens + usage.completion_tokens : 0;
+  const text = "context " + (used > 0 ? `${format(used)} / ${format(size)} (${Math.round((used / size) * 100)} %)` : format(size));
+  // Im schmalen Fenster ist der Text abgeschnitten, deshalb steht er noch einmal im Tooltip.
+  return (
+    <span className="small contextUse" title={text + (used > 0 ? "\nUsed after the last reply" : "\nLongest conversation in tokens")}>
+      {text}
+    </span>
+  );
+}
 // memo: Waehrend das Modell schreibt, kommt bei jedem Bild ein neuer Stand. Neu gezeichnet wird nur die Nachricht, die sich
 // geaendert hat. Das klappt nur, wenn auch copy und retry dieselben bleiben, siehe "latest" in Chat.
 // Eine zusammengefasste Frage ist zugeklappt (folded): Sie zeigt nur eine Zeile, ihre Antwort ist versteckt.
-const Message = memo(function Message({ m, index, number, copy, retry, folded, toggle, summary, summaryTitle, undo }) {
+const Message = memo(function Message({ m, index, number, copy, retry, folded, toggle, summary, summaryTitle, undo, jump, top }) {
   const user = m.role === "user";
   return (
     <article className={user ? "user" : "assistant"} hidden={!user && folded} data-folded={folded || undefined}>
@@ -185,6 +192,12 @@ const Message = memo(function Message({ m, index, number, copy, retry, folded, t
           </span>
         )}
         {!user && !m.pending && <Stats m={m} />}
+        {!user && !m.pending && (
+          <span className="jumps">
+            <IconBtn name="arrow-up" title="Jump to the question" size={16} onClick={() => jump(index - 1)} />
+            <IconBtn name="arrow-top" title="Jump to the top" size={16} onClick={top} />
+          </span>
+        )}
       </div>
     </article>
   );
@@ -255,6 +268,9 @@ export function Chat({
   setStreaming,
   incoming,
   visible,
+  systems,
+  setSystems,
+  system,
 }) {
   const [draft, setDraft] = useState(""),
     [image, setImage] = useState(null),
@@ -266,9 +282,8 @@ export function Chat({
     place = useRef(0), // wo die Ansicht zuletzt stand
     jumped = useRef(false);
   const [overview, setOverview] = useState(0); // Hoehe der Uebersicht, 0 ist zu
-  const [systems, setSystems] = useState([]), // System-Prompts aus dem Ordner prompts/system: [{ name, text }]
-    [system, setSystem] = useState(""); // Name des gewaehlten, leer heisst: der aus den Einstellungen
   const chosen = systems.find((p) => p.name === system);
+  const prompt = chat.messages.length ? chat.system : chosen; // was in diesem Chat gilt
   const [picked, setPicked] = useState(null); // Topics, die gerade zusammengefasst werden, siehe summary.jsx
   const [opened, setOpened] = useState([]); // aufgeklappte Fragen, die zusammengefasst sind
   const [current, setCurrent] = useState(0); // Stelle der Frage, die gerade zu lesen ist, fuer die Uebersicht
@@ -457,6 +472,10 @@ export function Chat({
         .querySelector(".question")
         .animate([{ color: "var(--st-accent-text)" }, {}], { duration: 1200, easing: "ease-in" });
     },
+    top: () => {
+      if (scroller.current.scrollTop > 0) follow.current = false;
+      scroller.current.scrollTop = 0;
+    },
     retry: () => latest.current.send(true),
     undo: (id) => latest.current.undo(id),
     toggle: (index) => setOpened((list) => (list.includes(index) ? list.filter((i) => i !== index) : [...list, index])),
@@ -507,13 +526,18 @@ export function Chat({
                     " on this PC."
                   : "Your messages stay on this PC."
                 : choosing
-                  ? "Pick a model above. It loads when you send a message."
+                  ? "Pick a model in the panel on the right. It loads when you send a message."
                   : running(e)
                     ? "You can follow the engine log in Monitor."
                     : s.ready
                       ? "Load a Basalt model to start a local chat."
                       : "Install the engine to start a local chat."}
             </p>
+            {choosing && !prefs.params && (
+              <Btn icon="models" onClick={() => setPrefs({ params: true })}>
+                Show models
+              </Btn>
+            )}
             {!ready && !choosing && (
               <Btn
                 variant="primary"
@@ -542,6 +566,8 @@ export function Chat({
                 undo={actions.undo}
                 number={m.role === "user" ? questions(chat.messages, i) : 0}
                 copy={actions.copy}
+                jump={actions.jump}
+                top={actions.top}
                 retry={
                   i === chat.messages.length - 1 &&
                   m.role === "assistant" &&
@@ -605,7 +631,7 @@ export function Chat({
               ready
                 ? "Message Basalt…"
                 : choosing
-                  ? "Choose a chat model above"
+                  ? "Choose a chat model first"
                   : "Load a model to send a message"
             }
             aria-label="Message"
@@ -648,33 +674,18 @@ export function Chat({
               active={!!prefs.params}
               onClick={() => setPrefs({ params: !prefs.params })}
             />
-            <span className="small">
-              {ready && e.context
-                ? e.context.toLocaleString() + " context"
-                : "Local chat"}
-            </span>
+            {ready && e.context ? (
+              <Context messages={chat.messages} size={e.context} />
+            ) : (
+              <span className="small">Local chat</span>
+            )}
             <div className="spacer" />
-            {!chat.messages.length
-              ? systems.length > 0 && (
-                  <select
-                    aria-label="System prompt"
-                    title={chosen?.text || "The system prompt from Settings"}
-                    value={chosen ? system : ""}
-                    onChange={(ev) => setSystem(ev.target.value)}
-                  >
-                    <option value="">Prompt · Standard</option>
-                    {systems.map(({ name, text }) => (
-                      <option key={name} value={name}>
-                        Prompt · {name} (~{format(estimate(text))} tokens)
-                      </option>
-                    ))}
-                  </select>
-                )
-              : chat.system?.name && (
-                  <span className="small" title={chat.system.text}>
-                    Prompt · {chat.system.name}
-                  </span>
-                )}
+            {/* Gewaehlt wird der Prompt im Panel. Ist es zu, soll man trotzdem sehen, dass ein eigener gilt. */}
+            {!prefs.params && prompt?.name && (
+              <span className="small" title={prompt.text}>
+                Prompt · {prompt.name}
+              </span>
+            )}
             {ready && opts.length > 0 && (
               <select
                 aria-label="Reasoning effort"
@@ -685,7 +696,9 @@ export function Chat({
                   Reasoning · {e.info?.reasoning?.default_effort || "Auto"}
                 </option>
                 {opts.map((o) => (
-                  <option key={o}>{o}</option>
+                  <option key={o} value={o}>
+                    Reasoning · {o}
+                  </option>
                 ))}
               </select>
             )}

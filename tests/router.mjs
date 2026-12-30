@@ -235,6 +235,7 @@ try {
   await side("B");
   await ask("B");
   await click("+ Add new chat");
+  await click("Parameters"); // das Modell waehlt man im Panel
   assert.equal(await page.getByLabel("Elsewise chat model").inputValue(), "A");
   await page.getByLabel("Message", { exact: true }).fill("Hello");
   await click("Send");

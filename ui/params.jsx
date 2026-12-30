@@ -1,4 +1,5 @@
-// params.jsx: das Panel rechts vom Chat. Oben (Reply) steht, wie das Modell antwortet, ab der naechsten Nachricht.
+// params.jsx: das Panel rechts vom Chat. Ganz oben waehlt man das Modell und den System-Prompt.
+// Darunter (Reply) steht, wie das Modell antwortet, ab der naechsten Nachricht.
 // Unten (Model) steht, wie es geladen wird. Das wirkt erst nach dem Neuladen.
 //
 // Jedes Modell hat seine eigenen Werte: prefs.sampling = { "D:\\...\\Modell.basalt": { temperature: 0.7 } }.
@@ -6,7 +7,8 @@
 // Genauso ist es unten, nur in prefs.profiles: { context: 32768, kv: "int8", drafter: "mtp" }.
 import { useEffect, useState } from "react";
 import fields from "../desktop/sampling.json";
-import { IconBtn } from "./common";
+import { Icon, modelLabels, modelName, phases, running } from "./common";
+import { estimate, format } from "./summary.mjs";
 
 export const contexts = [2, 4, 8, 16, 32, 64, 128, 256, 512, 1024]; // in K
 export const formats = ["fp16", "int8", "fp8", "nvfp4", "f32", "k8v4", "k8v5"];
@@ -94,7 +96,69 @@ function Load({ engine, items, prefs, setPrefs, run, notice, fail, streaming }) 
   );
 }
 
-export function Params({ engine, items, name, prefs, setPrefs, run, notice, fail, streaming, close }) {
+// Das Modell fuer den Chat. Laeuft noch keines, fuehrt ein Knopf zur Seite "Models".
+function ModelPick({ engine: e, run, go, streaming }) {
+  if (!e.online)
+    return (
+      <button className="modelpick row" onClick={() => go("Models")}>
+        <Icon name="models" size={16} />
+        <span className="crop grow">{running(e) ? phases[e.phase] : "Choose model"}</span>
+        <Icon name="chevron" size={14} />
+      </button>
+    );
+  return (
+    <select
+      aria-label="Elsewise chat model"
+      className="modelpick"
+      title={e.file}
+      value={e.modelId || ""}
+      disabled={streaming || e.refreshing}
+      onChange={(ev) => run("selectChat", ev.target.value)}
+    >
+      {!e.modelId && (
+        <option value="" disabled>
+          Choose chat model
+        </option>
+      )}
+      {e.models.map((row) => (
+        <option key={row.id} value={row.id} disabled={["starting", "failed", "unloading"].includes(row.status)}>
+          {modelName(row)}
+          {row.status !== "loaded" && " · " + modelLabels[row.status]}
+        </option>
+      ))}
+    </select>
+  );
+}
+
+// Der System-Prompt. Mit der ersten Frage steht er fest, danach zeigt das Feld nur noch, welcher gilt.
+function PromptPick({ chat, systems, system, setSystem }) {
+  const started = chat.messages.length > 0;
+  const list = !started ? systems : chat.system?.name ? [chat.system] : [];
+  if (!list.length) return null;
+  const chosen = started ? list[0] : list.find((p) => p.name === system);
+  return (
+    <section>
+      <label title={started ? "Fixed since the first message" : chosen?.text || "The system prompt from Settings"}>
+        <span>Prompt</span>
+        <select
+          aria-label="System prompt"
+          disabled={started}
+          value={chosen?.name || ""}
+          onChange={(ev) => setSystem(ev.target.value)}
+        >
+          <option value="">Standard</option>
+          {list.map(({ name, text }) => (
+            <option key={name} value={name}>
+              {name} (~{format(estimate(text))} tokens)
+            </option>
+          ))}
+        </select>
+      </label>
+    </section>
+  );
+}
+
+export function Params({ engine, items, prefs, setPrefs, run, go, notice, fail, streaming, chat, systems, system, setSystem }) {
   const { file, modelId } = engine;
   const loaded = engine.info?.status === "loaded";
   const [auto, setAuto] = useState({}); // Standardwerte des Modells, so wie Basalt sie meldet
@@ -137,11 +201,9 @@ export function Params({ engine, items, name, prefs, setPrefs, run, notice, fail
   return (
     <aside className="params" aria-label="Parameters">
       <div className="params__head">
-        <strong className="grow crop" title={file}>
-          {file ? name : "No model"}
-        </strong>
-        <IconBtn name="x" size={16} title="Close parameters" onClick={close} />
+        <ModelPick {...{ engine, run, go, streaming }} />
       </div>
+      <PromptPick {...{ chat, systems, system, setSystem }} />
       {!file ? (
         <p className="small">Load a model to set its values.</p>
       ) : (

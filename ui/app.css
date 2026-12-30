@@ -875,9 +875,16 @@ code {
 .params__head {
   display: flex;
   align-items: center;
-  height: 44px;
-  padding: 0 6px 0 14px;
+  padding: 10px 14px;
   border-bottom: 1px solid var(--st-line);
+}
+.params .modelpick {
+  width: 100%;
+  max-width: none;
+  height: 32px;
+  padding: 0 10px;
+  color: var(--st-ink);
+  font: 600 13px var(--st-font);
 }
 .params > p {
   padding: 0 14px;
@@ -1021,7 +1028,14 @@ code {
   color: var(--st-ink-muted);
 }
 .st-composer__bar > .small {
-  flex: none;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.contextUse {
+  color: var(--st-warn-text);
+  font-variant-numeric: tabular-nums;
 }
 .chat {
   flex: 1;
@@ -1234,6 +1248,11 @@ article {
 .meta .st-btn {
   height: 28px;
   width: 28px;
+}
+/* Ganz rechts: zurueck zur Frage und zum Anfang */
+.jumps {
+  display: flex;
+  margin-left: auto;
 }
 /* Fragen haben ihren Knopf oben, die leere Zeile faellt weg. */
 .user .meta {
@@ -1747,10 +1766,6 @@ article {
 }
 .apiLaunch p {
   margin: 0;
-}
-select.modelpick {
-  color: var(--st-ink);
-  text-overflow: ellipsis;
 }
 @media (max-width: 1050px) {
   .apiHint {

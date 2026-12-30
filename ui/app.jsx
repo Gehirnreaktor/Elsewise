@@ -17,7 +17,6 @@ import {
   LoadingBar,
   liveModel,
   modelName,
-  modelLabels,
   running,
   phases,
 } from "./common";
@@ -78,6 +77,9 @@ function App() {
   const [chat, setChat] = useState(empty),
     [history, setHistory] = useState([]),
     [streaming, setStreaming] = useState(false);
+  // Gewaehlt wird im Panel (params.jsx), gebraucht beim Senden (chat.jsx). Deshalb steht beides hier, ueber den zweien.
+  const [systems, setSystems] = useState([]), // System-Prompts aus dem Ordner prompts/system: [{ name, text }]
+    [system, setSystem] = useState(""); // Name des gewaehlten, leer heisst: der aus den Einstellungen
   const [samples, record] = useState([]),
     [toast, setToast] = useState(""),
     [error, fail] = useState("");
@@ -505,45 +507,8 @@ function App() {
                       : "Preferences"}
           </strong>
           <div className="headerslot" ref={setHeaderSlot} />
-          {page === "Chat" ? (
-            e.online ? (
-              <select
-                aria-label="Elsewise chat model"
-                className="modelpick"
-                value={e.modelId || ""}
-                disabled={streaming || e.refreshing}
-                onChange={(ev) => run("selectChat", ev.target.value)}
-              >
-                {!e.modelId && (
-                  <option value="" disabled>
-                    Choose chat model
-                  </option>
-                )}
-                {e.models.map((row) => (
-                  <option
-                    key={row.id}
-                    value={row.id}
-                    disabled={["starting", "failed", "unloading"].includes(
-                      row.status,
-                    )}
-                  >
-                    {modelName(row)}{row.status !== "loaded" && " · " + modelLabels[row.status]}
-                  </option>
-                ))}
-              </select>
-            ) : (
-              <button className="modelpick row" onClick={() => go("Models")}>
-                <Icon name="models" size={16} />
-                <span className="crop">
-                  {active ? phases[e.phase] : "Choose model"}
-                </span>
-                <Icon name="chevron" size={14} />
-              </button>
-            )
-          ) : (
-            // Links unten steht der Zustand auch. Auf der Agent-Seite reicht das.
-            !["Monitor", "Agent", "Models", "Download models", "Config editor", "Settings"].includes(page) && <Status engine={e} />
-          )}
+          {/* Links unten steht der Zustand auch. Auf diesen Seiten reicht das. */}
+          {!["Chat", "Monitor", "Agent", "Models", "Download models", "Config editor", "Settings"].includes(page) && <Status engine={e} />}
           {page === "Chat" && chat.messages.some((m) => m.role === "assistant" && m.text) && (
             <Btn
               size="sm"
@@ -654,14 +619,13 @@ function App() {
             incoming={incoming}
             setStreaming={setStreaming}
             visible={page === "Chat"}
+            {...{ systems, setSystems, system }}
           />
           {prefs.params && (
             <Params
-              {...{ prefs, setPrefs, run, notice, fail, streaming }}
+              {...{ prefs, setPrefs, run, go, notice, fail, streaming, chat, systems, system, setSystem }}
               engine={e}
               items={s.library.items}
-              name={modelName(e.info || { file: e.file, id: e.modelId })}
-              close={() => setPrefs({ params: false })}
             />
           )}
         </div>

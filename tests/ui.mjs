@@ -440,7 +440,9 @@ try {
   const stats = await page.locator(".stats").innerText();
   assert.match(stats, /13 tokens/);
   assert.match(stats, /first token \d+\.\d\d s/);
-  assert.match(stats, /context 200/);
+  // Wie voll der Kontext ist, steht unten beim Eingabefeld. Unter der Antwort geht es zurueck zur Frage und zum Anfang.
+  assert.doesNotMatch(stats, /context/);
+  await page.locator(".st-composer").getByText(/^context 200 \/ [\d,]+ \(\d+ %\)$/).waitFor();
   // Code ist eingefaerbt, und der Text bleibt dabei vollstaendig.
   assert.equal(await page.locator(".markdown pre .code-kw").innerText(), "const");
   assert.equal(await page.locator(".markdown pre .code-num").innerText(), "1");
@@ -684,6 +686,7 @@ try {
   })();
   await standard.fill("From settings");
   await click("+ Add new chat");
+  await click("Parameters"); // gewaehlt wird im Panel
   assert.equal(await choice.count(), 0); // ohne Dateien gibt es nichts zu waehlen
   await page.evaluate(() => {
     window.systems = [{ name: "code", text: "Only code." }];
@@ -693,6 +696,10 @@ try {
   await shot("system-prompt");
   await ask("One");
   assert.deepEqual(await systemSent(), ["Only code."]);
+  // Nach der ersten Frage steht er fest. Ist das Panel zu, steht er beim Eingabefeld.
+  assert.deepEqual([await choice.inputValue(), await choice.isDisabled()], ["code", true]);
+  assert.equal(await page.locator(".st-composer").getByText("Prompt · code").count(), 0);
+  await click("Parameters");
   await page.locator(".st-composer").getByText("Prompt · code").waitFor();
   await page.evaluate(() => (window.systems = [{ name: "code", text: "Changed" }]));
   await setStandard("Changed too");
@@ -700,7 +707,9 @@ try {
   assert.deepEqual(await systemSent(), ["Only code."]);
   // Ohne Wahl gilt der aus den Einstellungen, ebenfalls fest ab der ersten Frage.
   await click("+ Add new chat");
+  await click("Parameters");
   await choice.selectOption("");
+  await click("Parameters");
   await ask("Three");
   assert.deepEqual(await systemSent(), ["Changed too"]);
   await setStandard("Later");
@@ -948,6 +957,18 @@ try {
   await click("Parameters");
   await page.locator('.params input[placeholder="0.95"]').waitFor(); // Standardwert des Modells
   assert.equal(await sampled(), undefined);
+  // Die Pfeile unter der Antwort: zum Anfang des Chats und zur Frage davor.
+  await sampled();
+  const scrolled = () => page.locator(".scroll").evaluate((el) => el.scrollTop);
+  await page.setViewportSize({ width: 1280, height: 600 });
+  assert.ok((await scrolled()) > 0);
+  await page.getByLabel("Jump to the top").last().click();
+  assert.equal(await scrolled(), 0);
+  await page.getByLabel("Jump to the question").last().click();
+  assert.ok((await scrolled()) > 0);
+  await page.setViewportSize({ width: 1280, height: 840 });
+  // Das Reasoning-Feld sagt auch nach der Auswahl, was es ist.
+  assert.deepEqual(await page.getByLabel("Reasoning effort").locator("option").allInnerTexts(), ["Reasoning · low", "Reasoning · none", "Reasoning · low"]);
   await reply("Temperature").fill("0.7");
   await reply("Top K").fill("40");
   await reply("Stop").fill("END, \\n\\n");
@@ -1031,9 +1052,9 @@ try {
   assert.equal(await button("Reload model").count(), 0);
   await click("Dismiss");
   await panelModel("Gemma"); // hier laesst Basalt keine Wahl
-  await page.locator(".params__head").getByText("Gemma").waitFor();
+  assert.equal(await page.getByLabel("Elsewise chat model").inputValue(), "Gemma");
   assert.deepEqual(await choices("Drafter"), ["", "off"]);
-  await click("Close parameters");
+  await click("Parameters");
   assert.equal(await page.locator(".params").count(), 0);
   // Config editor: Die Parameterliste kommt von der aktiven Engine und wechselt mit ihr.
   await page.evaluate(() => {
