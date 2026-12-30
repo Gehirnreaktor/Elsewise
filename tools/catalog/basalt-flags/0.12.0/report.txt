@@ -1,0 +1,27 @@
+BASALT-UPDATE-BERICHT  Version 0.12.0  (2026-12-30)
+Geprüft wird gegen die Hilfetexte; 'OK' heißt nicht, dass Basalt garantiert startet.
+
+DEINE CONFIG  (own_config.json gegen Basalt 0.12.0)
+  Ergebnis: 0 Fehler, 0 Warnungen, 0 Hinweise, 0 automatische Korrekturen
+  Keine Widersprüche zu den Hilfetexten gefunden.
+
+ÄNDERUNGEN 0.11.0 -> 0.12.0
+  Server-Optionen (basalt serve --help)
+    keine Änderungen
+  Engine-Flags (basalt --help)
+    ENTFERNT  --control-vector-layer-range
+    ENTFERNT  --control-vector-scaled
+    ENTFERNT  --cvec-dir
+    ENTFERNT  --cvec-mode
+    NEU       --adapter  FILE[,...]
+    NEU       --late-edit-checkpoint  
+    GEÄNDERT  --conversation-cache-park-mode: Default: written from the session when the RAM tier cannot hold its image or RAM cannot admit it, else as a whole image -> None
+    GEÄNDERT  --kv-resident: Platzhalter: N -> N|host|auto; Werte: +[auto, host] -[]
+    GEÄNDERT  --prompt-cache-every: Default: 0: off -> 0:
+    nur Beschreibung geändert: --drafter, --expert-profile-save, --kv, --kv-disk, --pool-affinity, --pool-workers, --prefill
+
+KATALOG FÜR DEN EDITOR  (Basalt 0.12.0 -> D:\Dev\Elsewise\ui\editor)
+  Geschrieben: catalog_server.js, catalog_engine.js, catalog_model.js  (server 41, engine 48, model 34)
+  Ignoriert (catalog_meta.json): 76 Flags
+  Ohne 'def' in catalog_meta.json (Startwert beim Hinzufügen ist neutral: 0 / leer / aus): pool-workers
+  Katalog und Basalt-Hilfe passen zusammen.

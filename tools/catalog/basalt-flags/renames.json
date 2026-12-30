@@ -1,5 +1,11 @@
 {
   "_hinweis": "Nur sicher bekannte Fälle eintragen. 'renamed': alter Key -> neuer Key; 'removed': Keys, die es nicht mehr gibt (werden in der korrigierten Kopie gelöscht).",
   "renamed": {},
-  "removed": []
+  "removed": [
+    "control-vector",
+    "control-vector-scaled",
+    "control-vector-layer-range",
+    "cvec-mode",
+    "cvec-dir"
+  ]
 }

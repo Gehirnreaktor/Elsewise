@@ -63,10 +63,6 @@
     "turn-token",
     "tail-role-token",
     "no-prompt-skip",
-    "control-vector-scaled",
-    "control-vector-layer-range",
-    "cvec-mode",
-    "cvec-dir",
     "vision-external",
     "vision-exe",
     "dmtp-weights",
@@ -407,6 +403,11 @@
       "scope": "E",
       "group": "Conversation cache",
       "def": 16384
+    },
+    "late-edit-checkpoint": {
+      "scope": "E",
+      "group": "Conversation cache",
+      "def": false
     },
     "prompt-cache-root": {
       "scope": "E",
@@ -834,21 +835,12 @@
       "scope": "E",
       "group": "Filters, stability & RoPE"
     },
-    "control-vector-scaled": {
-      "scope": "E",
-      "group": "Control vector"
-    },
-    "control-vector-layer-range": {
-      "scope": "E",
-      "group": "Control vector"
-    },
-    "cvec-mode": {
-      "scope": "E",
-      "group": "Control vector"
-    },
-    "cvec-dir": {
-      "scope": "E",
-      "group": "Control vector"
+    "adapter": {
+      "scope": "M",
+      "group": "Adapter (LoRA, control vector)",
+      "type": "x",
+      "def": "",
+      "desc": "a LoRA adapter or a control vector that this model always runs with. A file or PEFT folder, for example D:/lora/style.gguf, or JSON with options: {\"file\": \"D:/lora/style.gguf\", \"scale\": 0.8}. Options: scale (1 by default, not 0), layers [first, last], mode add or project and decode-only true (control vectors only). A list [..., ...] adds several up. Replaces the control-vector and cvec settings of Basalt 0.11.0"
     },
     "vision-external": {
       "scope": "E",
