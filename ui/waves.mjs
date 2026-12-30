@@ -105,7 +105,7 @@ export function createWaves(ctx, look = sea) {
   let flow = 40,
     clock = 0,
     wave = -1,
-    wait = 1.5;
+    wait = look.pause;
 
   function draw() {
     if (W < 2 || H < 2) return; // Groesse steht noch nicht fest oder das Bild ist gerade ausgeblendet

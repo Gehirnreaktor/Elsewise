@@ -50,7 +50,7 @@ test("the spray flows evenly through the whole wave", async () => {
   // Dasselbe Meer mit und ohne Gischt. Was mehr gemalt wird, sind die Teilchen.
   const count = (spray) => {
     const { ctx, seen } = paper();
-    const waves = createWaves(ctx, { ...sea, yaw: -40, run: 6, pause: 9, spray });
+    const waves = createWaves(ctx, { ...sea, yaw: -40, run: 6, pause: 1.5, spray });
     waves.resize(1600, 900);
     const dots = [];
     for (let i = 0; i < 450; i++) {
