@@ -190,6 +190,7 @@ try {
               },
             };
           case "refreshApi":
+            if (window.refuse) return { error: window.refuse };
             window.refreshed = arg;
             state.engine = { ...state.engine, profiles: arg.profiles };
             update();
@@ -1004,7 +1005,19 @@ try {
   assert.equal(await button("Reload model").count(), 0);
   await setting("Drafter").selectOption("");
   await button("Reload model").waitFor();
+  // Scheitert das Laden, stehen wieder die laufenden Werte im Panel. Bei anderen Fehlern bleibt die Auswahl.
+  await page.evaluate(() => (window.refuse = "Wait for the current reply to finish."));
+  await click("Reload model");
+  await page.getByText("Wait for the current reply to finish.").waitFor();
+  assert.equal(await setting("Drafter").inputValue(), "");
+  await page.evaluate(() => (window.refuse = "Previous API settings restored. The model did not load: no dmtp section"));
+  await click("Reload model");
+  await page.getByText("no dmtp section").waitFor();
+  assert.equal(await setting("Drafter").inputValue(), "mtp");
+  assert.equal(await button("Reload model").count(), 0);
+  await click("Dismiss");
   await panelModel("Gemma"); // hat nur einen Drafter
+  await page.locator(".params__head").getByText("Gemma").waitFor();
   assert.deepEqual(await choices("Drafter"), ["", "off"]);
   await click("Close parameters");
   assert.equal(await page.locator(".params").count(), 0);

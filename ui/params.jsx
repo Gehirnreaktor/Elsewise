@@ -16,21 +16,29 @@ const drafters = (file) => (/qwen4[^\\/]*35b[^\\/]*$/i.test(file) ? ["dmtp", "df
 const size = (n) => (n > 0 ? n / 1024 + "K" : n);
 
 // Wie das Modell geladen wird. "Default" heisst: der gemeinsame Wert von der Seite "Models".
-function Load({ engine, prefs, setPrefs, run, notice, streaming }) {
+function Load({ engine, prefs, setPrefs, run, notice, fail, streaming }) {
   const { file, applied, refreshing } = engine;
   const values = prefs.profiles?.[file] || {};
   const running = engine.profiles?.[file] || {};
   const changed = keys.some((key) => values[key] !== running[key]);
-  const set = (key, value) => {
-    const { [key]: old, ...rest } = values;
-    const next = value === "" ? rest : { ...rest, [key]: value };
+  const save = (next) => {
     const profiles = { ...prefs.profiles, [file]: next };
     if (!Object.keys(next).length) delete profiles[file];
     setPrefs({ profiles });
   };
+  const set = (key, value) => {
+    const { [key]: old, ...rest } = values;
+    save(value === "" ? rest : { ...rest, [key]: value });
+  };
   const reload = async () => {
     // "applied" sind die gemeinsamen Werte, mit denen die API laeuft. So aendert sich hier nur, was im Panel steht.
-    if (await run("refreshApi", { ...applied, profiles: prefs.profiles || {} })) notice("Model settings applied");
+    try {
+      if (await run("refreshApi", { ...applied, profiles: prefs.profiles || {} }, true)) notice("Model settings applied");
+    } catch (error) {
+      // Laeuft wieder mit den alten Werten: Dann gehoeren sie auch ins Panel, sonst scheitert der naechste Start daran.
+      if (error.message.startsWith("Previous API settings restored")) save(running);
+      fail(error.message);
+    }
   };
   const row = (key, label, help, shared, options) => (
     <label title={help} data-set={key in values || undefined}>
@@ -84,7 +92,7 @@ function Load({ engine, prefs, setPrefs, run, notice, streaming }) {
   );
 }
 
-export function Params({ engine, name, prefs, setPrefs, run, notice, streaming, close }) {
+export function Params({ engine, name, prefs, setPrefs, run, notice, fail, streaming, close }) {
   const { file, modelId } = engine;
   const loaded = engine.info?.status === "loaded";
   const [auto, setAuto] = useState({}); // Standardwerte des Modells, so wie Basalt sie meldet
@@ -166,7 +174,7 @@ export function Params({ engine, name, prefs, setPrefs, run, notice, streaming, 
           <h2>
             Model <small>needs a reload</small>
           </h2>
-          <Load {...{ engine, prefs, setPrefs, run, notice, streaming }} />
+          <Load {...{ engine, prefs, setPrefs, run, notice, fail, streaming }} />
         </section>
       )}
     </aside>

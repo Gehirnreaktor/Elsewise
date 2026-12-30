@@ -659,7 +659,7 @@ function App() {
           />
           {prefs.params && (
             <Params
-              {...{ prefs, setPrefs, run, notice, streaming }}
+              {...{ prefs, setPrefs, run, notice, fail, streaming }}
               engine={e}
               name={modelName(e.info || { file: e.file, id: e.modelId })}
               close={() => setPrefs({ params: false })}

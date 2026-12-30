@@ -151,6 +151,11 @@ function available(port) {
     test.listen(port, "127.0.0.1", () => test.close(ok));
   });
 }
+// Der Grund steht nicht in den letzten Zeilen des Logs, dort meldet Basalt nur noch das Ende. Also danach suchen.
+function loadError(logs) {
+  const line = logs.findLast((text) => / did not load: /.test(text));
+  return line && "The model did not load: " + line.split(" did not load: ").slice(1).join(" did not load: ").slice(0, 600);
+}
 // Basalt's own wording names command-line flags that Studio does not show.
 function explain(message) {
   if (/exceeds the context window/.test(message))
@@ -358,6 +363,7 @@ class Engine {
           residentId: null,
           loadingId: null,
           error:
+            loadError(this.logs) ||
             "Basalt exited (" +
             code +
             "). " +
@@ -507,14 +513,24 @@ class Engine {
           resume.key,
           resume,
         );
-        const until = Date.now() + 90000;
+        // Die API antwortet schon, waehrend das Modell noch laedt. Gelungen ist es erst, wenn das Modell da ist,
+        // das vorher geladen war. Das Laden selbst darf beliebig lange dauern, "Stop" bricht es ab.
+        const target = () => this.state.models?.find((m) => m.id === resume.residentId);
+        let until = Date.now() + 90000;
         while (
           !this.state.online ||
-          this.state.phase === "starting" ||
+          ["starting", "loading"].includes(this.state.phase) ||
+          (target() && target().status !== "loaded") ||
           this.state.models?.every((m) => m.status === "failed")
         ) {
           check();
           if (!this.child) throw Error(this.state.error || "Basalt exited.");
+          if (target()?.status === "failed") {
+            const reason = loadError(this.logs) || target().error || "The model did not load.";
+            this.closeProcess(); // der Server lebt noch, aber ohne das Modell
+            throw Error(reason);
+          }
+          if (this.state.phase === "loading") until = Date.now() + 90000;
           if (Date.now() > until)
             throw Error(
               "Basalt is still starting. Check Monitor for progress.",
@@ -529,6 +545,7 @@ class Engine {
         if (this.child) throw error;
         // A rejected startup config should not leave a working API offline.
         await restart(launch.prefs);
+        this.log("Reload failed, previous settings restored. " + error.message);
         throw Error("Previous API settings restored. " + error.message);
       }
       check();
