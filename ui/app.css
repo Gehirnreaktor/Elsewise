@@ -392,6 +392,13 @@ input:disabled {
 .sea > .page {
   position: relative; /* vor dem Meer */
 }
+/* F11: nur das Meer. Die Regler (Strg+E) bleiben, damit man sie auch im Vollbild benutzen kann. */
+.sea:fullscreen:not(:has(.tune)) {
+  cursor: none;
+}
+.sea:fullscreen:not(:has(.tune)) > .page {
+  display: none;
+}
 .sea .setup {
   width: min(100%, 480px);
   padding: 22px 26px;

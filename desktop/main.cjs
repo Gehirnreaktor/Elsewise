@@ -938,7 +938,8 @@ async function boot() {
   engine.removeKeyFile();
   Menu.setApplicationMenu(null);
   session.defaultSession.setPermissionRequestHandler(
-    (_contents, _permission, callback) => callback(false),
+    // Nur Vollbild, das braucht das Punktmeer (F11 auf der Startseite). Kamera, Standort usw. bleiben zu.
+    (_contents, permission, callback) => callback(permission === "fullscreen"),
   );
   const before = lastWindow.read(windowFile);
   const main = screen.getPrimaryDisplay();

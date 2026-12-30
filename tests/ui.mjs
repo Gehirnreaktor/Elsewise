@@ -324,6 +324,19 @@ try {
   await page.waitForTimeout(100);
   assert.equal(await wavesMove(), false);
   await page.emulateMedia({ reducedMotion: "no-preference" });
+  // F11 zeigt nur das Meer, noch einmal F11 bringt alles zurueck.
+  const full = (on) => page.waitForFunction((want) => !!document.fullscreenElement === want, on);
+  await page.keyboard.press("F11");
+  await full(true);
+  assert.equal(await page.locator(".sea .setup").isVisible(), false);
+  assert.deepEqual(
+    await page.locator(".waves").evaluate((el) => [el.clientWidth, el.clientHeight]),
+    await page.evaluate(() => [innerWidth, innerHeight]),
+  );
+  await shot("sea-full");
+  await page.keyboard.press("F11");
+  await full(false);
+  await page.locator(".sea .setup").waitFor();
   // Strg+E tauscht den Kasten gegen die Regler fuer das Meer und zurueck.
   await page.setViewportSize({ width: 1320, height: 843 });
   await page.keyboard.press("Control+e");

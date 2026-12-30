@@ -1,5 +1,5 @@
 // home.jsx: die Startseite vor dem Punktmeer. Oben steht, was es Neues gibt: Basalt-Engines und Modelle.
-import { useRef } from "react";
+import { useEffect, useRef } from "react";
 import { Btn, running } from "./common";
 import { Waves } from "./waves";
 import { Tuner, useLook } from "./tune";
@@ -31,9 +31,21 @@ const day = (time) => new Date(time).toLocaleDateString("en-US", { month: "short
 export function Home({ s, run, go, prefs, notice, news, view, showNews, tuning }) {
   // Versteckt: Strg+E tauscht den Kasten gegen die Regler fuer das Meer. Die Taste steht in app.jsx, die Regler in tune.jsx.
   const [look, setLook] = useLook();
-  const waves = useRef(null);
+  const waves = useRef(null),
+    sea = useRef(null);
+  // F11 zeigt nur das Meer, ueber den ganzen Bildschirm. Noch einmal F11 oder Esc fuehrt zurueck, Esc macht Chromium von selbst.
+  useEffect(() => {
+    function key(e) {
+      if (e.key !== "F11" || e.repeat || document.querySelector("dialog[open]")) return;
+      e.preventDefault();
+      const done = document.fullscreenElement ? document.exitFullscreen() : sea.current.requestFullscreen();
+      done.catch((error) => notice("Full screen did not work: " + error.message));
+    }
+    window.addEventListener("keydown", key);
+    return () => window.removeEventListener("keydown", key);
+  }, []);
   return (
-    <div className="sea">
+    <div className="sea" ref={sea}>
       <Waves look={look} control={waves} />
       <div className="page center">
         {/* Das Meer ist immer dunkel, also ist es der Kasten davor auch. */}
