@@ -245,14 +245,42 @@ export function Hardware({ s, run }) {
     </div>
   );
 }
-export function Checks({ checks }) {
+// Fehlt FFmpeg, bietet die Zeile gleich den Download an. Die Liste steht bei der Einrichtung und in den Einstellungen.
+function VideoOff({ message, s, run, prefs }) {
+  const missing = /no FFmpeg libraries found/i.test(message);
+  return (
+    <span title={message}>
+      {missing ? "Video input is off because FFmpeg is missing. Images and text work without it." : message}
+      {s.windows && (
+        <span className="row wrap check__more">
+          <Btn
+            size="sm"
+            variant="amber"
+            icon="download"
+            disabled={!!s.job || running(s.engine)}
+            title={running(s.engine) ? "Stop the API first" : undefined}
+            onClick={() => run("ffmpeg", prefs.port)}
+          >
+            Download FFmpeg
+          </Btn>
+          <span className="small">Optional · about 78 MB · LGPL build by BtbN on GitHub</span>
+        </span>
+      )}
+    </span>
+  );
+}
+export function Checks({ checks, s, run, prefs }) {
   if (!checks) return null;
   return (
     <div className="checklist">
       {checks.checks.map((c, i) => (
         <div className={"check " + c.status} key={i}>
           <Icon name={c.status === "ok" ? "check" : "warning"} size={16} />
-          <span>{c.message}</span>
+          {c.status !== "ok" && /^video input is off/i.test(c.message) ? (
+            <VideoOff message={c.message} {...{ s, run, prefs }} />
+          ) : (
+            <span>{c.message}</span>
+          )}
         </div>
       ))}
     </div>

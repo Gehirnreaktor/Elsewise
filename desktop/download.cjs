@@ -86,9 +86,24 @@ async function transfer(url, dest, spec, start, signal, report) {
   }
 }
 
+// Manche Quellen nennen nur die Pruefsumme. Dann sagt der Server, wie gross die Datei ist.
+async function sized(spec, signal) {
+  if (spec.bytes) return spec;
+  const response = await fetch(spec.url, {
+    method: "HEAD",
+    headers: { "Accept-Encoding": "identity" },
+    signal: AbortSignal.any([signal, AbortSignal.timeout(30000)]),
+  });
+  const bytes = Number(response.headers.get("content-length"));
+  if (!response.ok || !(bytes > 0))
+    throw new Error("Could not reach the download for " + spec.file + " (HTTP " + response.status + ").");
+  return { ...spec, bytes };
+}
+
 // The final filename only appears after a full size and SHA-256 check.
 async function download(dir, spec, signal, report) {
   await f.mkdir(dir, { recursive: true });
+  spec = await sized(spec, signal);
   const file = path.join(dir, spec.file);
   const part = file + ".part";
   const url =

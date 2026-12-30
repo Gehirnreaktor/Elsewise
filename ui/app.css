@@ -578,6 +578,13 @@ input:disabled {
 .check.warn .st-icon {
   color: var(--st-warn-text);
 }
+/* Der Download-Knopf unter der FFmpeg-Zeile */
+.check__more {
+  margin-top: 8px;
+}
+.check__more .st-icon {
+  transform: none;
+}
 .progress {
   padding: 12px 24px;
   background: var(--st-surface);

@@ -102,7 +102,7 @@ export function Settings({ s, run, prefs, setPrefs, notice, showNews }) {
             </>
           )}
           <Hardware s={s} run={run} />
-          <Checks checks={s.checks} />
+          <Checks checks={s.checks} {...{ s, run, prefs }} />
           <div className="row wrap">
             <Btn
               icon="download"

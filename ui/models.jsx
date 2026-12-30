@@ -39,7 +39,7 @@ export function Setup({ s, go, run, prefs }) {
           </p>
         </div>
         <Hardware s={s} run={run} />
-        <Checks checks={s.checks} />
+        <Checks checks={s.checks} {...{ s, run, prefs }} />
         {!s.ready && (
           <p className="small">
             Allow about 600 MB of downloads and 2 GiB of free space. Models

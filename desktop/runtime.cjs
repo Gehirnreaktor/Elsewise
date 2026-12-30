@@ -71,6 +71,37 @@ const sharedSelectors = [
         ? "uv-" + path.basename(s)
         : null,
 ];
+// FFmpeg liest Videos. Basalt kommt ohne aus, deshalb laedt Elsewise es nur auf Wunsch (Knopf in der Pruefliste).
+// Das ist die LGPL-Fassung von BtbN, auf die auch Basalts Anleitung verweist, aus dem Monats-Build November 2026. BtbN hebt
+// Monats-Builds zwei Jahre auf. Danach hier einen neueren eintragen, die Pruefsumme steht auf der Release-Seite.
+const ffmpeg = {
+  file: "FFmpeg.zip",
+  url: "https://github.com/BtbN/FFmpeg-Builds/releases/download/autobuild-2026-11-30-12-45/ffmpeg-n8.1.3-1018-g945159fc5b-win64-lgpl-shared-8.1.zip",
+  sha256: "ee25bbe9f737686b2184ff119cada3f3db3371e73d9a5839c63feaee84537d4e",
+};
+// Diese fuenf braucht Basalt, swresample ueber avcodec. Der Rest des Archivs (ffmpeg.exe usw.) bleibt weg.
+const ffmpegLibraries = ["avformat", "avcodec", "avutil", "swscale", "swresample"];
+const ffmpegLibrary = /\/bin\/((avformat|avcodec|avutil|swscale|swresample)-\d+\.dll)$/;
+const ffmpegFile = (s) => s.match(ffmpegLibrary)?.[1] ?? (/^[^/]+\/LICENSE(\.txt)?$/.test(s) ? "FFmpeg-LICENSE.txt" : null);
+// Liegt neben den Engine-Ordnern statt darin: So gilt es fuer jede Version und ueberlebt eine Reparatur.
+const ffmpegFolder = (root) => path.join(path.dirname(root), "ffmpeg");
+async function installFfmpeg(root, signal, report, spec = ffmpeg) {
+  const folder = ffmpegFolder(root),
+    fresh = folder + ".new",
+    cache = folder + ".download";
+  const archive = await download(cache, spec, signal, report);
+  report("Unpacking " + spec.file);
+  await fs.promises.rm(fresh, { recursive: true, force: true });
+  await fs.promises.mkdir(fresh, { recursive: true });
+  await extract(archive, fresh, ffmpegFile, signal);
+  const names = await fs.promises.readdir(fresh);
+  const missing = ffmpegLibraries.filter((library) => !names.some((name) => name.startsWith(library + "-")));
+  if (missing.length) throw new Error("The FFmpeg archive has no " + missing.join(", ") + ".");
+  // Erst wenn alles da ist, ersetzt der neue Ordner den alten.
+  await fs.promises.rm(folder, { recursive: true, force: true });
+  await fs.promises.rename(fresh, folder);
+  await fs.promises.rm(cache, { recursive: true, force: true }).catch(() => {});
+}
 const bin = (root) =>
   path.join(
     root,
@@ -98,7 +129,8 @@ const childOptions = (root) => ({
     PYTHONPATH: "",
     PYTHONHOME: "",
     VIRTUAL_ENV: "",
-    PATH: path.join(root, "bin") + path.delimiter + process.env.PATH,
+    // Basalt sucht FFmpeg neben basalt.exe und dann der Reihe nach im PATH.
+    PATH: [path.join(root, "bin"), ffmpegFolder(root), process.env.PATH].join(path.delimiter),
   },
 });
 function terminate(child) {
@@ -292,6 +324,7 @@ module.exports = {
   childOptions,
   terminate,
   install,
+  installFfmpeg,
   doctor,
   hardware,
 };

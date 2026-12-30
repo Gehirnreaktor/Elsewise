@@ -37,6 +37,10 @@ try {
       state.version = version;
       update();
     };
+    window.setChecks = (checks) => {
+      state.checks = { ok: true, checks };
+      update();
+    };
     window.setDrafters = (file, drafters) => {
       state.library.items = [{ file, name: "Test", bytes: 2 ** 34, parts: 1, drafters }];
       update();
@@ -108,6 +112,10 @@ try {
               checks: [{ status: "ok", message: "Setup complete" }],
             };
             break;
+          case "ffmpeg":
+            window.ffmpeg = arg;
+            window.setChecks([{ status: "ok", message: "video input: FFmpeg 8" }]);
+            return {};
           case "switchRuntime":
             window.switched = arg;
             state.version = arg.version;
@@ -1056,6 +1064,22 @@ try {
   assert.deepEqual(await choices("Drafter"), ["", "off"]);
   await click("Parameters");
   assert.equal(await page.locator(".params").count(), 0);
+  // Ohne FFmpeg bietet die Pruefliste den Download an, aber erst wenn die API steht.
+  await click("Settings");
+  await page.evaluate(() =>
+    window.setChecks([
+      { status: "ok", message: "RAM: 63 GiB total" },
+      { status: "warn", message: "video input is off (no FFmpeg libraries found (tried avformat-63.dll)): install FFmpeg 6, 7, 8 or 9" },
+    ]),
+  );
+  await page.getByText("Video input is off because FFmpeg is missing.").waitFor();
+  assert.equal(await button("Download FFmpeg").isDisabled(), true);
+  await page.evaluate(() => window.setEngine({ phase: "idle" }));
+  await shot("ffmpeg");
+  await click("Download FFmpeg");
+  await page.getByText("video input: FFmpeg 8").waitFor();
+  assert.equal(await page.evaluate(() => window.ffmpeg), 8080);
+  assert.equal(await button("Download FFmpeg").count(), 0);
   // Config editor: Die Parameterliste kommt von der aktiven Engine und wechselt mit ihr.
   await page.evaluate(() => {
     const item = (key) => ({ key, type: "n", def: 0, gr: "Unsorted (new)", desc: "new", o: null });

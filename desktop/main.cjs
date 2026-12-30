@@ -31,6 +31,7 @@ const {
   folderFor,
   installed,
   install,
+  installFfmpeg,
   doctor,
   hardware,
 } = require("./runtime.cjs");
@@ -527,6 +528,15 @@ async function run(name, arg) {
         checks = result;
       });
     }
+    // Laedt FFmpeg fuer Videos und prueft danach, ob Basalt es findet.
+    case "ffmpeg":
+      if (!windows) throw Error("Windows only.");
+      return work("FFmpeg", async (signal, report) => {
+        await installFfmpeg(root, signal, report);
+        signal.throwIfAborted();
+        report("Checking the driver, GPU and server");
+        checks = await doctor(root, library.dir, ["--port", String(arg)]);
+      });
     case "setup":
     case "doctor":
       return work("Basalt " + version, async (signal, report) => {
