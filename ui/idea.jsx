@@ -114,7 +114,7 @@ export function Idea({ chat, engine, prefs, run, incoming, close, created }) {
           ) : (
             <Btn onClick={close}>Cancel</Btn>
           )}
-          <Btn variant="primary" icon="tool" disabled={busy || !brief.trim() || !name.trim()} onClick={create}>
+          <Btn variant="violet" icon="tool" disabled={busy || !brief.trim() || !name.trim()} onClick={create}>
             Create project
           </Btn>
         </div>

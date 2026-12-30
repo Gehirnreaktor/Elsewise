@@ -93,7 +93,7 @@ export function Summarize({ title, history, before, engine, prefs, run, incoming
           ) : (
             <Btn onClick={close}>Cancel</Btn>
           )}
-          <Btn variant="primary" disabled={busy || !text.trim()} onClick={() => done(text.trim())}>
+          <Btn variant="violet" disabled={busy || !text.trim()} onClick={() => done(text.trim())}>
             Use summary
           </Btn>
         </div>

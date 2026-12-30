@@ -20,7 +20,7 @@ export function Icon({ name, size, className, style, }: {
 /* ------------------------------------------------------------------ button */
 type BtnProps = AriaAttributes & {
     children?: ReactNode;
-    variant?: 'primary' | 'secondary' | 'danger' | 'ghost';
+    variant?: 'primary' | 'secondary' | 'danger' | 'ghost' | 'violet' | 'amber' | 'blue';
     size?: 'sm' | 'md' | 'lg';
     icon?: IconName;
     iconRight?: IconName;

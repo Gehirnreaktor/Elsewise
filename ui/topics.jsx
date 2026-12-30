@@ -186,7 +186,7 @@ export function Topics({ messages, height, setHeight, current, jump, summarize, 
           {picked.length ? (
             <Btn
               size="sm"
-              variant="primary"
+              variant="violet"
               disabled={!!blocked}
               title={blocked || "Replace the selected questions and replies with a short summary"}
               onClick={() => {

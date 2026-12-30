@@ -56,7 +56,7 @@ export function Setup({ s, go, run, prefs }) {
           <div className="grow" />
           {ok ? (
             <Btn
-              variant="primary"
+              variant="violet"
               icon="folder-plus"
               onClick={async () => {
                 if (await run("import")) go("Models");

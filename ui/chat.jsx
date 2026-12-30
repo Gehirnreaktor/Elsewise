@@ -700,7 +700,7 @@ export function Chat({
             ) : (
               <Btn
                 icon="send"
-                variant="primary"
+                variant="blue"
                 disabled={!ready || !draft.trim()}
                 onClick={() => send()}
               >

@@ -148,7 +148,7 @@ function Actions({ editor, send }) {
       {button(["save", "Save", "Save in Elsewise"])}
       <Btn
         size="sm"
-        variant="primary"
+        variant="amber"
         title="Save, check and start the engine with this config"
         disabled={editor.busy}
         onClick={() => send("start")}

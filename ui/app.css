@@ -154,6 +154,27 @@ input:disabled {
 .st-btn--icon {
   border-radius: var(--st-r);
 }
+/* Die ruhigen Knoepfe: zarte Flaeche, Schrift in derselben Farbe. Es sind die drei Farben der Modellkacheln auf der Seite
+   "Download models" (packIcon). Benutzt wird das so: <Btn variant="violet">, "amber" oder "blue". */
+.st-btn--violet {
+  --tone: var(--st-accent-text);
+  --tone-tint: var(--st-accent-tint);
+}
+.st-btn--amber {
+  --tone: var(--st-warn-text);
+  --tone-tint: var(--st-warn-tint);
+}
+.st-btn--blue {
+  --tone: var(--st-info-text);
+  --tone-tint: var(--st-info-tint);
+}
+:is(.st-btn--violet, .st-btn--amber, .st-btn--blue) {
+  background: var(--tone-tint);
+  color: var(--tone);
+}
+:is(.st-btn--violet, .st-btn--amber, .st-btn--blue):hover:not(:disabled) {
+  background: color-mix(in srgb, var(--tone) 12%, var(--tone-tint));
+}
 .nav__brand {
   font-weight: 860;
   font-size: 20px;
@@ -904,12 +925,19 @@ code {
 .params input::placeholder {
   color: var(--st-ink-muted);
 }
+/* Eigene Werte sind gelb statt lila, Lila gibt es sonst schon genug. --own ist der Rahmen dazu. */
+.params {
+  --own: color-mix(in srgb, var(--st-warn) 40%, var(--st-line));
+}
 .params [data-set] input {
-  border-color: var(--st-accent);
-  color: var(--st-accent-text);
+  border-color: var(--own);
+  color: var(--st-warn-text);
+}
+.params .link {
+  color: var(--st-warn-text);
 }
 .params select {
-  width: 128px;
+  width: 136px;
   height: 24px;
   padding: 0 4px;
   border: 1px solid var(--st-line);
@@ -919,8 +947,65 @@ code {
   font: 12px var(--st-font-mono);
 }
 .params [data-set] select {
-  border-color: var(--st-accent);
-  color: var(--st-accent-text);
+  border-color: var(--own);
+  color: var(--st-warn-text);
+}
+/* base-select: Chromium laesst uns auch die aufgeklappte Liste gestalten. Sonst kaeme sie mit dem Hellblau von Windows. */
+.params select,
+.params select::picker(select) {
+  appearance: base-select;
+}
+.params select {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-height: 0;
+  overflow: hidden;
+  white-space: nowrap;
+}
+/* Der Pfeil liegt auf dem Text, damit ihn ein langer Name nicht hinausschiebt. */
+.params select::picker-icon {
+  content: "";
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: 20px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%238e979f' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 9L12 16L19 9'/%3E%3C/svg%3E") center / 12px no-repeat;
+  background-color: inherit;
+}
+.params :is(input, select):focus-visible {
+  outline: 1px solid var(--st-warn-text);
+  outline-offset: 0;
+}
+/* Solange die Liste offen ist, reicht die farbige Zeile darin. */
+.params select:open {
+  outline: none;
+}
+.params select::picker(select) {
+  min-width: anchor-size(width);
+  position-try-order: normal; /* nach unten, nach oben nur ohne Platz */
+  max-height: 320px;
+  margin: 2px 0;
+  padding: 0;
+  border: 1px solid var(--st-line);
+  border-radius: 0;
+  background: var(--st-bg);
+  color: var(--st-ink-muted);
+  font: 12px var(--st-font-mono);
+}
+.params option {
+  min-height: 24px;
+  padding: 0 8px;
+}
+.params option::checkmark {
+  display: none;
+}
+.params option:checked {
+  color: var(--st-warn-text);
+}
+.params option:is(:hover, :focus-visible):not(:disabled) {
+  outline: none;
+  background: var(--st-warn-tint);
+  color: var(--st-warn-text);
 }
 .params section p {
   margin: 0;
@@ -1428,6 +1513,7 @@ article {
 /* Unten links im Fenster, neben den Knoepfen */
 .idea .link {
   margin: 0 14px 0 0;
+  color: var(--st-ink-muted);
 }
 .idea .link:disabled {
   opacity: 0.45;
@@ -1890,6 +1976,10 @@ dialog:has(.idea) {
   border: 1px solid var(--st-line);
   border-radius: var(--st-r);
   font: 14px/1.55 var(--st-font);
+}
+.idea textarea:focus {
+  border-color: var(--st-accent);
+  outline: none;
 }
 .idea label {
   display: grid;
