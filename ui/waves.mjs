@@ -7,7 +7,7 @@ export const sea = {
   height: 0.3, // Wellenhoehe
   eye: 0.9, // Augenhoehe. Kleiner heisst flacherer Blick
   yaw: -33, // Blickwinkel in Grad: minus dreht die Kamera nach links, plus nach rechts (hoechstens 40)
-  fade: 0.15, // Ausblenden zum Horizont. 0: gar nicht, 1: beginnt schon weit vorne
+  fade: 0.25, // Ausblenden zum Horizont. 0: gar nicht, 1: beginnt schon weit vorne
   soft: 0, // Weichheit der Kaemme. 0 ist spitz, 1 ist rund
   speed: 1.25, // Tempo der Wellen
   dense: 0.6, // Punktdichte
@@ -16,13 +16,14 @@ export const sea = {
   run: 8, // so viele Sekunden laeuft eine
   power: 0.9, // Hoehe der Inferenzwelle
   spray: 5, // Gischt: Menge
-  rise: 1.75, // Gischt: Auftrieb
+  rise: 2, // Gischt: Auftrieb
   band: 0.65, // Breite des lila Bands
   wire: 0.75, // Drahtgitter: 0 aus, 1 volle Staerke
   tris: false, // true: Dreiecke, false: Vierecke
   mesh: 1, // Maschenweite: groesser heisst groebere Dreiecke
   line: 0.4, // Linienstaerke
 };
+
 
 const mix = (a, b, t) => a + (b - a) * t;
 const rgba = (r, g, b, a) => `rgba(${r | 0},${g | 0},${b | 0},${a.toFixed(2)})`;

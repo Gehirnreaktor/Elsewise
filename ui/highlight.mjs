@@ -155,3 +155,72 @@ export function highlight(code, language = "") {
   if (last < code.length) parts.push([null, code.slice(last)]);
   return parts;
 }
+
+// Dasselbe fuer Code, der noch waechst: Man ruft die Funktion mit jedem neuen Stand wieder auf. Was sicher fertig ist, wird
+// nicht noch einmal zerlegt. Es kommt in Stuecken zu etwa 60 Zeilen zurueck (done), und ein fertiges Stueck bleibt dieselbe
+// Liste. Daran erkennt React, dass es dort nichts zu tun gibt. "rest" ist das Ende, an dem noch geschrieben wird.
+const chunkLines = 60;
+export function createHighlighter(language = "") {
+  const { types, regex } = pattern(language.toLowerCase());
+  let text, at, done, open, lines, plain;
+  const reset = () => {
+    text = "";
+    at = 0; // bis hierhin ist alles fertig
+    done = [];
+    open = []; // fertig, aber noch kein ganzes Stueck
+    lines = 0;
+  };
+  // Haengt fertigen Text an. Ein Stueck endet nur an einem Zeilenende.
+  const add = (type, part) => {
+    if (!part) return;
+    lines += part.split("\n").length - 1;
+    const end = type === null && lines >= chunkLines ? part.lastIndexOf("\n") + 1 : 0;
+    if (!end) return void open.push([type, part]);
+    done.push([...open, [null, part.slice(0, end)]]);
+    open = end < part.length ? [[null, part.slice(end)]] : [];
+    lines = 0;
+  };
+  reset();
+  return (next) => {
+    if (!next.startsWith(text)) {
+      reset();
+      plain = false;
+    }
+    text = next;
+    // Endlose Woerter und sehr lange Bloecke bleiben einfarbig, wie oben.
+    if (!plain && (text.length > maxChars || /[\w$@:.-]{200}/.test(text.slice(Math.max(0, at - 200))))) {
+      reset();
+      text = next;
+      plain = true;
+    }
+    // Die letzten beiden Zeilen koennen sich noch aendern, zum Beispiel wird aus "foo" mit "(" dahinter eine Funktion.
+    const newline = text.lastIndexOf("\n");
+    const safe = Math.max(at, newline > 0 ? text.lastIndexOf("\n", newline - 1) + 1 : 0);
+    const rest = [];
+    let last = at,
+      sure = true;
+    const put = (type, end) => {
+      const cut = !sure ? last : type === null ? Math.max(last, Math.min(end, safe)) : end <= safe ? end : last;
+      add(type, text.slice(last, cut));
+      if (sure) at = cut;
+      if (cut < end) {
+        sure = false;
+        rest.push([type, text.slice(cut, end)]);
+      }
+      last = end;
+    };
+    if (regex && !plain) {
+      regex.lastIndex = at;
+      for (let match; (match = regex.exec(text)); ) {
+        if (!match[0]) {
+          regex.lastIndex++;
+          continue;
+        }
+        if (match.index > last) put(null, match.index);
+        put(types[match.slice(1).findIndex((group) => group !== undefined)], match.index + match[0].length);
+      }
+    }
+    if (last < text.length) put(null, text.length);
+    return { done: [...done], rest: [...open, ...rest] };
+  };
+}

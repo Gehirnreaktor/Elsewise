@@ -1,9 +1,10 @@
-import { createContext, memo, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { createContext, memo, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import Markdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { Btn, Icon, IconBtn, running, modelName } from "./common";
 import { Logo } from "./logo";
-import { highlight } from "./highlight.mjs";
+import { createHighlighter } from "./highlight.mjs";
+import { split } from "./blocks.mjs";
 import { Topics } from "./topics";
 import { Summarize, Summary } from "./summary";
 import { apply, condense, estimate, format, label, undo } from "./summary.mjs";
@@ -13,9 +14,26 @@ const plugins = [remarkGfm];
 // Message legt die Funktion oben hinein, Code holt sie unten wieder heraus.
 const Copy = createContext();
 
-// Ein Codeblock mit Farben. memo: Solange sich der Text nicht aendert, wird nichts neu berechnet.
+// Ein Stueck Code von etwa 60 Zeilen. memo: Ist es fertig, wird es nie wieder angefasst.
+const Lines = memo(function Lines({ parts }) {
+  return (
+    <span className="codelines">
+      {parts.map(([type, part], i) =>
+        type ? (
+          <span key={i} className={"code-" + type}>
+            {part}
+          </span>
+        ) : (
+          part
+        ),
+      )}
+    </span>
+  );
+});
+// Ein Codeblock mit Farben. Waechst er noch, rechnet der Highlighter nur am Ende weiter, siehe highlight.mjs.
 const Code = memo(function Code({ text, language }) {
-  const parts = useMemo(() => highlight(text, language), [text, language]);
+  const colors = useMemo(() => createHighlighter(language), [language]);
+  const { done, rest } = useMemo(() => colors(text), [colors, text]);
   const copy = useContext(Copy);
   return (
     <div className="codeblock">
@@ -25,15 +43,10 @@ const Code = memo(function Code({ text, language }) {
       </div>
       <pre>
         <code>
-          {parts.map(([type, part], i) =>
-            type ? (
-              <span key={i} className={"code-" + type}>
-                {part}
-              </span>
-            ) : (
-              part
-            ),
-          )}
+          {done.map((parts, i) => (
+            <Lines key={i} parts={parts} />
+          ))}
+          {rest.length > 0 && <Lines parts={rest} />}
         </code>
       </pre>
     </div>
@@ -52,6 +65,22 @@ const components = {
     </span>
   ),
 };
+// Eine Antwort in Abschnitten. memo: Waehrend das Modell schreibt, aendert sich nur der letzte, siehe blocks.mjs.
+const Prose = memo(function Prose({ text }) {
+  return (
+    <Markdown remarkPlugins={plugins} components={components}>
+      {text}
+    </Markdown>
+  );
+});
+const Reply = ({ text }) =>
+  split(text).map((block, i) =>
+    block.code === undefined ? (
+      <Prose key={i} text={block.text} />
+    ) : (
+      <Code key={i} text={block.code} language={block.language} />
+    ),
+  );
 // Die Messwerte unter einer fertigen Antwort. Was die Engine nicht meldet, faellt weg.
 // Neuer Wert: eine Zeile [Text, Erklaerung] dazu, sie erscheint als eigenes Feld.
 function Stats({ m }) {
@@ -114,9 +143,7 @@ const Message = memo(function Message({ m, index, number, copy, retry, folded, t
       ) : (
         <div className="markdown">
           <Copy value={copy}>
-            <Markdown remarkPlugins={plugins} components={components}>
-              {m.text}
-            </Markdown>
+            <Reply text={m.text} />
           </Copy>
         </div>
       )}
@@ -235,7 +262,8 @@ export function Chat({
   const scroller = useRef(),
     box = useRef(),
     input = useRef(),
-    follow = useRef(true),
+    follow = useRef(true), // laeuft die Ansicht mit dem Ende mit?
+    place = useRef(0), // wo die Ansicht zuletzt stand
     jumped = useRef(false);
   const [overview, setOverview] = useState(0); // Hoehe der Uebersicht, 0 ist zu
   const [systems, setSystems] = useState([]), // System-Prompts aus dem Ordner prompts/system: [{ name, text }]
@@ -288,9 +316,13 @@ export function Chat({
     window.addEventListener("focus", read);
     return () => window.removeEventListener("focus", read);
   }, [visible, chat.id]);
-  useEffect(() => {
-    if (visible && follow.current && scroller.current)
+  // useLayoutEffect laeuft, bevor das Bild auf den Schirm kommt. Mit useEffect waere der neue Text kurz zu sehen, bevor die
+  // Ansicht nachrueckt, und das Ende des Chats wuerde zittern.
+  useLayoutEffect(() => {
+    if (visible && follow.current && scroller.current) {
       scroller.current.scrollTop = scroller.current.scrollHeight;
+      place.current = scroller.current.scrollTop;
+    }
     if (visible && follow.current) track();
   }, [chat.messages, visible, overview]);
   async function send(retry = false) {
@@ -438,13 +470,18 @@ export function Chat({
         className="scroll"
         ref={scroller}
         onScroll={(ev) => {
+          const el = ev.target,
+            up = el.scrollTop < place.current - 1,
+            left = el.scrollHeight - el.clientHeight - el.scrollTop; // so weit ist es noch bis zum Ende
+          place.current = el.scrollTop;
           if (jumped.current) {
             jumped.current = false;
             return;
           }
-          const el = ev.target;
-          follow.current =
-            el.scrollTop + el.clientHeight >= el.scrollHeight - 60;
+          // Nur wer selbst nach oben scrollt, haelt die Ansicht an. Der Abstand zum Ende allein sagt das nicht: Bei einem
+          // schnellen Modell kommen zwischen zwei Bildern mehrere Zeilen dazu.
+          if (up && left > 1) follow.current = false;
+          else if (left <= 60) follow.current = true;
           track();
         }}
       >

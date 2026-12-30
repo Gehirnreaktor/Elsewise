@@ -63,3 +63,32 @@ test("awkward code does not freeze the chat", async () => {
       assert.ok(time < 1000, `${language || "generic"} needs ${Math.round(time)} ms for ${JSON.stringify(code.slice(0, 12))}`);
     }
 });
+
+test("code that is still growing gets the same colors as finished code", async () => {
+  const { highlight, createHighlighter } = await import("../ui/highlight.mjs");
+  // Nebeneinander liegender normaler Text darf anders zerteilt sein, das sieht man nicht.
+  const joined = (parts) =>
+    parts.reduce((list, [type, text]) => {
+      if (type === null && list.at(-1)?.[0] === null) list.at(-1)[1] += text;
+      else list.push([type, text]);
+      return list;
+    }, []);
+  for (const [language, sample] of Object.entries(samples)) {
+    const code = (sample + "\n").repeat(40);
+    const grow = createHighlighter(language);
+    for (let i = 0; i < code.length; i += 7) grow(code.slice(0, i));
+    const { done, rest } = grow(code);
+    assert.deepEqual(joined([...done.flat(), ...rest]), joined(highlight(code, language)), language);
+  }
+});
+
+test("finished parts of growing code stay the same objects", async () => {
+  const { createHighlighter } = await import("../ui/highlight.mjs");
+  const grow = createHighlighter("js");
+  const line = "const a = 1; // Wert\n";
+  const before = grow(line.repeat(500)).done;
+  const after = grow(line.repeat(700)).done;
+  assert.ok(before.length > 5 && after.length > before.length);
+  before.forEach((part, i) => assert.equal(after[i], part));
+  assert.deepEqual(grow("x").rest, [[null, "x"]]); // anderer Text: von vorn
+});
