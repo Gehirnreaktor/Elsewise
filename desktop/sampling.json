@@ -6,6 +6,7 @@
   ["repetition_penalty", "Repetition penalty", 0.000001, 100, 0.05, "Above 1 discourages repetition. 1 is off."],
   ["presence_penalty", "Presence penalty", -2, 2, 0.1, "Lowers every token that already appeared. 0 is off."],
   ["frequency_penalty", "Frequency penalty", -2, 2, 0.1, "Lowers tokens more the more often they appeared. 0 is off."],
+  ["penalty_last_n", "Penalty window", 0, 4096, 1, "How many recent tokens the penalties look back over. Basalt uses 64 by default."],
   ["seed", "Seed", 0, 2147483647, 1, "Fixes the random draw. Not every model repeats a reply exactly."],
   ["max_tokens", "Max tokens", 1, 1048576, 1, "Longest reply, including reasoning."]
 ]
