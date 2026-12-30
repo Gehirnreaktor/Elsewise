@@ -27,7 +27,7 @@ const extras = [
   ["import", "Import …", "Open a config file"],
   ["export", "Export …", "Save a copy of this config"],
 ];
-export function ConfigEditor({ run, prefs, visible, headerSlot, sideSlot }) {
+export function ConfigEditor({ s, run, prefs, notice, visible, headerSlot, sideSlot }) {
   const frame = useRef();
   // Was der Editor zuletzt gemeldet hat: { file, message, error, dirty, busy, selected, profiles }. Null, bis er fertig geladen ist.
   const [editor, setEditor] = useState(null);
@@ -64,6 +64,20 @@ export function ConfigEditor({ run, prefs, visible, headerSlot, sideSlot }) {
       { basaltStudio: 1, befehl, wert },
       "*",
     );
+  // Der Editor bringt eine Parameterliste mit. Sobald er laeuft, bekommt er die der aktiven Engine, und nach einem
+  // Wechsel der Engine wieder. Beim ersten Mal muss Basalt dafuer kurz starten, siehe desktop/parameters.cjs.
+  const { version, ready } = s;
+  useEffect(() => {
+    if (!editor || !ready) return;
+    let late = false;
+    run("parameters", null, true).then(
+      (list) => !late && list && send("parameters", list),
+      (err) => !late && notice("Config editor keeps its built-in parameter list. " + err.message),
+    );
+    return () => {
+      late = true;
+    };
+  }, [!!editor, version, ready]);
   // Ist die linke Leiste eingeklappt, passen dort keine Profilnamen hinein. Dann zeigt der Editor wieder seine eigene.
   const ownNav = !sideSlot;
   useEffect(() => {

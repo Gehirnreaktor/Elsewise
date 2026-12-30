@@ -36,6 +36,15 @@
   // Navigation: Auch die Liste links zeichnet Elsewise, siehe Profiles in ui/config.jsx. Das hier wirkt sofort,
   // auch waehrend gerade geprueft oder gestartet wird.
   const sofort={
+    // Die Parameterliste der aktiven Engine ersetzt die mitgelieferte aus catalog_*.js. Neu gezeichnet wird nur, wenn
+    // sich etwas unterscheidet, sonst verliert ein Feld, in dem du gerade tippst, den Cursor.
+    parameters:({version,...liste})=>{
+      $("#q").placeholder="Search parameters of Basalt "+version+" …";
+      if(["S","E","M"].every(k=>JSON.stringify(liste[k])===JSON.stringify(D[k])))return;
+      Object.assign(D,liste);
+      OV.splice(0,OV.length,...D.E.map(d=>({...d,gr:"Override · "+d.gr,ov:1}))); // wie in editor.js
+      render();
+    },
     nav:an=>document.body.classList.toggle("ownnav",an), // eigene Leiste zeigen, wenn die von Elsewise zu schmal ist
     select:wert=>{if(["S","E","J"].includes(wert)||cfg.models[wert]){sel=wert;q="";$("#q").value="";render()}},
     new:()=>$("[data-new]").click(),

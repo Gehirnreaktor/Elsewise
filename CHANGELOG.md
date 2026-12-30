@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- The Config editor lists the parameters of the active engine version, read from Basalt itself. After an engine update, new parameters appear on their own, at first in the group **Unsorted (new)**.
 - **Parameters** panel beside the chat: temperature, Top P, Top K, penalties, seed, stop texts and reply length, saved for each model. Open it with the slider icon below the message box. Changes apply from the next message.
 - The same panel sets context, KV cache format and drafter for each model. It offers only the formats the model accepts and the drafters its file contains, and **Reload model** applies them. If the model does not load with them, Elsewise goes back to the previous values and names the reason.
 - Basalt 0.12.0 is now the recommended engine. An engine you already installed stays selected. The Qwen3.6-35B-A3B pack left the download list, because Basalt 0.12.0 no longer runs it. Its successor is Qwen4-35B-A3B.

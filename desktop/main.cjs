@@ -79,6 +79,7 @@ if (process.env.HTTPS_PROXY || process.env.https_proxy) {
   });
 }
 const { adopt } = require("./adopt.cjs");
+const { parameters } = require("./parameters.cjs");
 const appData = process.env.LOCALAPPDATA || app.getPath("appData");
 const profile = path.join(appData, "Elsewise");
 adopt(path.join(appData, "Basalt Studio"), profile);
@@ -661,6 +662,8 @@ async function run(name, arg) {
         profile,
         library.items.map((m) => m.file),
       );
+    case "parameters": // Parameterliste der aktiven Engine. false: Es gibt noch keine Engine.
+      return ready && parameters(root, version);
     case "ownConfigModels":
       return library.items.map((m) => m.file);
     case "ownConfigCheck":

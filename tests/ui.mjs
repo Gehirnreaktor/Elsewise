@@ -33,6 +33,10 @@ try {
     };
     const history = new Map();
     const update = () => window.listener({ state: structuredClone(state) });
+    window.setVersion = (version) => {
+      state.version = version;
+      update();
+    };
     window.setDrafters = (file, drafters) => {
       state.library.items = [{ file, name: "Test", bytes: 2 ** 34, parts: 1, drafters }];
       update();
@@ -199,6 +203,8 @@ try {
             state.engine = { ...state.engine, profiles: arg.profiles };
             update();
             return { data: true };
+          case "parameters":
+            return { data: window.parameters ?? false };
           case "samplingDefaults":
             return { data: { temperature: 1, top_p: 0.95 } };
           case "windowColors":
@@ -1029,6 +1035,25 @@ try {
   assert.deepEqual(await choices("Drafter"), ["", "off"]);
   await click("Close parameters");
   assert.equal(await page.locator(".params").count(), 0);
+  // Config editor: Die Parameterliste kommt von der aktiven Engine und wechselt mit ihr.
+  await page.evaluate(() => {
+    const item = (key) => ({ key, type: "n", def: 0, gr: "Unsorted (new)", desc: "new", o: null });
+    window.parameters = { version: "0.13.0", S: [item("warp-speed")], E: [item("warp-core")], M: [item("model")] };
+    window.setVersion("0.13.0");
+  });
+  await click("Config editor");
+  const editor = page.frameLocator('iframe[title="Config editor"]');
+  await editor.getByPlaceholder("Search parameters of Basalt 0.13.0").fill("warp");
+  await editor.locator('[data-add="warp-speed"]').click();
+  await editor.locator('[data-k="warp-speed"]').waitFor();
+  await page.evaluate(() => {
+    window.parameters = { ...window.parameters, version: "0.14.0", S: [] };
+    window.setVersion("0.14.0");
+  });
+  await editor.getByPlaceholder("Search parameters of Basalt 0.14.0").waitFor();
+  assert.equal(await editor.locator('[data-add="warp-speed"]').count(), 0);
+  await editor.getByText("warp-speed").first().waitFor(); // schon Eingetragenes bleibt stehen
+  await shot("parameters");
   // "What's new": kommt beim Start nur mit eingeschalteter Pruefung, und jede Neuigkeit nur einmal.
   const start = async (prefs) => {
     await page.evaluate((p) => localStorage.setItem("prefs", JSON.stringify(p)), prefs);
