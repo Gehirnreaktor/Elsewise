@@ -1,12 +1,90 @@
-// params.jsx: das Panel rechts vom Chat. Es stellt ein, wie das Modell antwortet, ab der naechsten Nachricht.
+// params.jsx: das Panel rechts vom Chat. Oben (Reply) steht, wie das Modell antwortet, ab der naechsten Nachricht.
+// Unten (Model) steht, wie es geladen wird. Das wirkt erst nach dem Neuladen.
 //
 // Jedes Modell hat seine eigenen Werte: prefs.sampling = { "D:\\...\\Modell.basalt": { temperature: 0.7 } }.
 // Ein leeres Feld fehlt dort ganz. Dann gilt der Wert, der grau im Feld steht.
+// Genauso ist es unten, nur in prefs.profiles: { context: 32768, kv: "int8", drafter: "mtp" }.
 import { useEffect, useState } from "react";
 import fields from "../desktop/sampling.json";
 import { IconBtn } from "./common";
 
-export function Params({ engine, name, prefs, setPrefs, run, close }) {
+export const contexts = [2, 4, 8, 16, 32, 64, 128, 256, 512, 1024]; // in K
+export const formats = ["fp16", "int8", "fp8", "nvfp4", "f32", "k8v4", "k8v5"];
+const keys = ["context", "kv", "drafter"];
+// Nur dieses Modell bringt mehrere Drafter mit (Basalt 0.12.0). Bei allen anderen kann man ihn nur abschalten.
+const drafters = (file) => (/qwen4[^\\/]*35b[^\\/]*$/i.test(file) ? ["dmtp", "dflash2", "mtp"] : []);
+const size = (n) => (n > 0 ? n / 1024 + "K" : n);
+
+// Wie das Modell geladen wird. "Default" heisst: der gemeinsame Wert von der Seite "Models".
+function Load({ engine, prefs, setPrefs, run, notice, streaming }) {
+  const { file, applied, refreshing } = engine;
+  const values = prefs.profiles?.[file] || {};
+  const running = engine.profiles?.[file] || {};
+  const changed = keys.some((key) => values[key] !== running[key]);
+  const set = (key, value) => {
+    const { [key]: old, ...rest } = values;
+    const next = value === "" ? rest : { ...rest, [key]: value };
+    const profiles = { ...prefs.profiles, [file]: next };
+    if (!Object.keys(next).length) delete profiles[file];
+    setPrefs({ profiles });
+  };
+  const reload = async () => {
+    // "applied" sind die gemeinsamen Werte, mit denen die API laeuft. So aendert sich hier nur, was im Panel steht.
+    if (await run("refreshApi", { ...applied, profiles: prefs.profiles || {} })) notice("Model settings applied");
+  };
+  const row = (key, label, help, shared, options) => (
+    <label title={help} data-set={key in values || undefined}>
+      <span>{label}</span>
+      <select
+        aria-label={"Model " + label}
+        value={values[key] ?? ""}
+        disabled={refreshing}
+        onChange={(e) => set(key, key === "context" && Number(e.target.value) ? Number(e.target.value) : e.target.value)}
+      >
+        <option value="">Default{shared ? " · " + shared : ""}</option>
+        {/* Ein Wert, den die Liste nicht kennt, bleibt trotzdem sichtbar. */}
+        {[...new Set([...options, ...(key in values ? [values[key]] : [])])].map((value) => (
+          <option key={value} value={value}>
+            {size(value)}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+  if (engine.own)
+    return <p className="small">Runs with your own config. Change how it loads in the Config editor.</p>;
+  return (
+    <>
+      {row("context", "Context", "Longest conversation in tokens. More needs more memory.", size(prefs.context), [
+        "auto",
+        ...contexts.map((n) => n * 1024),
+      ])}
+      {row("kv", "KV cache", "How the conversation is kept in memory. Smaller formats leave room for more context.", prefs.kv, [
+        "auto",
+        ...(engine.info?.kv || formats),
+      ])}
+      {row("drafter", "Drafter", "Guesses tokens ahead to write faster. Default uses the one in the model file.", "", [
+        ...drafters(file),
+        "off",
+      ])}
+      <div className="params__foot">
+        <span>{refreshing ? "Reloading…" : changed ? "Not active yet" : "Active"}</span>
+        {changed && !refreshing && (
+          <button
+            className="link"
+            disabled={streaming || engine.busy || !engine.online}
+            title="Restarts the local API with these values"
+            onClick={reload}
+          >
+            Reload model
+          </button>
+        )}
+      </div>
+    </>
+  );
+}
+
+export function Params({ engine, name, prefs, setPrefs, run, notice, streaming, close }) {
   const { file, modelId } = engine;
   const loaded = engine.info?.status === "loaded";
   const [auto, setAuto] = useState({}); // Standardwerte des Modells, so wie Basalt sie meldet
@@ -81,6 +159,14 @@ export function Params({ engine, name, prefs, setPrefs, run, close }) {
               </button>
             )}
           </div>
+        </section>
+      )}
+      {file && (
+        <section>
+          <h2>
+            Model <small>needs a reload</small>
+          </h2>
+          <Load {...{ engine, prefs, setPrefs, run, notice, streaming }} />
         </section>
       )}
     </aside>

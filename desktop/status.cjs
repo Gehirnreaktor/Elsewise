@@ -40,6 +40,7 @@ function serverStatus(configured, snapshot) {
       error: raw?.error || raw?.message,
       context: row?.context_length || row?.meta?.n_ctx || undefined,
       reasoning: row?.reasoning,
+      kv: row?.kv?.supported, // die KV-Formate, die dieses Modell annimmt
       images: row?.architecture?.input_modalities?.includes("image") ?? false,
     };
   });

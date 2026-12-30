@@ -1,3 +1,4 @@
+import { contexts, formats } from "./params";
 import { ModelPlan } from "./plan";
 import { useState, useEffect, useRef } from "react";
 import {
@@ -256,7 +257,7 @@ export function Models({
     ["ready", "standby"].includes(s.engine.phase);
   async function refreshApi() {
     notice("");
-    if (await run("refreshApi", { context, kv, vision, ramGuard }))
+    if (await run("refreshApi", { context, kv, vision, ramGuard, profiles: prefs.profiles }))
       notice("API refreshed");
   }
   const apiFiles = s.library.items.filter((m) =>
@@ -490,7 +491,7 @@ export function Models({
                 }
               >
                 <option value="auto">Auto</option>
-                {[2, 4, 8, 16, 32, 64, 128, 256, 512, 1024].map((n) => (
+                {contexts.map((n) => (
                   <option key={n} value={n * 1024}>
                     {n}K
                   </option>
@@ -505,16 +506,7 @@ export function Models({
                 value={prefs.kv}
                 onChange={(e) => setPrefs({ kv: e.target.value })}
               >
-                {[
-                  "auto",
-                  "fp16",
-                  "int8",
-                  "fp8",
-                  "nvfp4",
-                  "f32",
-                  "k8v4",
-                  "k8v5",
-                ].map((k) => (
+                {["auto", ...formats].map((k) => (
                   <option key={k}>{k}</option>
                 ))}
               </select>

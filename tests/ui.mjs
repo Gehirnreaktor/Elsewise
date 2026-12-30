@@ -189,6 +189,11 @@ try {
                 usage: { prompt_tokens: 187, completion_tokens: 13 },
               },
             };
+          case "refreshApi":
+            window.refreshed = arg;
+            state.engine = { ...state.engine, profiles: arg.profiles };
+            update();
+            return { data: true };
           case "samplingDefaults":
             return { data: { temperature: 1, top_p: 0.95 } };
           case "windowColors":
@@ -958,6 +963,49 @@ try {
   await click("Reset");
   assert.equal(await reply("Temperature").inputValue(), "");
   assert.equal(await page.evaluate(() => Object.keys(JSON.parse(localStorage.getItem("prefs")).sampling).length), 0);
+  // Teil "Model": nur Formate, die das Modell annimmt, und wirksam erst nach "Reload model".
+  const setting = (label) => page.getByLabel("Model " + label, { exact: true });
+  const choices = (label) => setting(label).locator("option").evaluateAll((list) => list.map((o) => o.value));
+  await page.evaluate(() => {
+    const id = "Qwen4-35B-A3B-NVFP4",
+      file = "D:\\" + id + ".basalt";
+    window.setEngine({
+      phase: "ready",
+      online: true,
+      modelId: id,
+      file,
+      context: 32768,
+      port: 8080,
+      applied: { context: "auto", kv: "auto", vision: false, ramGuard: 2048 },
+      models: [{ id, file, status: "loaded", context: 32768 }],
+      info: { id, file, status: "loaded", kv: ["fp16", "int8", "nvfp4"] },
+    });
+  });
+  assert.deepEqual(await choices("KV cache"), ["", "auto", "fp16", "int8", "nvfp4"]);
+  assert.deepEqual(await choices("Drafter"), ["", "dmtp", "dflash2", "mtp", "off"]);
+  assert.equal(await button("Reload model").count(), 0);
+  await setting("KV cache").selectOption("int8");
+  await setting("Context").selectOption("32768");
+  await setting("Drafter").selectOption("mtp");
+  await page.setViewportSize({ width: 1280, height: 840 });
+  await shot("params-model");
+  await click("Switch theme");
+  await shot("params-model-dark");
+  await click("Switch theme");
+  await click("Reload model");
+  assert.deepEqual(await page.evaluate(() => window.refreshed), {
+    context: "auto",
+    kv: "auto",
+    vision: false,
+    ramGuard: 2048,
+    profiles: { "D:\\Qwen4-35B-A3B-NVFP4.basalt": { kv: "int8", context: 32768, drafter: "mtp" } },
+  });
+  await page.locator(".params").getByText("Active", { exact: true }).waitFor();
+  assert.equal(await button("Reload model").count(), 0);
+  await setting("Drafter").selectOption("");
+  await button("Reload model").waitFor();
+  await panelModel("Gemma"); // hat nur einen Drafter
+  assert.deepEqual(await choices("Drafter"), ["", "off"]);
   await click("Close parameters");
   assert.equal(await page.locator(".params").count(), 0);
   // "What's new": kommt beim Start nur mit eingeschalteter Pruefung, und jede Neuigkeit nur einmal.

@@ -32,6 +32,20 @@ test("profiles and idle unload apply independently across lazy and direct starts
   }
   assert.throws(() => config("A", { ...prefs, idleMinutes: -1 }));
 });
+test("a profile may set single values, the rest comes from the shared settings", () => {
+  const load = (B) => config("B", { ...prefs, kv: "fp16", profiles: { B } }, []).models[0];
+  const own = load({ kv: "int8", drafter: "mtp" });
+  assert.equal(own.kv, "int8");
+  assert.equal(own.drafter, "mtp");
+  assert.equal(own["max-context"], 8192);
+  assert.equal(own["ram-reserve-mib"], 2048);
+  assert.equal(load({ kv: "auto" }).kv, undefined);
+  const off = load({ drafter: "off" });
+  assert.equal(off.spec, 0);
+  assert.equal(off.drafter, undefined);
+  assert.equal(load({ context: 32768 }).drafter, undefined);
+  assert.throws(() => load({ drafter: "warp" }), /drafter/);
+});
 const { newer, transcript, portable } = require("../desktop/options.cjs");
 test("compare published versions numerically", () => {
   assert.ok(newer("1.0.9", "v1.0.10"));

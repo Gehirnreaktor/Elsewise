@@ -5,7 +5,7 @@ export function ModelPlan({ model, s, run, prefs, setPrefs, active, notice }) {
     [result, setResult] = useState(null),
     [loading, wait] = useState(false);
   const saved = prefs.profiles?.[model.file],
-    selected = saved || prefs;
+    selected = { ...prefs, ...saved };
   const devices = prefs.gpu
     .split(",")
     .map((id) => s.device?.gpus.find((g) => String(g.index) === id));
@@ -14,7 +14,8 @@ export function ModelPlan({ model, s, run, prefs, setPrefs, active, notice }) {
   function save(enabled) {
     const profiles = { ...prefs.profiles };
     const { context, kv, ramGuard, apiDefaults } = prefs;
-    if (enabled) profiles[model.file] = { context, kv, ramGuard, apiDefaults };
+    // Den Drafter gibt es nur im Panel neben dem Chat. Er bleibt, wenn man hier die gemeinsamen Werte uebernimmt.
+    if (enabled) profiles[model.file] = { ...saved, context, kv, ramGuard, apiDefaults };
     else delete profiles[model.file];
     setPrefs({ profiles });
     setResult(null);
@@ -135,7 +136,8 @@ export function ModelPlan({ model, s, run, prefs, setPrefs, active, notice }) {
               Set Context, KV cache, RAM guard and API defaults, then save them
               for this file. Profiles apply on Load and Start API, including
               model switches. Stop the API to edit a profile. Vision remains a
-              primary model setting.
+              primary model setting. The Parameters panel beside the chat sets
+              Context, KV cache and drafter one by one.
             </div>
             <div className="row wrap">
               <Btn disabled={active || loading} onClick={() => save(true)}>

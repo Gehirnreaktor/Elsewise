@@ -922,6 +922,23 @@ code {
   border-color: var(--st-accent);
   color: var(--st-accent-text);
 }
+.params select {
+  width: 128px;
+  height: 24px;
+  padding: 0 4px;
+  border: 1px solid var(--st-line);
+  border-radius: 3px;
+  background: var(--st-bg);
+  color: var(--st-ink-muted);
+  font: 12px var(--st-font-mono);
+}
+.params [data-set] select {
+  border-color: var(--st-accent);
+  color: var(--st-accent-text);
+}
+.params section p {
+  margin: 0;
+}
 .params input:invalid {
   border-color: var(--st-danger);
 }

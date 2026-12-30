@@ -70,6 +70,13 @@ function validInt(value, low, high, key) {
     throw new Error("Invalid " + key + ". Enter " + low + " to " + high + ".");
   return value;
 }
+// Womit das Modell vorausraet. "auto" oder leer: Basalt nimmt, was im Pack steckt. spec 0 schaltet das Vorausraten ab.
+function drafting(name = "auto") {
+  if (name === "auto") return {};
+  if (name === "off") return { spec: 0 };
+  if (["dmtp", "dflash2", "mtp"].includes(name)) return { drafter: name };
+  throw new Error("Invalid drafter.");
+}
 function config(file, prefs, additional = []) {
   const { gpu, context, kv, port, vision } = prefs;
   if (
@@ -111,13 +118,14 @@ function config(file, prefs, additional = []) {
     const custom = config(f, {
       ...prefs,
       profiles: null,
-      context: p.context,
-      kv: p.kv,
-      ramGuard: p.ramGuard,
-      apiDefaults: p.apiDefaults,
+      // Ein Profil muss nicht alles festlegen. Was fehlt, kommt aus den gemeinsamen Einstellungen.
+      context: p.context ?? prefs.context,
+      kv: p.kv ?? prefs.kv,
+      ramGuard: p.ramGuard ?? prefs.ramGuard,
+      apiDefaults: p.apiDefaults ?? prefs.apiDefaults,
       vision: false,
     }).models[0];
-    return { ...custom, alias: ids[i] };
+    return { ...custom, ...drafting(p.drafter), alias: ids[i] };
   });
   if (vision) models[0].vision = "dynamic";
   return {
@@ -253,6 +261,9 @@ class Engine {
       port: prefs.port,
       auth,
       applied: { context, kv, vision, ramGuard: prefs.ramGuard ?? 2048 },
+      // Fuer das Panel neben dem Chat: Weichen die Profile dort davon ab, bietet es das Neuladen an.
+      profiles: prefs.profiles,
+      own: !!prefs.own,
       refreshing: !!resume,
     };
     this.onChange();
@@ -406,7 +417,7 @@ class Engine {
       if (this.polling === token) this.polling = null;
     }
   }
-  async refreshApi({ context, kv, vision, ramGuard }) {
+  async refreshApi({ context, kv, vision, ramGuard, profiles }) {
     if (this.refreshOp || !this.child || !this.state.online || this.starting)
       throw Error("Wait for the API to be ready.");
     if (this.request) throw Error("Wait for the current reply to finish.");
@@ -421,6 +432,7 @@ class Engine {
       kv,
       vision,
       ramGuard: ramGuard ?? launch.prefs.ramGuard,
+      profiles: profiles ?? launch.prefs.profiles,
     };
     if (typeof vision !== "boolean") throw Error("Invalid Vision setting.");
     // Refuse bad options and missing files before changing the running server.
