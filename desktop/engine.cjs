@@ -193,7 +193,18 @@ function explain(message) {
         ")"
     : message;
 }
+// Werkzeug-Aufrufe kommen in Stuecken. index sagt, zu welchem Aufruf ein Stueck gehoert. id und Name stehen nur im ersten,
+// die Argumente sind JSON-Text, der erst am Ende vollstaendig ist. Deshalb wird hier nur aneinandergehaengt, nicht gelesen.
+function collect(calls, pieces) {
+  for (const { index, id, function: part } of pieces) {
+    const call = (calls[index] ??= { id: "", name: "", arguments: "" });
+    if (id) call.id = id;
+    if (part?.name) call.name = part.name;
+    call.arguments += part?.arguments || "";
+  }
+}
 // Basalt attaches decode timings to the finish chunk, before the usage-only chunk.
+// Hat das Modell Werkzeuge aufgerufen, steht im Ergebnis zusaetzlich calls: [{ id, name, arguments }].
 async function stream(response, emit) {
   let tokensPerSecond = null;
 
@@ -212,6 +223,7 @@ async function stream(response, emit) {
   let pending = "",
     reason,
     usage;
+  const calls = [];
   const decoder = new TextDecoder();
   for await (const chunk of response.body) {
     pending += decoder.decode(chunk, { stream: true });
@@ -220,7 +232,10 @@ async function stream(response, emit) {
     for (const line of lines) {
       if (!line.startsWith("data:")) continue;
       const value = line.slice(5).trim();
-      if (value === "[DONE]") return { usage, reason, tokensPerSecond };
+      // Nur bei "tool_calls" sind alle Aufrufe fertig. Bei "length" und auch bei "stop" kann der letzte abgeschnitten sein,
+      // und dann darf keiner ausgefuehrt werden.
+      if (value === "[DONE]")
+        return { usage, reason, tokensPerSecond, ...(reason === "tool_calls" && { calls }) };
       const data = JSON.parse(value);
       if (data.error)
         throw new Error(explain(String(data.error.message || data.error)));
@@ -230,6 +245,7 @@ async function stream(response, emit) {
           text: choice.delta.content || "",
           thinking: choice.delta.reasoning_content || "",
         });
+      collect(calls, choice?.delta?.tool_calls || []);
       if (choice?.finish_reason) reason = choice.finish_reason;
       if (data.usage) usage = data.usage;
       const rate = data.timings?.predicted_per_second;
