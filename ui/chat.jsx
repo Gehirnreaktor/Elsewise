@@ -540,7 +540,7 @@ export function Chat({
             )}
             {!ready && !choosing && (
               <Btn
-                variant="primary"
+                variant="violet"
                 icon={running(e) ? "activity" : s.ready ? "models" : "engine"}
                 onClick={() =>
                   go(running(e) ? "Monitor" : s.ready ? "Models" : "Setup")

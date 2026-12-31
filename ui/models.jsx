@@ -66,7 +66,7 @@ export function Setup({ s, go, run, prefs }) {
             </Btn>
           ) : (
             <Btn
-              variant="primary"
+              variant="violet"
               icon={s.ready ? "refresh" : "download"}
               disabled={!!s.job || running(s.engine)}
               onClick={() => run(s.ready ? "doctor" : "setup", prefs.port)}
@@ -265,7 +265,7 @@ export function Models({
       </Btn>
     ) : (
       <Btn
-        variant="primary"
+        variant="violet"
         size="sm"
         icon="play"
         disabled={active || (busy && !s.job?.model)}
@@ -421,7 +421,7 @@ export function Models({
             <Btn
               type="submit"
               size="sm"
-              variant="primary"
+              variant="violet"
               disabled={!link.trim() || looking}
             >
               {looking ? "Checking…" : "Find packs"}
@@ -527,7 +527,7 @@ export function Models({
             <Btn
               size="sm"
               icon="refresh"
-              variant={dirty ? "primary" : "secondary"}
+              variant={dirty ? "violet" : "secondary"}
               title={
                 active
                   ? "Apply these settings by restarting the local API on the same port"
@@ -821,7 +821,7 @@ export function Models({
                   checkingCache ||
                   needsSpace
                 }
-                variant="primary"
+                variant="violet"
                 onClick={() => {
                   if (owned(choice)) showLibrary();
                   else run("download", id(choice));

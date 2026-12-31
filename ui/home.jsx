@@ -110,7 +110,7 @@ function WhatsNew({ s, run, prefs, news, view, showNews }) {
           ) : (
             <Btn
               size="sm"
-              variant="primary"
+              variant="violet"
               disabled={!!s.job || running(s.engine)}
               title={running(s.engine) ? "Stop the API before you switch the engine" : undefined}
               onClick={() => run("switchRuntime", { version: engine, port: prefs.port })}

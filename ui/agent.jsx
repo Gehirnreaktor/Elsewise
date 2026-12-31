@@ -174,7 +174,7 @@ export function Agent({ run, model, visible, headerSlot, sideSlot, incoming, new
             <div className="grow" />
             <Btn onClick={() => setAsking(null)}>Stay here</Btn>
             <Btn
-              variant="primary"
+              variant="violet"
               onClick={() => {
                 setAsking(null);
                 start(asking, { resume: true, replace: true });
@@ -205,7 +205,7 @@ export function Agent({ run, model, visible, headerSlot, sideSlot, incoming, new
                 <Btn size="sm" onClick={() => start(session.folder)}>
                   New session
                 </Btn>
-                <Btn size="sm" variant="primary" onClick={() => start(session.folder, { resume: true })}>
+                <Btn size="sm" variant="violet" onClick={() => start(session.folder, { resume: true })}>
                   Continue session
                 </Btn>
               </>
@@ -227,7 +227,7 @@ export function Agent({ run, model, visible, headerSlot, sideSlot, incoming, new
               It asks before it runs a command or changes a file outside that folder. A command you allow can reach your
               whole PC.
             </p>
-            <Btn variant="primary" icon="folder" onClick={add}>
+            <Btn variant="violet" icon="folder" onClick={add}>
               Choose folder and start Pi
             </Btn>
           </div>

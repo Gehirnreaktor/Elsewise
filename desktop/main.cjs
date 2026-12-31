@@ -946,8 +946,8 @@ async function boot() {
   const displays = [main, ...screen.getAllDisplays().filter((display) => display.id !== main.id)];
   win = new BrowserWindow({
     // So gross ist das Fenster beim ersten Start. Danach gilt, wie es zuletzt war (window.cjs).
-    width: 1920,
-    height: 1080,
+    width: 1500,
+    height: 900,
     ...lastWindow.place(before, displays.map((display) => display.workArea)),
     minWidth: 920,
     minHeight: 660,

@@ -47,7 +47,7 @@ export function Tuner({ look, setLook, launch, run, notice }) {
         </Btn>
         <div className="grow" />
         <Btn
-          variant="primary"
+          variant="violet"
           icon="copy"
           onClick={async () => {
             if (await run("copy", seaCode(look))) notice("Values copied");

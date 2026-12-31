@@ -60,7 +60,7 @@ export function StartApi({ s, prefs, run, go }) {
   ).length;
   return (
     <Btn
-      variant="primary"
+      variant="violet"
       icon="play"
       size="sm"
       disabled={
