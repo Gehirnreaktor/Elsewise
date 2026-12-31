@@ -12,7 +12,6 @@ import {
   IconBtn,
   mark,
   Dialog,
-  Status,
   Progress,
   LoadingBar,
   liveModel,
@@ -507,8 +506,6 @@ function App() {
                       : "Preferences"}
           </strong>
           <div className="headerslot" ref={setHeaderSlot} />
-          {/* Links unten steht der Zustand auch. Auf diesen Seiten reicht das. */}
-          {!["Chat", "Monitor", "Agent", "Models", "Download models", "Config editor", "Settings"].includes(page) && <Status engine={e} />}
           {page === "Chat" && chat.messages.some((m) => m.role === "assistant" && m.text) && (
             <Btn
               size="sm"

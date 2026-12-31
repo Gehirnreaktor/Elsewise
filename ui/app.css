@@ -971,12 +971,21 @@ code {
   border-color: var(--own);
   color: var(--st-warn-text);
 }
-/* base-select: Chromium laesst uns auch die aufgeklappte Liste gestalten. Sonst kaeme sie mit dem Hellblau von Windows. */
-.params select,
-.params select::picker(select) {
+/* base-select: Chromium laesst uns auch die aufgeklappte Liste gestalten. Sonst kaeme sie mit dem Hellblau von Windows.
+   Das gilt fuer die Felder im Panel und fuer "Reasoning" beim Eingabefeld. --pick ist die Zeile, auf der man gerade steht. */
+.params {
+  --pick: var(--st-warn-tint);
+  --pick-text: var(--st-warn-text);
+}
+.st-composer {
+  --pick: var(--st-line);
+  --pick-text: var(--st-ink-muted);
+}
+:is(.params, .st-composer) select,
+:is(.params, .st-composer) select::picker(select) {
   appearance: base-select;
 }
-.params select {
+:is(.params, .st-composer) select {
   position: relative;
   display: flex;
   align-items: center;
@@ -985,7 +994,7 @@ code {
   white-space: nowrap;
 }
 /* Der Pfeil liegt auf dem Text, damit ihn ein langer Name nicht hinausschiebt. */
-.params select::picker-icon {
+:is(.params, .st-composer) select::picker-icon {
   content: "";
   position: absolute;
   inset: 0 0 0 auto;
@@ -993,15 +1002,15 @@ code {
   background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%238e979f' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 9L12 16L19 9'/%3E%3C/svg%3E") center / 12px no-repeat;
   background-color: inherit;
 }
-.params :is(input, select):focus-visible {
-  outline: 1px solid var(--st-warn-text);
+:is(.params input, .params select, .st-composer select):focus-visible {
+  outline: 1px solid var(--pick-text);
   outline-offset: 0;
 }
 /* Solange die Liste offen ist, reicht die farbige Zeile darin. */
-.params select:open {
+:is(.params, .st-composer) select:open {
   outline: none;
 }
-.params select::picker(select) {
+:is(.params, .st-composer) select::picker(select) {
   min-width: anchor-size(width);
   position-try-order: normal; /* nach unten, nach oben nur ohne Platz */
   max-height: 320px;
@@ -1013,20 +1022,30 @@ code {
   color: var(--st-ink-muted);
   font: 12px var(--st-font-mono);
 }
-.params option {
+:is(.params, .st-composer) option {
   min-height: 24px;
   padding: 0 8px;
 }
-.params option::checkmark {
+:is(.params, .st-composer) option::checkmark {
   display: none;
 }
-.params option:checked {
-  color: var(--st-warn-text);
+:is(.params, .st-composer) option:checked {
+  color: var(--pick-text);
 }
-.params option:is(:hover, :focus-visible):not(:disabled) {
+/* Unter der Maus. Mit den Pfeiltasten zaehlt der Fokus, aber nur ohne Maus in der Liste, sonst waeren zwei Zeilen markiert. */
+:is(.params, .st-composer) option:hover:not(:disabled),
+:is(.params, .st-composer) select:not(:has(option:hover)) option:focus-visible {
   outline: none;
-  background: var(--st-warn-tint);
-  color: var(--st-warn-text);
+  background: var(--pick);
+  color: var(--pick-text);
+}
+:is(.params, .st-composer) option:focus-visible {
+  outline: none;
+}
+.params select.wide {
+  width: 100%;
+  height: 28px;
+  padding: 0 8px;
 }
 .params section p {
   margin: 0;
@@ -1047,7 +1066,12 @@ code {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+/* Die Linie neben den Antworten: dasselbe Lila, aber nur zu 65 % sichtbar */
+.chat {
+  --reply-line: color-mix(in srgb, var(--st-accent) 65%, transparent);
+}
 .contextUse {
+  opacity: 0.8; /* nimmt dem Gelb das Leuchten */
   color: var(--st-warn-text);
   font-variant-numeric: tabular-nums;
 }
@@ -1116,7 +1140,7 @@ article {
 }
 .assistant {
   padding-left: 18px;
-  border-left: 2px solid var(--st-accent);
+  border-left: 2px solid var(--reply-line);
 }
 .assistant:not(:last-child) {
   margin-bottom: 22px;
@@ -1520,7 +1544,7 @@ article {
 .summary {
   margin-bottom: 18px;
   padding-left: 18px;
-  border-left: 2px dashed var(--st-accent);
+  border-left: 2px dashed var(--reply-line);
 }
 .summary .st-btn {
   width: auto;
@@ -1589,9 +1613,16 @@ article {
 }
 .st-composer select {
   min-width: 0; /* darf schmaler werden als sein Text, sonst schiebt es Send aus dem Bild */
-  font-size: 12px;
+  height: 28px;
+  padding: 0 22px 0 6px;
   border: none;
+  border-radius: 3px;
+  background: var(--st-surface);
   color: var(--st-ink-muted);
+  font: 12px var(--st-font);
+}
+.st-composer select::picker(select) {
+  font: 12px var(--st-font);
 }
 .toast {
   position: fixed;

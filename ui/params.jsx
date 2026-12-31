@@ -1,10 +1,10 @@
-// params.jsx: das Panel rechts vom Chat. Ganz oben waehlt man das Modell und den System-Prompt.
+// params.jsx: das Panel rechts vom Chat. Ganz oben waehlt man das Modell, ganz unten den System-Prompt.
 // Darunter (Reply) steht, wie das Modell antwortet, ab der naechsten Nachricht.
-// Unten (Model) steht, wie es geladen wird. Das wirkt erst nach dem Neuladen.
+// Dann (Model) steht, wie es geladen wird. Das wirkt erst nach dem Neuladen.
 //
 // Jedes Modell hat seine eigenen Werte: prefs.sampling = { "D:\\...\\Modell.basalt": { temperature: 0.7 } }.
 // Ein leeres Feld fehlt dort ganz. Dann gilt der Wert, der grau im Feld steht.
-// Genauso ist es unten, nur in prefs.profiles: { context: 32768, kv: "int8", drafter: "mtp" }.
+// Genauso ist es bei "Model", nur in prefs.profiles: { context: 32768, kv: "int8", drafter: "mtp" }.
 import { useEffect, useState } from "react";
 import fields from "../desktop/sampling.json";
 import { Icon, modelLabels, modelName, phases, running } from "./common";
@@ -138,22 +138,24 @@ function PromptPick({ chat, systems, system, setSystem }) {
   const chosen = started ? list[0] : list.find((p) => p.name === system);
   return (
     <section>
-      <label title={started ? "Fixed since the first message" : chosen?.text || "The system prompt from Settings"}>
-        <span>Prompt</span>
-        <select
-          aria-label="System prompt"
-          disabled={started}
-          value={chosen?.name || ""}
-          onChange={(ev) => setSystem(ev.target.value)}
-        >
-          <option value="">Standard</option>
-          {list.map(({ name, text }) => (
-            <option key={name} value={name}>
-              {name} (~{format(estimate(text))} tokens)
-            </option>
-          ))}
-        </select>
-      </label>
+      <h2>
+        Prompt <small>{started ? "fixed for this chat" : "for this chat"}</small>
+      </h2>
+      <select
+        aria-label="System prompt"
+        className="wide"
+        title={chosen?.text || "The system prompt from Settings"}
+        disabled={started}
+        value={chosen?.name || ""}
+        onChange={(ev) => setSystem(ev.target.value)}
+      >
+        <option value="">Standard</option>
+        {list.map(({ name, text }) => (
+          <option key={name} value={name}>
+            {name} (~{format(estimate(text))} tokens)
+          </option>
+        ))}
+      </select>
     </section>
   );
 }
@@ -203,7 +205,6 @@ export function Params({ engine, items, prefs, setPrefs, run, go, notice, fail, 
       <div className="params__head">
         <ModelPick {...{ engine, run, go, streaming }} />
       </div>
-      <PromptPick {...{ chat, systems, system, setSystem }} />
       {!file ? (
         <p className="small">Load a model to set its values.</p>
       ) : (
@@ -241,6 +242,7 @@ export function Params({ engine, items, prefs, setPrefs, run, go, notice, fail, 
           <Load {...{ engine, items, prefs, setPrefs, run, notice, fail, streaming }} />
         </section>
       )}
+      <PromptPick {...{ chat, systems, system, setSystem }} />
     </aside>
   );
 }

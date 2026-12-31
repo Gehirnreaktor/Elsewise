@@ -329,6 +329,7 @@ try {
   await page.keyboard.press("F11");
   await full(true);
   assert.equal(await page.locator(".sea .setup").isVisible(), false);
+  assert.equal(await page.getByText("No model loaded").count(), 1); // nur links unten, nicht mehr in der Kopfzeile
   assert.deepEqual(
     await page.locator(".waves").evaluate((el) => [el.clientWidth, el.clientHeight]),
     await page.evaluate(() => [innerWidth, innerHeight]),
@@ -1073,7 +1074,7 @@ try {
   assert.equal(await button("Reload model").count(), 0);
   await click("Dismiss");
   await panelModel("Gemma"); // hier laesst Basalt keine Wahl
-  assert.equal(await page.getByLabel("Elsewise chat model").inputValue(), "Gemma");
+  await page.waitForFunction(() => document.querySelector(".params select.modelpick").value === "Gemma");
   assert.deepEqual(await choices("Drafter"), ["", "off"]);
   await click("Parameters");
   assert.equal(await page.locator(".params").count(), 0);
