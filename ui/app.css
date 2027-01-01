@@ -877,6 +877,8 @@ code {
   flex: 1;
   min-height: 0;
   display: flex;
+  /* Das ruhige Gelb: eigene Werte im Panel und "context ..." unter dem Chat. Mehr Prozent leuchtet staerker. */
+  --soft-yellow: color-mix(in srgb, var(--st-warn-text) 80%, var(--st-surface));
 }
 .params {
   flex: none;
@@ -952,7 +954,7 @@ code {
 }
 .params [data-set] input {
   border-color: var(--own);
-  color: var(--st-warn-text);
+  color: var(--soft-yellow);
 }
 .params .link {
   color: var(--st-warn-text);
@@ -969,7 +971,7 @@ code {
 }
 .params [data-set] select {
   border-color: var(--own);
-  color: var(--st-warn-text);
+  color: var(--soft-yellow);
 }
 /* base-select: Chromium laesst uns auch die aufgeklappte Liste gestalten. Sonst kaeme sie mit dem Hellblau von Windows.
    Das gilt fuer die Felder im Panel und fuer "Reasoning" beim Eingabefeld. --pick ist die Zeile, auf der man gerade steht. */
@@ -1073,8 +1075,7 @@ code {
   --folder-red: color-mix(in srgb, var(--st-danger-text) 72%, var(--st-ink-muted));
 }
 .contextUse {
-  opacity: 0.8; /* nimmt dem Gelb das Leuchten */
-  color: var(--st-warn-text);
+  color: var(--soft-yellow);
   font-variant-numeric: tabular-nums;
 }
 .chat {

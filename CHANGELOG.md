@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- A click into the conversation closes the overview. Buttons and selecting text leave it open.
+- The reasoning menu lists the default level only once.
+- Changed values in the **Parameters** panel use the same calm yellow as the context display below the chat.
 - The chat keeps up with fast models. While a reply is written, only its last part is drawn again, so long code no longer slows the view down, and the view follows the end without shaking or stopping.
 - Elsewise opens with a start page in front of the sea of dots. It shows new engines and models, with **Check now** if automatic update checks are off. A click on the logo leads back to it. The first setup is a plain form.
 - The Config editor lists the parameters of the active engine version, read from Basalt itself. After an engine update, new parameters appear on their own, at first in the group **Unsorted (new)**.

@@ -752,7 +752,15 @@ try {
   // Wer selbst ans Ende scrollt, ist wieder dabei.
   await scroller.evaluate((el) => (el.scrollTop = el.scrollHeight));
   await page.waitForTimeout(100);
+  // Ein Klick in den Verlauf schliesst die Uebersicht, ein Knopf darin oder markierter Text nicht.
+  await page.getByLabel("Copy message").last().click();
+  assert.equal(await topics.isVisible(), true);
+  await page.locator(".question").last().dblclick(); // markiert ein Wort; der erste Klick davon schliesst schon
+  assert.equal(await topics.isVisible(), false);
+  await page.evaluate(() => getSelection().removeAllRanges());
   await grip.click();
+  assert.equal(await topics.isVisible(), true);
+  await page.locator(".question").last().click();
   await page.waitForTimeout(100);
   assert.equal(await topics.isVisible(), false);
   assert.equal(await atEnd(), true);
@@ -994,11 +1002,14 @@ try {
   assert.ok((await scrolled()) > 0);
   await page.setViewportSize({ width: 1280, height: 840 });
   // Das Reasoning-Feld sagt auch nach der Auswahl, was es ist.
-  assert.deepEqual(await page.getByLabel("Reasoning effort").locator("option").allInnerTexts(), ["Reasoning · low", "Reasoning · none", "Reasoning · low"]);
+  assert.deepEqual(await page.getByLabel("Reasoning effort").locator("option").allInnerTexts(), ["Reasoning · low", "Reasoning · none"]);
   await reply("Temperature").fill("0.7");
   await reply("Top K").fill("40");
   await reply("Stop").fill("END, \\n\\n");
   assert.deepEqual(await sampled(), { temperature: 0.7, top_k: 40, stop: "END, \\n\\n" });
+  // Eigene Werte haben dasselbe ruhige Gelb wie der Kontext unter dem Chat.
+  const ink = (el) => el.evaluate((node) => getComputedStyle(node).color);
+  assert.equal(await ink(reply("Temperature")), await ink(page.locator(".contextUse")));
   await shot("params");
   await click("Switch theme");
   await shot("params-dark");
@@ -1250,9 +1261,9 @@ try {
   await tick(2).click();
   await summarizeButton.click();
   await page.waitForFunction(() => window.sent.at(-1).content.startsWith("My own rules") || /^Summarize/.test(window.sent.at(-1).content));
-  const brief = await page.evaluate(() => window.sent);
-  assert.deepEqual(brief.map((m) => m.role), ["user", "assistant", "user"]);
-  assert.match(brief[1].content, /^\[Tools used: read_file notes\.md, read_file docs\/plan\.md\]/);
+  const condensed = await page.evaluate(() => window.sent);
+  assert.deepEqual(condensed.map((m) => m.role), ["user", "assistant", "user"]);
+  assert.match(condensed[1].content, /^\[Tools used: read_file notes\.md, read_file docs\/plan\.md\]/);
   await page.evaluate(() => window.finishReply());
   await page.getByRole("dialog").getByRole("button", { name: "Cancel" }).click();
   // Die Regeln fuer tools lassen sich aus den Einstellungen bearbeiten.

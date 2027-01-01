@@ -299,6 +299,8 @@ export function Chat({
   // Im leeren Chat bewegt sich das Logo: beim Laden die ganze Zeit, danach nur noch ab und zu (siehe motions.mjs).
   const loading = ["starting", "loading"].includes(e.phase);
   const logo = loading ? { motion: "loading", home: 45 } : { motion: ready ? "idle" : "still" };
+  // Die Stufen zum Denken. Die Standardstufe steht schon als erster Eintrag da, sonst gaebe es sie doppelt.
+  const standard = e.info?.reasoning?.default_effort;
   const opts = e.info?.reasoning?.supported_efforts || [];
   useEffect(() => {
     setDraft("");
@@ -509,6 +511,11 @@ export function Chat({
           else if (left <= 60) follow.current = true;
           track();
         }}
+        onClick={(ev) => {
+          // Ein Klick in den Verlauf schliesst die Uebersicht. Knoepfe tun nur das Ihre, und wer Text markiert, klickt nicht.
+          if (!overview || ev.target.closest("button, a, input, summary") || !getSelection().isCollapsed) return;
+          setOverview(0);
+        }}
       >
         {!chat.messages.length ? (
           <div className="empty welcome">
@@ -714,9 +721,9 @@ export function Chat({
                 onChange={(ev) => setEffort(ev.target.value)}
               >
                 <option value="">
-                  Reasoning · {e.info?.reasoning?.default_effort || "Auto"}
+                  Reasoning · {standard || "Auto"}
                 </option>
-                {opts.map((o) => (
+                {opts.filter((o) => o !== standard).map((o) => (
                   <option key={o} value={o}>
                     Reasoning · {o}
                   </option>
