@@ -1,7 +1,7 @@
 import { createContext, memo, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import Markdown from "react-markdown";
 import remarkGfm from "remark-gfm";
-import { Btn, Icon, IconBtn, running, modelName } from "./common";
+import { Btn, Dialog, Icon, IconBtn, running, modelName } from "./common";
 import { Logo } from "./logo";
 import { createHighlighter } from "./highlight.mjs";
 import { split } from "./blocks.mjs";
@@ -9,6 +9,7 @@ import { Topics } from "./topics";
 import { Summarize, Summary } from "./summary";
 import { apply, condense, estimate, format, label, undo } from "./summary.mjs";
 import { toHistory, withoutTools } from "./history.mjs";
+import { remove, size } from "./topic.mjs";
 import { ToolCalls } from "./toolcalls";
 
 const plugins = [remarkGfm];
@@ -109,9 +110,10 @@ function Stats({ m }) {
 }
 // Wie voll der Kontext ist. Das meldet die Engine mit jeder Antwort, also gilt der Stand der letzten.
 function Context({ messages, size }) {
-  const usage = messages.findLast((m) => m.usage)?.usage;
-  const used = usage ? usage.prompt_tokens + usage.completion_tokens : 0;
-  const text = "context " + (used > 0 ? `${format(used)} / ${format(size)} (${Math.round((used / size) * 100)} %)` : format(size));
+  const { usage, freed = 0 } = messages.findLast((m) => m.usage) || {};
+  const used = usage ? Math.max(1, usage.prompt_tokens + usage.completion_tokens - freed) : 0;
+  const about = freed ? "~" : ""; // Nach dem Loeschen ist es bis zur naechsten Antwort geschaetzt, siehe topic.mjs.
+  const text = "context " + (used > 0 ? `${about}${format(used)} / ${format(size)} (${Math.round((used / size) * 100)} %)` : format(size));
   // Im schmalen Fenster ist der Text abgeschnitten, deshalb steht er noch einmal im Tooltip.
   return (
     <span className="small contextUse" title={text + (used > 0 ? "\nUsed after the last reply" : "\nLongest conversation in tokens")}>
@@ -122,7 +124,7 @@ function Context({ messages, size }) {
 // memo: Waehrend das Modell schreibt, kommt bei jedem Bild ein neuer Stand. Neu gezeichnet wird nur die Nachricht, die sich
 // geaendert hat. Das klappt nur, wenn auch copy und retry dieselben bleiben, siehe "latest" in Chat.
 // Eine zusammengefasste Frage ist zugeklappt (folded): Sie zeigt nur eine Zeile, ihre Antwort ist versteckt.
-const Message = memo(function Message({ m, index, number, copy, retry, folded, toggle, summary, summaryTitle, undo, jump, top }) {
+const Message = memo(function Message({ m, index, number, copy, drop, retry, folded, toggle, summary, summaryTitle, undo, jump, top }) {
   const user = m.role === "user";
   const thinking = [...(m.steps || []), m].map((part) => part.thinking).filter(Boolean).join("\n\n");
   return (
@@ -139,7 +141,13 @@ const Message = memo(function Message({ m, index, number, copy, retry, folded, t
         ) : (
           "Question " + number
         )}
-        {user && <IconBtn name="copy" size={14} title="Copy message" onClick={() => copy(m.text, "Message copied")} />}
+        {user && (
+          <span className="author__tools">
+            <IconBtn name="copy" size={14} title="Copy message" onClick={() => copy(m.text, "Message copied")} />
+            {/* Ein zusammengefasstes Topic steckt noch in der Kurzfassung. Dort hilft erst "Undo". */}
+            {!m.summary && <IconBtn name="trash" size={14} title="Delete question and reply" onClick={() => drop(index)} />}
+          </span>
+        )}
       </div>
       {thinking && (
         <details className="thought">
@@ -223,6 +231,11 @@ const Message = memo(function Message({ m, index, number, copy, retry, folded, t
 });
 // Die wievielte Frage steht an dieser Stelle? Dieselbe Nummer steht in der Uebersicht.
 const questions = (messages, index) => messages.slice(0, index + 1).filter((m) => m.role === "user").length;
+// Was das Loeschen bringt, fuer das Fenster davor
+const freedBy = (messages, index) => {
+  const { total } = size(messages[index], messages[index + 1]);
+  return total ? `Frees about ${format(total)} tokens` : "";
+};
 // Der System-Prompt eines Chats. Es gilt immer genau einer: Mit der ersten Frage wird er in den Chat kopiert (chat.system) und
 // aendert sich dann nicht mehr. Nur Chats aus aelteren Versionen haben keinen eigenen, dort gilt der aus den Einstellungen.
 export const systemOf = (chat, prefs) => (chat.system ? chat.system.text : prefs.prompt).trim();
@@ -277,6 +290,8 @@ export function Chat({
   const prompt = chat.messages.length ? chat.system : chosen; // was in diesem Chat gilt
   const [picked, setPicked] = useState(null); // Topics, die gerade zusammengefasst werden, siehe summary.jsx
   const [opened, setOpened] = useState([]); // aufgeklappte Fragen, die zusammengefasst sind
+  const [dropping, setDropping] = useState(null); // Stelle der Frage, die geloescht werden soll, solange das Fenster fragt
+  const [cuts, setCuts] = useState(0); // wie oft schon geloescht wurde, siehe cut()
   const [current, setCurrent] = useState(0); // Stelle der Frage, die gerade zu lesen ist, fuer die Uebersicht
   function track() {
     // Am Ende des Chats zaehlt die letzte Frage, auch wenn sie zu kurz ist, um oben anzukommen.
@@ -459,11 +474,22 @@ export function Chat({
     setChat(next);
     saving(next);
   }
+  // Loescht ein Topic. Danach stehen alle spaeteren Nachrichten an einer anderen Stelle. Deshalb ruecken die aufgeklappten
+  // Fragen mit, und der neue key ("cuts") laesst Nachrichten und Uebersicht frisch beginnen, ohne alte Haekchen.
+  function cut() {
+    const next = remove(chat, dropping),
+      gone = chat.messages.length - next.messages.length;
+    setOpened((list) => list.filter((i) => i !== dropping).map((i) => (i > dropping ? i - gone : i)));
+    setCuts((n) => n + 1);
+    setDropping(null);
+    change(next);
+  }
   const folds = folding(chat, opened);
   latest.current = {
     send,
     run,
     notice,
+    drop: (index) => (streaming ? notice("Stop the current reply first.") : setDropping(index)),
     undo: (id) => (streaming ? notice("Stop the current reply first.") : change(undo(chat, id))),
   };
   const [actions] = useState(() => ({
@@ -486,6 +512,7 @@ export function Chat({
     },
     retry: () => latest.current.send(true),
     undo: (id) => latest.current.undo(id),
+    drop: (index) => latest.current.drop(index),
     toggle: (index) => setOpened((list) => (list.includes(index) ? list.filter((i) => i !== index) : [...list, index])),
     copy: async (text, done) => {
       if (await latest.current.run("copy", text)) latest.current.notice(done);
@@ -572,13 +599,14 @@ export function Chat({
             {chat.messages.map((m, i) => (
               <Message
                 m={m}
-                key={i}
+                key={cuts + ":" + i}
                 index={i}
                 {...folds[i]}
                 toggle={actions.toggle}
                 undo={actions.undo}
                 number={m.role === "user" ? questions(chat.messages, i) : 0}
                 copy={actions.copy}
+                drop={actions.drop}
                 jump={actions.jump}
                 top={actions.top}
                 retry={
@@ -596,7 +624,7 @@ export function Chat({
         )}
       </div>
       <Topics
-        key={chat.id}
+        key={chat.id + ":" + cuts}
         messages={chat.messages}
         height={overview}
         setHeight={setOverview}
@@ -625,6 +653,18 @@ export function Chat({
             setPicked(null);
           }}
         />
+      )}
+      {dropping !== null && (
+        <Dialog title={`Delete question ${questions(chat.messages, dropping)}?`} close={() => setDropping(null)}>
+          <p>“{chat.messages[dropping].text.slice(0, 120)}” and its reply will be deleted. The model will no longer know about them.</p>
+          <div className="row actions">
+            <Btn onClick={() => setDropping(null)}>Cancel</Btn>
+            <span className="small grow">{freedBy(chat.messages, dropping)}</span>
+            <Btn variant="danger" onClick={cut}>
+              Delete
+            </Btn>
+          </div>
+        </Dialog>
       )}
       <div className="composer">
         <div className="st-composer">

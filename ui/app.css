@@ -1165,6 +1165,9 @@ article {
 .author .st-btn:focus-visible {
   opacity: 1;
 }
+.author__tools {
+  display: flex;
+}
 /* Ueberschriften in Antworten, nicht groesser als noetig */
 .markdown h1 {
   font-size: 21px;

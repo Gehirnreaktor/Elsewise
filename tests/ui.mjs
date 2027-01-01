@@ -1280,6 +1280,45 @@ try {
   assert.match(condensed[1].content, /^\[Tools used: read_file notes\.md, read_file docs\/plan\.md\]/);
   await page.evaluate(() => window.finishReply());
   await page.getByRole("dialog").getByRole("button", { name: "Cancel" }).click();
+  // Ein Topic loeschen: Frage und Antwort gehen, die anderen ruecken nach, und die Anzeige des Kontexts wird kleiner.
+  const bin = page.getByLabel("Delete question and reply");
+  const confirm = page.getByRole("dialog").getByRole("button", { name: "Delete", exact: true });
+  const count = () => page.evaluate(() => window.saved.messages.length);
+  await topics.getByLabel("Select question 3", { exact: true }).click(); // das Haekchen darf nicht auf eine andere Frage rutschen
+  await page.locator("article.user").first().hover();
+  await shot("delete-question");
+  await bin.first().click();
+  await shot("delete-question-ask");
+  await page.getByRole("dialog").getByRole("button", { name: "Cancel" }).click();
+  assert.equal(await count(), 6);
+  await bin.first().click();
+  await confirm.click();
+  await page.waitForFunction(() => window.saved.messages.length === 4);
+  assert.equal(await page.locator(".question", { hasText: "Without a folder" }).count(), 0);
+  assert.equal(await topics.locator(".topic").count(), 2);
+  assert.equal(await topics.locator("input:checked").count(), 0);
+  await page.locator(".contextUse").getByText(/^context ~\d+ \//).waitFor();
+  await message.fill("After that");
+  await message.press("Enter");
+  await button("Stop").waitFor();
+  assert.ok(!(await page.evaluate(() => JSON.stringify(window.sent))).includes("Without a folder"));
+  await bin.first().click(); // waehrend einer Antwort geht es nicht
+  await page.getByText("Stop the current reply first.").waitFor();
+  await page.evaluate(() => window.finishReply());
+  await button("Send").waitFor();
+  await page.locator(".contextUse").getByText(/^context 200 \//).waitFor(); // wieder gemessen
+  // Alle geloescht: Der leere Chat bleibt und laesst sich umbenennen.
+  for (let left = 3; left; left--) {
+    await bin.first().click();
+    await confirm.click();
+    await page.waitForFunction((n) => window.saved.messages.length === n, (left - 1) * 2);
+  }
+  await page.getByText("What’s on your mind?").waitFor();
+  const emptied = page.locator('.navsession[aria-current="page"]');
+  await emptied.dblclick();
+  await chatName.fill("");
+  await chatName.press("Enter");
+  await emptied.getByText("Without a folder").waitFor();
   // Die Regeln fuer tools lassen sich aus den Einstellungen bearbeiten.
   await click("Settings");
   await click("tool rules");

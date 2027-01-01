@@ -277,7 +277,7 @@ function App() {
     if (title === null || title === history.find((h) => h.id === id)?.title) return;
     const saved = await run("read", id);
     if (!saved) return;
-    title ||= saved.messages[0].text.slice(0, 64);
+    title ||= saved.messages[0]?.text.slice(0, 64) || saved.title; // Ein Chat kann leer sein, wenn alle Fragen geloescht sind.
     // Die Zeit bleibt, wie sie ist. So behaelt der Chat seinen Platz in der Liste.
     if ((await run("save", { ...saved, title })) === false) return;
     setHistory((list) => list.map((h) => (h.id === id ? { ...h, title } : h)));

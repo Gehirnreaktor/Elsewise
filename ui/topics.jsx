@@ -2,7 +2,8 @@
 // Frage springt dorthin. Vorbild ist die Fragenliste im HAL-Chat. Ein Topic ist eine Frage mit ihrer Antwort.
 import { memo, useEffect, useRef, useState } from "react";
 import { Btn, Icon } from "./common";
-import { estimate, format } from "./summary.mjs";
+import { format } from "./summary.mjs";
+import { size } from "./topic.mjs";
 
 const opened = 250, // Hoehe nach einem Klick auf die Linie
   snap = 80, // darunter klappt die Uebersicht ganz zu
@@ -65,22 +66,6 @@ function search(topic, answer, query) {
   if (at < 0) return null;
   const start = Math.max(0, at - 40);
   return { ...topic, found: (start ? "…" : "") + text.slice(start, at + 160) };
-}
-// Wie viel Kontext braucht ein Topic, also Frage und Antwort zusammen? Die Laenge der Antwort zaehlt die Engine. Die Frage ist
-// geschaetzt, mit 4 Zeichen je Token, ebenso eine abgebrochene Antwort. Deshalb steht "~" davor. Bilder zaehlen nicht mit.
-function size(question, answer) {
-  if (answer?.role !== "assistant" || answer.pending) return {};
-  if (question.summary) return { summarized: true, tokens: "summarized", detail: "The model only sees the summary" };
-  const asked = estimate(question.text),
-    written = answer.usage?.completion_tokens ?? estimate(answer.text + (answer.thinking || "")),
-    tools = answer.steps?.length ? estimate(JSON.stringify(answer.steps)) : 0, // tool calls mit den gelesenen Dateien
-    total = asked + written + tools;
-  return {
-    total,
-    ready: !!answer.text, // fertig und nicht leer, laesst sich also zusammenfassen
-    tokens: "~" + format(total) + " tokens",
-    detail: `Question about ${format(asked)}, reply ${format(written)} tokens including reasoning` + (tools ? `, tool calls about ${format(tools)}` : ""),
-  };
 }
 // current ist die Stelle im Chat, die gerade oben zu lesen ist. Sie kommt aus chat.jsx, denn dort wird gescrollt.
 // summarize bekommt die markierten Topics. blocked sagt, warum das gerade nicht geht.
