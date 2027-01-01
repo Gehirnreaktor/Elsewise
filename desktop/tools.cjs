@@ -32,6 +32,27 @@ const tools = [
       return textOf(await fs.readFile(file), args.path) || "(The file is empty.)";
     },
   },
+  {
+    name: "list_files",
+    description: "List the contents of a directory in the project folder. Use it to find out which files exist before reading them.",
+    parameters: {
+      type: "object",
+      properties: {
+        path: { type: "string", description: "Path relative to the project folder, for example docs. Use '.' for the project folder itself." },
+      },
+      required: ["path"],
+      additionalProperties: false,
+    },
+    run: async (folder, args) => {
+      const max = 200; // so viele Eintraege bekommt das Modell hoechstens
+      const dir = await locate(folder, args.path);
+      const entries = await fs.readdir(dir, { withFileTypes: true });
+      const names = entries.map((entry) => (entry.isDirectory() ? entry.name + "/" : entry.name));
+      const list = names.slice(0, max).join("\n") || "(The folder is empty.)";
+      const more = names.length - max;
+      return more > 0 ? list + `\n(${more} more entries are not shown)` : list;
+    },
+  },
 ];
 
 // Macht aus dem Namen, den das Modell nennt, den echten Pfad. Alles ausserhalb des Projektordners wird abgelehnt.

@@ -7,6 +7,7 @@ const os = require("node:os");
 const path = require("node:path");
 const { run, maxRounds, maxCalls } = require("../desktop/harness.cjs");
 const { Engine } = require("../desktop/engine.cjs");
+const { toolDefinitions } = require("../desktop/tools.cjs");
 
 const call = (name, id = "call_" + name) => ({ id, name: "read_file", arguments: JSON.stringify({ path: name }) });
 const wants = (...names) => ({ reason: "tool_calls", calls: names.map((name) => call(name)) });
@@ -211,7 +212,7 @@ test("the engine runs the loop, stays busy until it ends, and cancel() stops it"
   assert.equal(busy, true);
   assert.equal(engine.request, null);
   assert.equal(bodies.length, 2);
-  assert.equal(bodies[1].tools.length, 1);
+  assert.deepEqual(bodies[1].tools, toolDefinitions());
 
   const stopped = await chat((event) => event.step && engine.cancel());
   assert.equal(stopped.reason, "stopped");

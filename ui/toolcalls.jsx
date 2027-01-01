@@ -3,7 +3,7 @@
 import { memo } from "react";
 import { target } from "../desktop/steps.cjs";
 
-const names = { read_file: "read" }; // kurzer Name in der Zeile, sonst der des Werkzeugs
+const names = { read_file: "read", list_files: "list" }; // kurzer Name in der Zeile, sonst der des Werkzeugs
 const size = (text) => {
   const bytes = new TextEncoder().encode(text).length;
   return bytes < 1024 ? bytes + " B" : (bytes / 1024).toFixed(1) + " KB";
