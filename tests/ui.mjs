@@ -183,6 +183,11 @@ try {
               await new Promise((resolve) => (window.finishReply = resolve));
               return { data: { reason: "stop", text } };
             }
+            if (/^Translate the brief/.test(arg.messages.at(-1).content)) {
+              window.translations = (window.translations || 0) + 1;
+              await new Promise((resolve) => (window.finishReply = resolve));
+              return { data: window.translated };
+            }
             if (/^(Summarize our conversation|My own rules)/.test(arg.messages.at(-1).content)) {
               const text = "Goal: a small script";
               window.listener({ delta: { requestId: arg.requestId, text } });
@@ -245,6 +250,7 @@ try {
           case "ideaPlace":
             return { data: arg?.pick ? "E:\\Neu" : "D:\\Projects" };
           case "ideaCreate":
+            if (window.taken === arg.name) return { error: "This folder already exists." };
             window.idea = arg;
             return {
               data: {
@@ -860,11 +866,33 @@ try {
   assert.equal(await page.getByLabel("Folder name").inputValue(), "neon");
   await brief.fill("# Neon\nMit Highscore");
   await shot("idea");
+  // Vor dem Anlegen wird uebersetzt. Ist die Uebersetzung unvollstaendig, entsteht kein Projekt.
+  const finishTranslation = async (reply) => {
+    await page.getByText("Translating the brief for Pi").waitFor();
+    await page.evaluate((reply) => {
+      window.translated = reply;
+      window.finishReply();
+    }, reply);
+  };
+  await page.evaluate(() => (window.taken = "neon"));
+  await click("Create project");
+  await finishTranslation({ reason: "length", text: "LANGUAGE: German\n\n# Ne" });
+  await page.getByText("No project was created").waitFor();
+  assert.equal(await page.evaluate(() => window.idea), undefined);
+  assert.equal(await brief.inputValue(), "# Neon\nMit Highscore"); // zu sehen ist weiter dein Text
+  await click("Create project");
+  await finishTranslation({ reason: "stop", text: "LANGUAGE: German\n\n# Neon\nWith a high score" });
+  // Nur der Ordnername war vergeben: Die Uebersetzung wird wiederverwendet.
+  await page.getByText("This folder already exists.").waitFor();
+  await page.evaluate(() => (window.taken = null));
   await click("Create project");
   await page.getByText("Pi is still running in Blog").waitFor();
   await click("Switch");
   await page.waitForFunction(() => window.agentStart.folder === "D:\\Projects\\neon");
-  assert.deepEqual(await page.evaluate(() => window.idea), { name: "neon", brief: "# Neon\nMit Highscore" });
+  const handed = await page.evaluate(() => window.idea);
+  assert.deepEqual([handed.name, handed.original], ["neon", "# Neon\nMit Highscore"]);
+  assert.match(handed.brief, /^# Neon\nWith a high score\n\n## Language\n.*Talk to me in German/);
+  assert.equal(await page.evaluate(() => window.translations), 2);
   await click("Stop API");
   // Laden: erst ohne Prozente, dann mit. Danach verschwindet der Balken.
   const file = "D:\\Models\\Qwen4-35B-A3B-NVFP4.basalt";

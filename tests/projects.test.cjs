@@ -45,7 +45,11 @@ test("an idea from the chat becomes a project with IDEA.md", (t) => {
   const folder = make('  Pac-Man: "Neon"? ');
   assert.equal(folder, path.join(root, "Pac-Man Neon"));
   assert.equal(fs.readFileSync(path.join(folder, "IDEA.md"), "utf8"), "# Spiel\n");
+  assert.deepEqual(fs.readdirSync(folder), ["IDEA.md"]);
   assert.deepEqual(find(profile, folder), { folder, used: false, idea: true });
+  // Uebersetzt: Pi liest IDEA.md, dein Text liegt daneben.
+  const both = create(profile, root, { name: "two", brief: "# Game", original: "# Spiel" }, home);
+  assert.deepEqual(["IDEA.md", "IDEA.original.md"].map((f) => fs.readFileSync(path.join(both, f), "utf8")), ["# Game\n", "# Spiel\n"]);
   assert.throws(() => make("Pac-Man Neon"), /already exists/);
   assert.equal(make("../../x"), path.join(root, "x")); // bleibt am gewaehlten Ort
   for (const bad of ["", "..", " . ", "con", "NUL.txt", "???"]) assert.throws(() => make(bad), /another folder name/, bad);
@@ -58,4 +62,14 @@ test("the folder name is taken from the answer of the model", async () => {
   assert.deepEqual(split("\n**FOLDER:** `a b`\r\n# A"), { name: "a b", brief: "# A" });
   assert.deepEqual(split("# Ohne Namen"), { name: "", brief: "# Ohne Namen" });
   assert.deepEqual(split("FOLDER: ha"), { name: "ha", brief: "" }); // mitten im Schreiben
+});
+test("the English brief tells Pi which language to talk in", async () => {
+  const { english, translation } = await import("../ui/idea.mjs");
+  assert.match(translation("# Spiel"), /BRIEF -----\n# Spiel\n----- END/);
+  const text = english("**LANGUAGE:** German\n\n# Game\nWith \"Neues Spiel\"");
+  assert.match(text, /^# Game\nWith "Neues Spiel"\n\n## Language\n.*Talk to me in German\. Texts in the program are in German too/);
+  assert.equal(english("LANGUAGE: English\n\n# Game"), null); // dann bleibt es beim Original
+  assert.match(english("# Game\n## Goal"), /^# Game\n## Goal\n[^]*Talk to me in the language of IDEA\.original\.md/);
+  assert.match(english("LANGUAGE: German\n\n----- BRIEF -----\n# Game\n----- END -----"), /^# Game\n\n## Language/);
+  for (const bad of ["", "LANGUAGE: German"]) assert.throws(() => english(bad), /empty/);
 });

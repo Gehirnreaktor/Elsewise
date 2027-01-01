@@ -45,7 +45,8 @@ function command(env = process.env, platform = process.platform) {
 // idea: Im Ordner liegt ein Auftrag aus dem Chat. Pi soll ihn lesen und erst einen Plan zeigen.
 const plan =
   "Read IDEA.md in this folder. It describes what I want. First show me a short plan and ask about anything that is " +
-  "unclear. Do not create or change any files until I say go. Answer in the language of IDEA.md.";
+  "unclear. Do not create or change any files until I say go. Answer in the language IDEA.md asks for. " +
+  "If it does not name one, use the language it is written in.";
 function args({ dir, model, resume, idea }) {
   // Pi kann nicht in app.asar hineinsehen. Deshalb bekommt es jedes Mal eine frische Kopie der Erweiterung.
   const extension = path.join(dir, "elsewise-pi.ts");

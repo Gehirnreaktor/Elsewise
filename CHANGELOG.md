@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **Build with Pi** shows you the brief in your language and translates it into English when you create the project. Pi still talks to you in your language, and your text stays in the folder as IDEA.original.md. Untick the box to hand it over as it is.
 - Folders for chats: **+ Add new folder** in the sidebar, then drag chats in and out. Click a folder to open or close it, double-click it to rename it. Removing a folder keeps its chats.
 - Delete a single question with its reply: point at the question and click the bin. This frees its context for the rest of the chat.
 - The **Parameters** panel shows the values behind "auto" once the model is loaded: from the model file, or else the default of Basalt. Point at a row to see where its value comes from.

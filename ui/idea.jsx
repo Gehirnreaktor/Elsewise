@@ -1,19 +1,23 @@
 // idea.jsx: das Fenster hinter "Build with Pi". Es laesst das Modell den Chat zu einem Auftrag zusammenfassen, zeigt ihn
-// zum Aendern und legt dann das Projekt an. Was das Modell dabei gefragt wird, steht in idea.mjs.
+// zum Aendern, uebersetzt ihn fuer Pi ins Englische und legt dann das Projekt an. Was das Modell dabei gefragt wird, steht
+// in idea.mjs.
 import { useEffect, useRef, useState } from "react";
 import { Btn, Dialog } from "./common";
 import { systemOf } from "./chat";
 import { toHistory, withoutTools } from "./history.mjs";
-import { request, split } from "./idea.mjs";
+import { english, request, split, translation } from "./idea.mjs";
 import { condense } from "./summary.mjs";
 
-export function Idea({ chat, engine, prefs, run, incoming, close, created }) {
+export function Idea({ chat, engine, prefs, setPrefs, run, incoming, close, created }) {
   const [name, setName] = useState(""),
     [brief, setBrief] = useState(""),
     [place, setPlace] = useState("");
   const [busy, setBusy] = useState(true), // das Modell schreibt noch
+    [translating, setTranslating] = useState(false),
     [note, setNote] = useState("");
-  const open = useRef(true);
+  const open = useRef(true),
+    done = useRef({}); // letzte Uebersetzung: { from, text }. Passt nur der Ordnername nicht, muss das Modell nicht noch einmal ran.
+  const inEnglish = prefs.piEnglish ?? true;
 
   function show(answer) {
     const parts = split(answer);
@@ -59,9 +63,48 @@ export function Idea({ chat, engine, prefs, run, incoming, close, created }) {
       run("cancelChat"); // Fenster zu, waehrend das Modell noch schreibt
     };
   }, []);
+  // Gibt den englischen Auftrag zurueck, oder null, wenn er schon englisch war. Alles Halbe ist ein Fehler: Lieber kein
+  // Projekt als eines mit abgeschnittenem Auftrag.
+  async function translate() {
+    if (done.current.from === brief) return done.current.text;
+    const result = await run(
+      "chat",
+      {
+        requestId: crypto.randomUUID(),
+        messages: [{ role: "user", content: translation(brief) }],
+        maxTokens: prefs.maxTokens,
+        temperature: prefs.temperature,
+        effort: engine.info?.reasoning?.supported_efforts?.includes("none") ? "none" : "",
+      },
+      true,
+    );
+    if (result.reason === "stopped") throw Error("Stopped.");
+    if (result.reason === "length") throw Error("The translation was cut off at the output limit.");
+    const text = english(result.text || "");
+    done.current = { from: brief, text };
+    return text;
+  }
   async function create() {
+    setNote("");
+    let translated = null;
+    if (inEnglish) {
+      setBusy(true);
+      setTranslating(true);
+      try {
+        translated = await translate();
+      } catch (e) {
+        if (open.current) setNote(e.message + " No project was created. Try again, or untick the translation to hand over your text as it is.");
+        return;
+      } finally {
+        if (open.current) {
+          setBusy(false);
+          setTranslating(false);
+        }
+      }
+      if (!open.current) return; // Fenster inzwischen zu
+    }
     try {
-      created(await run("ideaCreate", { name, brief }, true));
+      created(await run("ideaCreate", translated ? { name, brief: translated, original: brief } : { name, brief }, true));
     } catch (e) {
       setNote(e.message);
     }
@@ -70,11 +113,13 @@ export function Idea({ chat, engine, prefs, run, incoming, close, created }) {
     <Dialog title="Build with Pi" close={close}>
       <div className="idea">
         <p className="small">
-          {busy
-            ? brief
-              ? "Writing the brief …"
-              : "Reading your chat …"
-            : "Change anything you like. Pi reads this brief, shows you a plan and waits for your go."}
+          {translating
+            ? "Translating the brief for Pi …"
+            : busy
+              ? brief
+                ? "Writing the brief …"
+                : "Reading your chat …"
+              : "Change anything you like. Pi reads this brief, shows you a plan and waits for your go."}
         </p>
         <textarea aria-label="Brief" value={brief} readOnly={busy} onChange={(e) => setBrief(e.target.value)} />
         <label>
@@ -101,6 +146,16 @@ export function Idea({ chat, engine, prefs, run, incoming, close, created }) {
             Change …
           </Btn>
         </div>
+        <label className="idea__check" title="Pi's own instructions are in English too. Pi still talks to you in your language.">
+          <input
+            type="checkbox"
+            checked={inEnglish}
+            disabled={busy}
+            onChange={(e) => setPrefs({ piEnglish: e.target.checked })}
+          />
+          Translate for Pi into English
+          <span className="small">Your text stays in the folder as IDEA.original.md</span>
+        </label>
         {note && (
           <div className="warning" role="alert">
             {note}

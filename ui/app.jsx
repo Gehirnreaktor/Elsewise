@@ -605,7 +605,7 @@ function App() {
         </div>
         {idea && (
           <Idea
-            {...{ chat, prefs, run, incoming }}
+            {...{ chat, prefs, setPrefs, run, incoming }}
             engine={e}
             close={() => setIdea(false)}
             created={(project) => {

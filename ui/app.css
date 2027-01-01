@@ -2164,6 +2164,18 @@ dialog:has(.idea) {
   gap: 6px;
   font-size: 13px;
 }
+.idea .idea__check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.idea__check input {
+  margin: 0;
+  accent-color: var(--st-accent);
+}
+.idea__check .small {
+  margin-left: auto;
+}
 /* Das Fenster hat keine Titelleiste von Windows (siehe main.cjs). Unsere Kopfzeile uebernimmt das: Man kann das Fenster
    daran ziehen und mit Doppelklick vergroessern. Alles zum Anklicken muss davon ausgenommen sein. */
 .nav__top,

@@ -54,13 +54,16 @@ function folderName(name) {
   return clean;
 }
 // Legt aus einer Idee im Chat ein Projekt an. idea heisst: Beim ersten Start soll Pi zuerst IDEA.md lesen.
-function create(profile, place, { name, brief }, home) {
+// original ist der Text vor der Uebersetzung. Er liegt nur zum Nachlesen daneben.
+function create(profile, place, { name, brief, original }, home) {
   if (typeof brief !== "string" || !brief.trim()) throw Error("The brief is empty.");
   const folder = path.join(place, folderName(name));
   check(profile, folder, home);
   if (fs.existsSync(folder)) throw Error("This folder already exists. Enter another name: " + folder);
   fs.mkdirSync(folder);
   fs.writeFileSync(path.join(folder, "IDEA.md"), brief.trim() + "\n");
+  if (typeof original === "string" && original.trim())
+    fs.writeFileSync(path.join(folder, "IDEA.original.md"), original.trim() + "\n");
   return add(profile, folder, home, { idea: true });
 }
 const remove = (profile, folder) =>
