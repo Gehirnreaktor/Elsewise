@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- The **Parameters** panel shows the values behind "auto" once the model is loaded: from the model file, or else the default of Basalt. Point at a row to see where its value comes from.
 - A click into the conversation closes the overview. Buttons and selecting text leave it open.
 - The reasoning menu lists the default level only once.
 - Changed values in the **Parameters** panel use the same calm yellow as the context display below the chat.

@@ -17,13 +17,32 @@ const keys = ["context", "kv", "drafter"];
 // Bei allen anderen kann man den Drafter nur abschalten.
 const drafters = (file, items) =>
   (/qwen4[^\\/]*35b[^\\/]*$/i.test(file) && items.find((item) => item.file === file)?.drafters) || [];
-const size = (n) => (n > 0 ? n / 1024 + "K" : n);
+const size = (n) => (n > 0 ? (Number.isInteger(n / 1024) ? n / 1024 + "K" : format(n)) : n);
+// Was Basalt nimmt, wenn weder du noch die Modelldatei etwas vorgeben. Die Engine meldet diese Werte nicht, sie stehen nur in
+// ihrem Quelltext (request_parse.cpp und process.py, gleich in 0.11.0 und 0.12.0). Aendert Basalt sie, muessen sie hier mit.
+const basalt = {
+  temperature: 0,
+  top_p: 1,
+  top_k: 0,
+  min_p: 0,
+  repetition_penalty: 1,
+  presence_penalty: 0,
+  frequency_penalty: 0,
+  penalty_last_n: 64,
+  seed: "random", // jede Antwort bekommt einen neuen
+};
 
 // Wie das Modell geladen wird. "Default" heisst: der gemeinsame Wert von der Seite "Models".
 function Load({ engine, items, prefs, setPrefs, run, notice, fail, streaming }) {
   const { file, applied, refreshing } = engine;
   const values = prefs.profiles?.[file] || {};
   const running = engine.profiles?.[file] || {};
+  // Was hinter "auto" steckt. Der Kontext wird beim Laden ausgerechnet, das KV-Format gibt das Modell vor.
+  const loaded = engine.info?.status === "loaded" && !refreshing;
+  const actual = {
+    context: loaded && (running.context ?? applied?.context) === "auto" && engine.context,
+    kv: engine.info?.kvDefault,
+  };
   const changed = keys.some((key) => values[key] !== running[key]);
   const save = (next) => {
     const profiles = { ...prefs.profiles, [file]: next };
@@ -53,11 +72,11 @@ function Load({ engine, items, prefs, setPrefs, run, notice, fail, streaming }) 
         disabled={refreshing}
         onChange={(e) => set(key, key === "context" && Number(e.target.value) ? Number(e.target.value) : e.target.value)}
       >
-        <option value="">Default{shared ? " · " + shared : ""}</option>
+        <option value="">Default{shared ? " · " + (shared === "auto" ? size(actual[key]) || shared : shared) : ""}</option>
         {/* Ein Wert, den die Liste nicht kennt, bleibt trotzdem sichtbar. */}
         {[...new Set([...options, ...(key in values ? [values[key]] : [])])].map((value) => (
           <option key={value} value={value}>
-            {size(value)}
+            {value === "auto" && actual[key] ? "auto · " + size(actual[key]) : size(value)}
           </option>
         ))}
       </select>
@@ -163,9 +182,9 @@ function PromptPick({ chat, systems, system, setSystem }) {
 export function Params({ engine, items, prefs, setPrefs, run, go, notice, fail, streaming, chat, systems, system, setSystem }) {
   const { file, modelId } = engine;
   const loaded = engine.info?.status === "loaded";
-  const [auto, setAuto] = useState({}); // Standardwerte des Modells, so wie Basalt sie meldet
+  const [auto, setAuto] = useState(null); // Werte aus der Modelldatei, so wie Basalt sie meldet. Null: noch nicht bekannt
   useEffect(() => {
-    setAuto({});
+    setAuto(null);
     if (!loaded) return;
     let late = false;
     run("samplingDefaults", null, true).then(
@@ -189,13 +208,24 @@ export function Params({ engine, items, prefs, setPrefs, run, go, notice, fail, 
   };
   // Zwei Werte gibt es auch in den Einstellungen. Sie gelten, solange hier nichts steht.
   const shared = { temperature: prefs.temperature, max_tokens: prefs.maxTokens };
+  // Der Wert, der ohne eigenen gilt, und woher er kommt. Solange das Modell nicht geladen ist, bleibt es bei "auto".
+  const standard = (key) => {
+    if (shared[key] != null) return [shared[key], "from Settings"];
+    if (auto?.[key] != null) return [auto[key], "from the model file"];
+    if (auto && key in basalt) return [basalt[key], "the default of Basalt"];
+    return key === "stop" ? ["none"] : ["auto", "known once the model is loaded"];
+  };
   const row = (key, label, help, input) => (
-    <label key={key} title={help} data-set={key in values || undefined}>
+    <label
+      key={key}
+      title={help + (standard(key)[1] ? `\nIf empty: ${standard(key).join(", ")}.` : "")}
+      data-set={key in values || undefined}
+    >
       <span>{label}</span>
       <input
         aria-label={"Reply " + label}
         value={values[key] ?? ""}
-        placeholder={shared[key] ?? auto[key] ?? (key === "stop" ? "none" : "auto")}
+        placeholder={standard(key)[0]}
         {...input}
       />
     </label>

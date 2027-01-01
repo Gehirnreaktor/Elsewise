@@ -41,6 +41,7 @@ function serverStatus(configured, snapshot) {
       context: row?.context_length || row?.meta?.n_ctx || undefined,
       reasoning: row?.reasoning,
       kv: row?.kv?.supported, // die KV-Formate, die dieses Modell annimmt
+      kvDefault: row?.kv?.default, // das nimmt Basalt, solange du keines waehlst
       images: row?.architecture?.input_modalities?.includes("image") ?? false,
     };
   });

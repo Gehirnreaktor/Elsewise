@@ -990,6 +990,15 @@ try {
   await page.getByText("+ Add new chat").click();
   await click("Parameters");
   await page.locator('.params input[placeholder="0.95"]').waitFor(); // Standardwert des Modells
+  // Was die Modelldatei nicht nennt, kommt von Basalt. Angezeigt heisst nicht gesendet.
+  const empty = (label) => reply(label).getAttribute("placeholder");
+  assert.deepEqual(
+    [await empty("Temperature"), await empty("Top K"), await empty("Penalty window"), await empty("Seed")],
+    ["1", "0", "64", "random"],
+  );
+  assert.equal(await page.locator('.params input[placeholder="auto"]').count(), 0);
+  assert.match(await page.locator(".params label", { hasText: "Top P" }).getAttribute("title"), /If empty: 0\.95, from the model file\.$/);
+  assert.match(await page.locator(".params label", { hasText: "Penalty window" }).getAttribute("title"), /If empty: 64, the default of Basalt\.$/);
   assert.equal(await sampled(), undefined);
   // Die Pfeile unter der Antwort: zum Anfang des Chats und zur Frage davor.
   await sampled();
@@ -1047,9 +1056,14 @@ try {
       port: 8080,
       applied: { context: "auto", kv: "auto", vision: false, ramGuard: 2048 },
       models: [{ id, file, status: "loaded", context: 32768 }],
-      info: { id, file, status: "loaded", kv: ["fp16", "int8", "nvfp4"] },
+      info: { id, file, status: "loaded", kv: ["fp16", "int8", "nvfp4"], kvDefault: "int8" },
     });
   });
+  // Hinter "auto" steht, was wirklich gilt.
+  await setting("Context").locator("option", { hasText: "Default · 32K" }).waitFor({ state: "attached" });
+  const first = (label, n) => setting(label).locator("option").nth(n).innerText();
+  assert.deepEqual([await first("Context", 0), await first("KV cache", 0)], ["Default · 32K", "Default · int8"]);
+  assert.deepEqual([await first("Context", 1), await first("KV cache", 1)], ["auto · 32K", "auto · int8"]);
   assert.deepEqual(await choices("KV cache"), ["", "auto", "fp16", "int8", "nvfp4"]);
   // Angeboten wird nur, was in der Modelldatei steckt.
   assert.deepEqual(await choices("Drafter"), ["", "off"]);

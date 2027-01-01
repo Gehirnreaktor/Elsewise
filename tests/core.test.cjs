@@ -759,7 +759,10 @@ test("Basalt status distinguishes API availability, swaps and the selected chat 
       context_length: id === "A" ? 8192 : 16384,
     })),
   };
+  snapshot.models[0].kv = { supported: ["fp16", "int8"], default: "fp16", experimental: [] };
   const idle = serverStatus(files, snapshot);
+  assert.deepEqual([idle.models[0].kv, idle.models[0].kvDefault], [["fp16", "int8"], "fp16"]);
+  assert.equal(idle.models[1].kvDefault, undefined); // aeltere Engines nennen nichts
   assert.equal(idle.phase, "standby");
   assert.equal(idle.residentId, null);
   assert.equal(idle.online, true);
