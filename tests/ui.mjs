@@ -213,6 +213,9 @@ try {
             state.engine = { ...state.engine, profiles: arg.profiles };
             update();
             return { data: true };
+          case "saveGroups":
+            window.groups = structuredClone(arg);
+            return {};
           case "parameters":
             return { data: window.parameters ?? false };
           case "samplingDefaults":
@@ -702,7 +705,7 @@ try {
   const setStandard = async (text) => {
     await click("Settings");
     await standard.fill(text);
-    await page.locator(".nav__scroll .navsession").nth(1).click();
+    await page.locator(".navsessions .row .navsession").first().click();
   };
   const oldStandard = await (async () => {
     await click("Settings");
@@ -1319,6 +1322,79 @@ try {
   await chatName.fill("");
   await chatName.press("Enter");
   await emptied.getByText("Without a folder").waitFor();
+  // Ordner: anlegen, Chats hinein- und herausziehen, umbenennen, zuklappen, entfernen. Die Chats selbst bleiben unberuehrt.
+  for (const text of ["Alpha", "Beta"]) {
+    await click("+ Add new chat");
+    await message.fill(text);
+    await message.press("Enter");
+    await button("Stop").waitFor();
+    await page.evaluate(() => window.finishReply());
+    await button("Send").waitFor();
+  }
+  const folderName = page.getByLabel("Folder name", { exact: true });
+  const loose = page.locator(".chatlist__loose");
+  const groupNamed = (name) => page.getByRole("group", { name, exact: true });
+  const chatNamed = (name) => page.locator('.chatlist .row[draggable="true"]', { hasText: name });
+  const addFolder = async (name, key = "Enter") => {
+    await click("+ Add new folder");
+    await folderName.fill(name);
+    await folderName.press(key);
+    await folderName.waitFor({ state: "detached" });
+  };
+  await addFolder("Nothing", "Escape");
+  await addFolder("   ");
+  assert.equal(await page.locator(".chatgroup").count(), 0);
+  await addFolder("Work 10");
+  await addFolder("Work 2");
+  assert.deepEqual(await page.locator(".chatgroup .navsession__title").allInnerTexts(), ["Work 2", "Work 10"]);
+  await page.evaluate(() => (window.saved = null));
+  await chatNamed("Alpha").dragTo(groupNamed("Work 2"));
+  await groupNamed("Work 2").getByText("Alpha").waitFor();
+  await chatNamed("Alpha").dragTo(groupNamed("Work 10"));
+  await chatNamed("Beta").dragTo(groupNamed("Work 10"));
+  await groupNamed("Work 10").getByText("Beta").waitFor();
+  assert.deepEqual(await page.evaluate(() => window.groups.map((g) => g.chats.length)), [0, 2]);
+  assert.equal(await page.evaluate(() => window.saved), null);
+  // Mitten im Ziehen ist das Ziel markiert.
+  await chatNamed("Without a folder").hover();
+  await page.mouse.down();
+  await groupNamed("Work 2").hover();
+  await groupNamed("Work 2").hover();
+  await page.locator(".chatgroup[data-over]").waitFor();
+  await shot("folders");
+  await loose.hover();
+  await page.mouse.up();
+  await click("Switch theme");
+  await shot("folders-light");
+  await click("Switch theme");
+  // Wieder heraus, in den leeren Platz darunter
+  const { height: room } = await loose.boundingBox();
+  await chatNamed("Alpha").dragTo(loose, { targetPosition: { x: 60, y: room - 5 } });
+  await loose.getByText("Alpha").waitFor();
+  // Die Suche findet auch, was in einem zugeklappten Ordner liegt.
+  const header = groupNamed("Work 10").getByRole("button", { name: /^Work 10/ });
+  await header.click();
+  assert.equal(await chatNamed("Beta").count(), 0);
+  await click("Search chats");
+  await page.getByRole("textbox", { name: "Search chats" }).fill("beta");
+  await chatNamed("Beta").waitFor();
+  await click("Close search");
+  assert.equal(await chatNamed("Beta").count(), 0);
+  await header.dblclick();
+  await folderName.fill("Archive");
+  await folderName.press("Enter");
+  assert.deepEqual(await page.evaluate(() => window.groups.map((g) => [g.name, g.open])), [["Archive", false], ["Work 2", true]]);
+  // Ordner weg, Chat noch da. Ein geloeschter Chat verschwindet auch aus seinem Ordner.
+  await groupNamed("Archive").hover();
+  await groupNamed("Archive").getByLabel("Remove folder, keep its chats").click();
+  await loose.getByText("Beta").waitFor();
+  await chatNamed("Beta").dragTo(groupNamed("Work 2"));
+  await groupNamed("Work 2").getByText("Beta").waitFor();
+  await chatNamed("Beta").hover();
+  await chatNamed("Beta").getByLabel("Delete chat").click();
+  await page.getByRole("dialog").getByText("Delete chat", { exact: true }).click();
+  await groupNamed("Work 2").getByText("Drag chats here").waitFor();
+  assert.deepEqual(await page.evaluate(() => window.groups.map((g) => g.chats)), [[]]);
   // Die Regeln fuer tools lassen sich aus den Einstellungen bearbeiten.
   await click("Settings");
   await click("tool rules");

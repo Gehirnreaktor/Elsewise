@@ -180,6 +180,7 @@ const { Terminal } = require("./terminal.cjs");
 const pi = require("./agents/pi.cjs");
 const projects = require("./projects.cjs");
 const chatFolders = require("./chat-folders.cjs");
+const chatGroups = require("./chat-groups.cjs");
 const harness = require("./harness.cjs");
 const prompts = require("./prompts.cjs");
 const terminal = new Terminal((event) => {
@@ -491,8 +492,10 @@ async function run(name, arg) {
             "Could not read " + file + ". Original kept in the chats folder.";
         }
       }
-      return { state: snapshot(), history, packs };
+      return { state: snapshot(), history, packs, groups: chatGroups.read(profile) };
     }
+    case "saveGroups":
+      return chatGroups.save(profile, arg);
     case "save":
       save(chatPath(arg.id), arg);
       return;

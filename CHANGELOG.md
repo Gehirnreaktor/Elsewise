@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Folders for chats: **+ Add new folder** in the sidebar, then drag chats in and out. Click a folder to open or close it, double-click it to rename it. Removing a folder keeps its chats.
 - Delete a single question with its reply: point at the question and click the bin. This frees its context for the rest of the chat.
 - The **Parameters** panel shows the values behind "auto" once the model is loaded: from the model file, or else the default of Basalt. Point at a row to see where its value comes from.
 - A click into the conversation closes the overview. Buttons and selecting text leave it open.

@@ -260,6 +260,54 @@ input:disabled {
 .navsessions p {
   margin: 10px;
 }
+/* Ordner in der Chatliste, siehe chatlist.jsx. Der Platz unter den Chats gehoert dazu: Dort kommt ein Chat wieder heraus. */
+.chatside,
+.chatlist,
+.chatlist__loose {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+.chatlist__loose,
+.chatgroup,
+.chatgroup__chats {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  border-radius: var(--st-r);
+}
+.chatlist__loose {
+  min-height: 48px;
+}
+.chatlist > .renameChat {
+  flex: none;
+}
+.chatgroup .navsession .st-icon {
+  flex: none;
+}
+.chatgroup__count {
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.chatgroup__chats {
+  margin-left: 17px;
+  padding-left: 6px;
+  border-left: 1px solid var(--st-line);
+  border-radius: 0;
+}
+.chatgroup__chats p {
+  margin: 7px 10px;
+}
+.row[data-dragged] {
+  opacity: 0.45;
+}
+/* Hier wuerde der Chat landen. */
+:is(.chatgroup, .chatlist__loose)[data-over] {
+  background: var(--st-accent-tint);
+}
+.chatgroup[data-over] .navsession {
+  background: none;
+}
 .searchline {
   margin: 0 0 9px;
 }

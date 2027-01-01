@@ -28,7 +28,8 @@ import { Agent } from "./agent";
 import { Logo } from "./logo";
 import { Idea } from "./idea";
 import { Grip, useSidebarWidth } from "./grip";
-import { Rename } from "./rename";
+import { move } from "./groups.mjs";
+import { ChatList } from "./chatlist";
 import { version } from "../package.json";
 const empty = () => ({ id: crypto.randomUUID(), title: "", messages: [] });
 const defaults = {
@@ -76,6 +77,11 @@ function App() {
   const [chat, setChat] = useState(empty),
     [history, setHistory] = useState([]),
     [streaming, setStreaming] = useState(false);
+  const [groups, showGroups] = useState([]); // Ordner in der Chatliste: [{ id, name, open, chats }], siehe chatlist.jsx
+  const setGroups = (next) => {
+    showGroups(next);
+    run("saveGroups", next);
+  };
   // Gewaehlt wird im Panel (params.jsx), gebraucht beim Senden (chat.jsx). Deshalb steht beides hier, ueber den zweien.
   const [systems, setSystems] = useState([]), // System-Prompts aus dem Ordner prompts/system: [{ name, text }]
     [system, setSystem] = useState(""); // Name des gewaehlten, leer heisst: der aus den Einstellungen
@@ -220,6 +226,7 @@ function App() {
       state(data.state);
       catalog(data.packs);
       setHistory(data.history);
+      showGroups(data.groups || []);
       go(data.state.ready ? "Home" : "Setup");
     });
     return off;
@@ -357,7 +364,7 @@ function App() {
           {ownSide ? (
             <div ref={setSideSlot} />
           ) : !rail ? (
-            <div>
+            <div className="chatside">
               <div className="row searchline">
                 {query === null ? (
                   <>
@@ -388,43 +395,13 @@ function App() {
                   </>
                 )}
               </div>
-              <div className="navsessions">
-                <button className="navsession" title="Ctrl+N" onClick={newChat}>
-                  <span className="navsession__title">+ Add new chat</span>
-                </button>
-                {chats.map((c) => (
-                  <div key={c.id} className="row">
-                    {renaming === c.id ? (
-                      <Rename title={c.title} done={(title) => rename(c.id, title)} />
-                    ) : (
-                      <button
-                        className="navsession"
-                        title={c.title + "\nDouble-click to rename"}
-                        aria-current={
-                          page === "Chat" && chat.id === c.id ? "page" : undefined
-                        }
-                        onClick={() => open(c.id)}
-                        onDoubleClick={() => startRename(c.id)}
-                        onKeyDown={(e) => e.key === "F2" && startRename(c.id)}
-                      >
-                        <span className="navsession__title">{c.title}</span>
-                      </button>
-                    )}
-                    <IconBtn
-                      name="trash"
-                      title="Delete chat"
-                      size={15}
-                      disabled={streaming && chat.id === c.id}
-                      onClick={() => forget(c)}
-                    />
-                  </div>
-                ))}
-                {!chats.length && (
-                  <p className="small">
-                    {history.length ? "No matching chats" : "No chats yet"}
-                  </p>
-                )}
-              </div>
+              <ChatList
+                {...{ chats, groups, setGroups, renaming, startRename, rename, open, newChat, forget }}
+                searching={!!query}
+                current={page === "Chat" ? chat.id : null}
+                locked={streaming ? chat.id : null}
+                empty={history.length ? "No matching chats" : "No chats yet"}
+              />
             </div>
           ) : (
             <>
@@ -664,6 +641,7 @@ function App() {
                 if ((await run("delete", remove.id)) !== false) {
                   if (remove.id === chat.id) newChat();
                   setHistory((list) => list.filter((c) => c.id !== remove.id));
+                  if (groups.some((g) => g.chats.includes(remove.id))) setGroups(move(groups, remove.id));
                 }
                 forget(null);
               }}
