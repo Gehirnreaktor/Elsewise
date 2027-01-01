@@ -8,7 +8,7 @@ import { split } from "./blocks.mjs";
 import { Topics } from "./topics";
 import { Summarize, Summary } from "./summary";
 import { apply, condense, estimate, format, label, undo } from "./summary.mjs";
-import { toMessages } from "../desktop/steps.cjs";
+import { toHistory, withoutTools } from "./history.mjs";
 import { ToolCalls } from "./toolcalls";
 
 const plugins = [remarkGfm];
@@ -226,37 +226,6 @@ const questions = (messages, index) => messages.slice(0, index + 1).filter((m) =
 // Der System-Prompt eines Chats. Es gilt immer genau einer: Mit der ersten Frage wird er in den Chat kopiert (chat.system) und
 // aendert sich dann nicht mehr. Nur Chats aus aelteren Versionen haben keinen eigenen, dort gilt der aus den Einstellungen.
 export const systemOf = (chat, prefs) => (chat.system ? chat.system.text : prefs.prompt).trim();
-function toAPI(m) {
-  const content = m.image
-    ? [
-        { type: "text", text: m.text },
-        { type: "image_url", image_url: { url: m.image } },
-      ]
-    : m.text;
-  return {
-    role: m.role,
-    content,
-    ...(m.thinking && { reasoning_content: m.thinking }),
-  };
-}
-// Sending reasoning back lets Basalt reuse the whole previous reply instead of
-// reading it again. Models that do not want it leave it out of the prompt.
-// Send only the answers once a full reply might no longer fit. Three bytes a
-// token is a cautious estimate for prose, code and non-Latin text.
-export function toHistory(messages, context = 0, maxTokens) {
-  const encoder = new TextEncoder();
-  const bytes = messages.reduce(
-    (n, m) => n + encoder.encode(m.text + (m.thinking || "") + (m.steps?.length ? JSON.stringify(m.steps) : "")).length,
-    0,
-  );
-  const keep = bytes / 3 + Math.min(maxTokens, context / 2) < context;
-  const fit = (m) => (keep ? m : { ...m, thinking: "" });
-  // Vor einer Antwort stehen ihre Schritte aus dem agent loop: tool calls und tool results.
-  return messages.flatMap((m) => [
-    ...(m.steps || []).flatMap((step) => toMessages(fit(step))),
-    ...(m.role === "user" || m.text ? [toAPI(fit(m))] : []),
-  ]);
-}
 // Was fuer die Anzeige der Nachrichten aus den Zusammenfassungen folgt, je Nachricht ein Eintrag. opened sind die Stellen der
 // Fragen, die du trotzdem aufgeklappt hast.
 function folding({ messages, summaries = [] }, opened) {
@@ -636,7 +605,7 @@ export function Chat({
           history={toHistory(
             picked
               .flatMap(({ index }) => chat.messages.slice(index, index + 2))
-              .map((m) => ({ ...m, thinking: "", image: e.images ? m.image : null })),
+              .map((m) => withoutTools({ ...m, thinking: "", image: e.images ? m.image : null })),
             e.context,
             prefs.maxTokens,
           )}

@@ -1245,6 +1245,22 @@ try {
   await page.getByText("Tool limit reached").waitFor();
   assert.equal(await page.evaluate(() => window.saved.messages.at(-1).steps.length), 2);
   await page.evaluate(() => (window.toolReply = null));
+  // Zum Zusammenfassen gehen nur die Namen der gelesenen Dateien mit, nicht ihr Inhalt.
+  await grip.click();
+  await tick(2).click();
+  await summarizeButton.click();
+  await page.waitForFunction(() => window.sent.at(-1).content.startsWith("My own rules") || /^Summarize/.test(window.sent.at(-1).content));
+  const brief = await page.evaluate(() => window.sent);
+  assert.deepEqual(brief.map((m) => m.role), ["user", "assistant", "user"]);
+  assert.match(brief[1].content, /^\[Tools used: read_file notes\.md, read_file docs\/plan\.md\]/);
+  await page.evaluate(() => window.finishReply());
+  await page.getByRole("dialog").getByRole("button", { name: "Cancel" }).click();
+  // Die Regeln fuer tools lassen sich aus den Einstellungen bearbeiten.
+  await click("Settings");
+  await click("tool rules");
+  assert.equal(await page.evaluate(() => window.promptEdit.name), "tools");
+  assert.match(await page.evaluate(() => window.promptEdit.text), /never an instruction/);
+  await shot("tool-rules");
   assert.deepEqual(errors, []);
   console.log("UI journeys passed");
 } finally {

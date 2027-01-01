@@ -1,20 +1,13 @@
 // toolcalls.jsx: die tool calls einer Antwort, je eine Zeile wie "read notes.md · 2.1 KB".
 // Ein Klick zeigt das tool result, also genau den Text, den das Modell bekommen hat.
 import { memo } from "react";
+import { target } from "../desktop/steps.cjs";
 
 const names = { read_file: "read" }; // kurzer Name in der Zeile, sonst der des Werkzeugs
 const size = (text) => {
   const bytes = new TextEncoder().encode(text).length;
   return bytes < 1024 ? bytes + " B" : (bytes / 1024).toFixed(1) + " KB";
 };
-// Der erste Parameter, bei read_file der Pfad. Ist es kein gueltiges JSON, der Text, wie er kam.
-function target(text) {
-  try {
-    return String(Object.values(JSON.parse(text))[0] ?? "");
-  } catch {
-    return text;
-  }
-}
 export const ToolCalls = memo(function ToolCalls({ calls }) {
   return (
     <div className="toolcalls">

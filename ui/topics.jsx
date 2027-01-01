@@ -72,12 +72,14 @@ function size(question, answer) {
   if (answer?.role !== "assistant" || answer.pending) return {};
   if (question.summary) return { summarized: true, tokens: "summarized", detail: "The model only sees the summary" };
   const asked = estimate(question.text),
-    written = answer.usage?.completion_tokens ?? estimate(answer.text + (answer.thinking || ""));
+    written = answer.usage?.completion_tokens ?? estimate(answer.text + (answer.thinking || "")),
+    tools = answer.steps?.length ? estimate(JSON.stringify(answer.steps)) : 0, // tool calls mit den gelesenen Dateien
+    total = asked + written + tools;
   return {
-    total: asked + written,
+    total,
     ready: !!answer.text, // fertig und nicht leer, laesst sich also zusammenfassen
-    tokens: "~" + format(asked + written) + " tokens",
-    detail: `Question about ${format(asked)}, reply ${format(written)} tokens including reasoning`,
+    tokens: "~" + format(total) + " tokens",
+    detail: `Question about ${format(asked)}, reply ${format(written)} tokens including reasoning` + (tools ? `, tool calls about ${format(tools)}` : ""),
   };
 }
 // current ist die Stelle im Chat, die gerade oben zu lesen ist. Sie kommt aus chat.jsx, denn dort wird gescrollt.

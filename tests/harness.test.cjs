@@ -21,16 +21,18 @@ function setup(t, script) {
   const controller = new AbortController();
   const asked = []; // was das Modell je Anfrage zu sehen bekam
   const events = [];
+  const limits = []; // max_tokens je Anfrage, undefined heisst: wie eingestellt
   const ask = async (messages, emit, more) => {
+    limits.push(more.max_tokens);
     asked.push(structuredClone(messages));
     assert.equal(more.tools[0].function.name, "read_file");
     const { text, thinking, ...result } = typeof script === "function" ? script(asked.length) : script[asked.length - 1];
     if (text || thinking) emit({ text: text || "", thinking: thinking || "" });
     return result;
   };
-  const start = (messages = [{ role: "user", content: "What is in notes.md?" }]) =>
-    run({ ask, folder, messages, signal: controller.signal, emit: (event) => events.push(event) });
-  return { start, asked, events, controller, folder };
+  const start = (messages = [{ role: "user", content: "What is in notes.md?" }], more) =>
+    run({ ask, folder, messages, signal: controller.signal, emit: (event) => events.push(event), ...more });
+  return { start, asked, events, controller, folder, limits };
 }
 
 test("the loop reads the file, hands it back and returns the answer", async (t) => {
@@ -66,6 +68,36 @@ test("the rules join the system prompt of the chat", async (t) => {
   assert.deepEqual(asked[0].map((m) => m.role), ["system", "user"]);
   assert.match(asked[0][0].content, /^Be brief\.\n\nYou can use tools/);
   assert.equal(messages[0].content, "Be brief."); // Der Chat selbst bleibt, wie er ist.
+});
+
+test("own rules replace the built-in ones", async (t) => {
+  const { start, asked } = setup(t, [says("Hi")]);
+  await start(undefined, { rules: "My rules" });
+  assert.equal(asked[0][0].content, "My rules");
+});
+
+test("a result that no longer fits into the context window is not handed over", async (t) => {
+  const usage = { prompt_tokens: 6000, completion_tokens: 100 };
+  const { start, asked, folder } = setup(t, [{ ...wants("large.txt", "notes.md"), usage }, says("Done")]);
+  fs.writeFileSync(path.join(folder, "large.txt"), "x".repeat(9000)); // rund 3000 Token, frei sind 8192 - 6100 - 256 - 1000
+  const { steps } = await start(undefined, { context: 8192, maxTokens: 1000 });
+  assert.match(steps[0].calls[0].result, /not enough context left .*about 3000 tokens, 836 are free/);
+  assert.equal(steps[0].calls[0].failed, true);
+  assert.equal(steps[0].calls[1].result, "Code 4711"); // Die kleine passt noch.
+  assert.ok(JSON.stringify(asked[1]).length < 3000);
+  const open = setup(t, [{ ...wants("large.txt"), usage }, says("Done")]);
+  fs.writeFileSync(path.join(open.folder, "large.txt"), "x".repeat(9000));
+  assert.equal((await open.start()).steps[0].calls[0].failed, false); // context window unbekannt: keine Grenze
+});
+
+test("the output limit shrinks when the context window gets tight", async (t) => {
+  const usage = { prompt_tokens: 5000, completion_tokens: 100 };
+  const tight = setup(t, [{ ...wants("notes.md"), usage }, says("Done")]);
+  await tight.start(undefined, { context: 8192, maxTokens: 4096 });
+  assert.deepEqual(tight.limits, [undefined, 8192 - 5100 - 256 - 3]); // "Code 4711" sind geschaetzt 3 Token
+  const wide = setup(t, [{ ...wants("notes.md"), usage }, says("Done")]);
+  await wide.start(undefined, { context: 65536, maxTokens: 4096 });
+  assert.deepEqual(wide.limits, [undefined, undefined]);
 });
 
 test("several calls in one reply each get their own result, also a failed one", async (t) => {

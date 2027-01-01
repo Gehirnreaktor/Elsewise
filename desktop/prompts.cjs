@@ -2,14 +2,16 @@
 // Daten von Elsewise.
 //
 //   prompts\summary.md      Regeln zum Zusammenfassen
+//   prompts\tools.md        Regeln fuer tools, gelten in jedem Chat mit Ordner
 //   prompts\system\*.md     System-Prompts, unter denen du beim Start eines Chats waehlst. Der Dateiname ist der Name.
 //
-// summary.md gibt es erst, wenn du sie zum ersten Mal bearbeitest. Vorher und nach dem Loeschen gilt der Text aus dem
+// Die ersten beiden gibt es erst, wenn du sie zum ersten Mal bearbeitest. Vorher und nach dem Loeschen gilt der Text aus dem
 // Programm. So bekommen alle, die nichts geaendert haben, mit einem Update auch die neue Fassung.
 const fs = require("node:fs");
 const path = require("node:path");
 
-const names = ["summary"]; // Zusammenfassen von Topics, der Text aus dem Programm steht in ui/summary.mjs
+// Der Text aus dem Programm steht fuer summary in ui/summary.mjs und fuer tools in rules.cjs.
+const names = ["summary", "tools"];
 const limit = 64 * 1024; // Mehr ist ein Versehen. Es waeren schon rund 16.000 Token.
 
 // Das Fenster nennt nur einen Namen aus der Liste, nie einen Pfad.

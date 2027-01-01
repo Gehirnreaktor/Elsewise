@@ -767,7 +767,14 @@ class Engine {
       return stream(res, emit);
     };
     try {
-      return await loop({ ask, messages, emit, signal: controller.signal });
+      return await loop({
+        ask,
+        messages,
+        emit,
+        signal: controller.signal,
+        context: this.state.context,
+        maxTokens: body.max_tokens,
+      });
     } catch (e) {
       if (controller.signal.aborted) return { reason: "stopped" };
       throw e;

@@ -2,6 +2,7 @@ import { version } from "../package.json";
 import { Preferences } from "./preferences";
 import { useState } from "react";
 import fields from "../desktop/defaults.json";
+import { rules } from "../desktop/rules.cjs";
 import { ReferenceSpark } from "./strata/chart";
 import {
   Btn,
@@ -398,6 +399,13 @@ export function Settings({ s, run, prefs, setPrefs, notice, showNews }) {
               prompts folder
             </button>
             . The chosen prompt replaces this one and stays with the chat.
+          </p>
+          <p className="small">
+            In a chat with a folder, the model also gets the{" "}
+            <button className="link" onClick={() => run("promptEdit", { name: "tools", text: rules })}>
+              tool rules
+            </button>
+            . Changes apply from the next message.
           </p>
         </section>
         <Preferences {...{ prefs, setPrefs, s, run, notice, disabled, showNews }} />

@@ -847,6 +847,7 @@ async function run(name, arg) {
         thinking = "";
       // Mit Ordner laeuft der agent loop. Er gibt text und thinking selbst zurueck, dazu steps mit den tool calls.
       const folder = arg.folder && chatFolders.find(profile, arg.folder);
+      const rules = folder && prompts.read(profile, "tools"); // bei jeder Frage frisch gelesen
       const result = await engine.chat(
         arg,
         (delta) => {
@@ -854,7 +855,7 @@ async function run(name, arg) {
           thinking += delta.thinking || "";
           send({ delta: { ...delta, requestId: arg.requestId } });
         },
-        folder ? (parts) => harness.run({ ...parts, folder }) : undefined,
+        folder ? (parts) => harness.run({ ...parts, folder, rules }) : undefined,
       );
       return { text, thinking, ...result };
     }
