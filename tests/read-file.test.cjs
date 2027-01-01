@@ -4,7 +4,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
-const { offer, execute, limit } = require("../desktop/tools.cjs");
+const { toolDefinitions, execute, limit } = require("../desktop/tools.cjs");
 
 // Ein Projektordner und daneben, ausserhalb, eine geheime Datei
 function setup(t) {
@@ -95,7 +95,7 @@ test("mistakes of the model come back as text", async (t) => {
 });
 
 test("the model sees name, description and parameters, but not the function", () => {
-  const [tool] = offer();
+  const [tool] = toolDefinitions();
   assert.equal(tool.type, "function");
   assert.deepEqual(Object.keys(tool.function), ["name", "description", "parameters"]);
   assert.equal(tool.function.name, "read_file");

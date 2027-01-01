@@ -89,4 +89,4 @@ const markUsed = (profile, folder) =>
     profile,
     read(profile).map((e) => (e.folder === folder ? { ...e, used: true } : e)),
   );
-module.exports = { list, add, create, remove, find, startFolder, markUsed };
+module.exports = { check, list, add, create, remove, find, startFolder, markUsed };

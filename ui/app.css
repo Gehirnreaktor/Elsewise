@@ -1277,6 +1277,70 @@ article {
   padding: 4px 14px;
   margin-top: 7px;
 }
+/* tool calls ueber der Antwort, siehe toolcalls.jsx */
+.step:has(+ .markdown) {
+  margin-bottom: 12px;
+}
+.toolcalls {
+  font: 12.5px/1.7 var(--st-font-mono);
+  color: var(--st-ink-muted);
+}
+.toolcall summary {
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.toolcall b {
+  font-weight: inherit;
+  color: var(--st-accent-text);
+}
+.toolcall small {
+  font-size: inherit;
+}
+.toolcall[data-failed] small {
+  color: var(--st-warn-text);
+}
+.toolcall pre {
+  max-height: 260px;
+  margin: 6px 0 10px;
+  padding: 4px 14px;
+  border-left: 2px solid var(--st-line);
+  font: inherit;
+  white-space: pre-wrap;
+  overflow: auto;
+  overflow-wrap: anywhere;
+}
+/* Der Ordner fuer das Modell in der Eingabeleiste. Gewaehlt ist er gedaempft rot, denn dann darf das Modell dort lesen. */
+.folderpick {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  height: 32px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: var(--st-r);
+  background: none;
+  color: var(--st-ink-muted);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+.folderpick[data-set] {
+  color: color-mix(in srgb, var(--st-danger-text) 72%, var(--st-ink-muted));
+}
+.folderpick:hover:not(:disabled) {
+  background: var(--st-surface-2);
+}
+.folderpick:disabled {
+  opacity: 1; /* fest gewaehlt, aber weiter gut zu sehen */
+  cursor: default;
+}
+.folderpick span {
+  max-width: 180px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .meta {
   gap: 4px;
   margin-top: 4px;

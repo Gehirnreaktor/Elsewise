@@ -1,7 +1,7 @@
 // tools.cjs: die Werkzeuge, die das Modell im Chat benutzen darf.
 //
-// Das Modell bekommt nur Name, Beschreibung und Parameter zu sehen (offer). Ausgefuehrt wird hier (execute). Was das Modell
-// schickt, ist ein Wunsch und wird immer geprueft.
+// Das Modell sieht nur die tool definitions: Name, Beschreibung und Parameter als JSON Schema (toolDefinitions). Ausgefuehrt
+// wird hier (execute). Ein tool call ist Ausgabe des Modells, deshalb wird er immer geprueft.
 //
 // Neues Werkzeug: ein Eintrag in der Liste tools. run bekommt den Projektordner und die Parameter und gibt Text zurueck.
 // Geht etwas schief, wirft run einen Fehler. Den Text dazu bekommt das Modell, deshalb steht nie ein voller Pfad darin.
@@ -57,7 +57,7 @@ function textOf(bytes, name) {
 }
 
 // Was das Modell ueber die Werkzeuge erfaehrt, in der Form, die Basalt erwartet.
-const offer = () =>
+const toolDefinitions = () =>
   tools.map(({ name, description, parameters }) => ({ type: "function", function: { name, description, parameters } }));
 
 // Fuehrt einen Aufruf aus stream() aus: { id, name, arguments }. Gibt immer { text, failed } zurueck und wirft nie, denn auch
@@ -85,4 +85,4 @@ function reason(error) {
   if (["ENOENT", "ENOTDIR"].includes(error.code)) return "file not found";
   return "the file could not be read (" + error.code + ")";
 }
-module.exports = { offer, execute, limit };
+module.exports = { toolDefinitions, execute, limit };

@@ -179,6 +179,8 @@ const ownConfig = require("./own-config.cjs");
 const { Terminal } = require("./terminal.cjs");
 const pi = require("./agents/pi.cjs");
 const projects = require("./projects.cjs");
+const chatFolders = require("./chat-folders.cjs");
+const harness = require("./harness.cjs");
 const prompts = require("./prompts.cjs");
 const terminal = new Terminal((event) => {
   send({ terminal: event });
@@ -843,12 +845,26 @@ async function run(name, arg) {
       // return the full answer so the saved turn includes its last tokens.
       let text = "",
         thinking = "";
-      const result = await engine.chat(arg, (delta) => {
-        text += delta.text || "";
-        thinking += delta.thinking || "";
-        send({ delta: { ...delta, requestId: arg.requestId } });
+      // Mit Ordner laeuft der agent loop. Er gibt text und thinking selbst zurueck, dazu steps mit den tool calls.
+      const folder = arg.folder && chatFolders.find(profile, arg.folder);
+      const result = await engine.chat(
+        arg,
+        (delta) => {
+          text += delta.text || "";
+          thinking += delta.thinking || "";
+          send({ delta: { ...delta, requestId: arg.requestId } });
+        },
+        folder ? (parts) => harness.run({ ...parts, folder }) : undefined,
+      );
+      return { text, thinking, ...result };
+    }
+    case "chatFolder": {
+      const pick = await dialog.showOpenDialog(win, {
+        title: "Choose a folder the model can read",
+        defaultPath: chatFolders.latest(profile),
+        properties: ["openDirectory"],
       });
-      return { ...result, text, thinking };
+      return pick.canceled ? false : chatFolders.add(profile, pick.filePaths[0], app.getPath("home"));
     }
     case "samplingDefaults":
       return engine.samplingDefaults();

@@ -8,6 +8,8 @@ import { split } from "./blocks.mjs";
 import { Topics } from "./topics";
 import { Summarize, Summary } from "./summary";
 import { apply, condense, estimate, format, label, undo } from "./summary.mjs";
+import { toMessages } from "../desktop/steps.cjs";
+import { ToolCalls } from "./toolcalls";
 
 const plugins = [remarkGfm];
 // Zwischen Message und Code liegt react-markdown, das unser "copy" nicht weiterreichen wuerde. Ein Context geht daran vorbei:
@@ -122,6 +124,7 @@ function Context({ messages, size }) {
 // Eine zusammengefasste Frage ist zugeklappt (folded): Sie zeigt nur eine Zeile, ihre Antwort ist versteckt.
 const Message = memo(function Message({ m, index, number, copy, retry, folded, toggle, summary, summaryTitle, undo, jump, top }) {
   const user = m.role === "user";
+  const thinking = [...(m.steps || []), m].map((part) => part.thinking).filter(Boolean).join("\n\n");
   return (
     <article className={user ? "user" : "assistant"} hidden={!user && folded} data-folded={folded || undefined}>
       {summary && <Summary summary={summary} title={summaryTitle} undo={undo} />}
@@ -138,12 +141,24 @@ const Message = memo(function Message({ m, index, number, copy, retry, folded, t
         )}
         {user && <IconBtn name="copy" size={14} title="Copy message" onClick={() => copy(m.text, "Message copied")} />}
       </div>
-      {m.thinking && (
+      {thinking && (
         <details className="thought">
           <summary>Reasoning</summary>
-          <div>{m.thinking}</div>
+          <div>{thinking}</div>
         </details>
       )}
+      {m.steps?.map((step, i) => (
+        <div key={i} className="step">
+          {step.text.trim() && (
+            <div className="markdown">
+              <Copy value={copy}>
+                <Reply text={step.text} />
+              </Copy>
+            </div>
+          )}
+          <ToolCalls calls={step.calls} />
+        </div>
+      ))}
       {m.image && <img className="attachment" src={m.image} />}
       {user ? (
         <div className="question">{m.text}</div>
@@ -181,7 +196,11 @@ const Message = memo(function Message({ m, index, number, copy, retry, folded, t
           ? "Output limit reached"
           : m.reason === "stopped"
             ? "Stopped"
-            : ""}
+            : m.reason === "rounds"
+              ? "Tool limit reached"
+              : m.reason === "unreadable"
+                ? "Unreadable tool call"
+                : ""}
         {m.pending && m.liveRate > 0 && (
           <span
             className="speed"
@@ -227,13 +246,16 @@ function toAPI(m) {
 export function toHistory(messages, context = 0, maxTokens) {
   const encoder = new TextEncoder();
   const bytes = messages.reduce(
-    (n, m) => n + encoder.encode(m.text + (m.thinking || "")).length,
+    (n, m) => n + encoder.encode(m.text + (m.thinking || "") + (m.steps?.length ? JSON.stringify(m.steps) : "")).length,
     0,
   );
   const keep = bytes / 3 + Math.min(maxTokens, context / 2) < context;
-  return messages
-    .filter((m) => m.role === "user" || m.text)
-    .map((m) => toAPI(keep ? m : { ...m, thinking: "" }));
+  const fit = (m) => (keep ? m : { ...m, thinking: "" });
+  // Vor einer Antwort stehen ihre Schritte aus dem agent loop: tool calls und tool results.
+  return messages.flatMap((m) => [
+    ...(m.steps || []).flatMap((step) => toMessages(fit(step))),
+    ...(m.role === "user" || m.text ? [toAPI(fit(m))] : []),
+  ]);
 }
 // Was fuer die Anzeige der Nachrichten aus den Zusammenfassungen folgt, je Nachricht ein Eintrag. opened sind die Stellen der
 // Fragen, die du trotzdem aufgeklappt hast.
@@ -389,6 +411,10 @@ export function Chat({
         answer.firstToken = ((performance.now() - start) / 1000).toFixed(2);
       answer.text += delta.text || "";
       answer.thinking += delta.thinking || "";
+      // Ein Schritt des agent loop ist fertig (step), oder nach einem malformed tool call kommt ein retry (again).
+      // Danach beginnt der Text von vorn.
+      if (delta.step) answer.steps = [...(answer.steps || []), delta.step];
+      if (delta.step || delta.again) answer.text = answer.thinking = "";
       if (!frame)
         frame = requestAnimationFrame(() => {
           render();
@@ -405,6 +431,7 @@ export function Chat({
           temperature: prefs.temperature,
           sampling,
           effort,
+          folder: chat.folder,
         },
         true,
       );
@@ -431,6 +458,16 @@ export function Chat({
       saving({ ...next, messages: [...previous, answer] });
       box.current?.focus();
     }
+  }
+  // Der Ordner, in dem das Modell lesen darf. Nach dem ersten tool call steht er fest, sonst meinte "notes.md" im selben Chat
+  // zwei verschiedene Dateien.
+  const folderFixed = chat.messages.some((m) => m.steps?.length);
+  async function pickFolder() {
+    const folder = await run("chatFolder");
+    if (!folder) return;
+    const next = { ...chat, folder };
+    setChat(next);
+    if (chat.messages.length) saving(next);
   }
   async function attach(file) {
     if (!file) return;
@@ -674,6 +711,21 @@ export function Chat({
               active={!!prefs.params}
               onClick={() => setPrefs({ params: !prefs.params })}
             />
+            <button
+              className="folderpick"
+              data-set={!!chat.folder || undefined}
+              aria-label="Folder"
+              title={
+                chat.folder
+                  ? chat.folder + "\nThe model can read text files in here." + (folderFixed ? " Fixed for this chat." : "")
+                  : "Choose a folder the model can read"
+              }
+              disabled={streaming || folderFixed}
+              onClick={pickFolder}
+            >
+              <Icon name="folder" size={16} />
+              {chat.folder && <span>{chat.folder.split(/[\\/]/).filter(Boolean).at(-1)}</span>}
+            </button>
             {ready && e.context ? (
               <Context messages={chat.messages} size={e.context} />
             ) : (

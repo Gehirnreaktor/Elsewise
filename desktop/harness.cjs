@@ -1,11 +1,12 @@
-// harness.cjs: die Schleife. Das Modell wuenscht sich ein Werkzeug, Elsewise fuehrt es aus, das Modell bekommt das Ergebnis.
+// harness.cjs: der agent loop. Das Modell schickt einen tool call, Elsewise fuehrt ihn aus, das Modell bekommt das tool result.
 //
 //   1. Modell fragen.
-//   2. Will es Werkzeuge? Dann ausfuehren, Ergebnisse anhaengen, weiter bei 1.
-//   3. Sonst ist das die Antwort.
+//   2. Kommen tool calls? Dann ausfuehren (tool execution), tool results anhaengen, weiter bei 1.
+//   3. Sonst ist das die final answer.
 //
 // Gefragt wird ueber ask, das kommt von chat() in engine.cjs. Die Werkzeuge stehen in tools.cjs.
-const { offer, execute } = require("./tools.cjs");
+const { toMessages } = require("./steps.cjs");
+const { toolDefinitions, execute } = require("./tools.cjs");
 
 const maxRounds = 10; // So oft darf das Modell in einer Antwort Werkzeuge benutzen.
 const maxCalls = 10; // So viele Aufrufe auf einmal werden ausgefuehrt.
@@ -38,7 +39,7 @@ async function run({ ask, folder, messages, signal, emit }) {
   const finish = (result) => ({ ...result, text, thinking, steps });
   const question = (extra = []) => {
     text = thinking = "";
-    return ask([...history, ...extra], listen, { tools: offer() });
+    return ask([...history, ...extra], listen, { tools: toolDefinitions() });
   };
   try {
     let answer = await question();
@@ -74,18 +75,6 @@ async function run({ ask, folder, messages, signal, emit }) {
 }
 const tooMany = { text: "Error: too many tool calls in one reply. Make this call again if you still need it.", failed: true };
 
-// Eine Runde, wie das Modell sie im Verlauf sieht: sein Wunsch, dann zu jedem Aufruf das Ergebnis mit derselben id.
-function toMessages({ text, thinking, calls }) {
-  return [
-    {
-      role: "assistant",
-      content: text,
-      ...(thinking && { reasoning_content: thinking }),
-      tool_calls: calls.map(({ id, name, arguments: args }) => ({ id, type: "function", function: { name, arguments: args } })),
-    },
-    ...calls.map(({ id, result }) => ({ role: "tool", tool_call_id: id, content: result })),
-  ];
-}
 // Die Regeln kommen in den System-Prompt, denn manche Modelle erlauben nur einen und nur ganz am Anfang.
 function withRules(messages) {
   const [first, ...rest] = messages;

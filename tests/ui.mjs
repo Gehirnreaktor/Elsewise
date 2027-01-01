@@ -175,6 +175,8 @@ try {
             window.sent = arg.messages;
             window.effort = arg.effort;
             window.sampling = arg.sampling;
+            window.sentFolder = arg.folder;
+            if (window.toolReply) return window.toolReply(arg);
             if (/brief for a coding agent/.test(arg.messages.at(-1).content)) {
               const text = "FOLDER: neon\n\n# Neon\n## Goal\nA small game.";
               window.listener({ delta: { requestId: arg.requestId, text } });
@@ -249,6 +251,8 @@ try {
             };
           case "cancelChat":
             return {};
+          case "chatFolder":
+            return { data: window.pickedFolder ?? false };
           case "agentRemove":
             return { data: ["D:\\Projects\\Todo app"] };
           case "terminalStart": {
@@ -1157,6 +1161,90 @@ try {
   await click("Try again");
   await box.getByText("Hy4.1-flash").waitFor();
   assert.equal(await box.locator(".news__problem").count(), 0);
+  // Der agent loop im Chat: Ordner waehlen, tool calls live als Zeilen, danach in der message history.
+  await page.setViewportSize({ width: 1280, height: 840 });
+  await page.evaluate(() => {
+    const file = "D:\\Models\\Qwen4-35B-A3B-NVFP4.basalt";
+    const row = { id: "Q", file, status: "loaded", context: 65536 };
+    window.setEngine({ phase: "ready", online: true, modelId: "Q", residentId: "Q", models: [row], file, context: 65536, port: 8080, info: row });
+    const call = (path, result, failed = false) => ({
+      id: "call_" + path,
+      name: "read_file",
+      arguments: JSON.stringify({ path }),
+      result,
+      failed,
+    });
+    const steps = [
+      { text: "", thinking: "I need the notes.", calls: [call("notes.md", "x".repeat(2150))] },
+      { text: "", thinking: "", calls: [call("docs/plan.md", "The plan"), call("gone.md", "Error: file not found", true)] },
+    ];
+    window.toolReply = async (arg) => {
+      const say = (delta) => window.listener({ delta: { requestId: arg.requestId, ...delta } });
+      if (!arg.folder) return { data: { reason: "stop", text: "No folder" } };
+      say({ text: "discarded" });
+      say({ again: true });
+      say({ step: steps[0] });
+      await new Promise((resolve) => (window.nextStep = resolve));
+      say({ step: steps[1] });
+      say({ text: "It is **done**." });
+      await new Promise((resolve) => (window.finishReply = resolve));
+      const usage = { prompt_tokens: 900, completion_tokens: 20 };
+      return { data: { reason: window.toolReason || "stop", text: "It is **done**.", thinking: "", steps, usage } };
+    };
+  });
+  await page.getByRole("button", { name: "Add new chat" }).first().click();
+  const message = page.getByLabel("Message", { exact: true });
+  const folder = page.getByRole("button", { name: "Folder", exact: true });
+  const lines = page.locator(".toolcall summary");
+  await folder.click(); // Abbrechen im Dialog aendert nichts
+  assert.equal(await folder.innerText(), "");
+  await message.fill("Without a folder");
+  await message.press("Enter");
+  await page.getByText("No folder", { exact: true }).waitFor();
+  assert.equal(await page.evaluate(() => window.sentFolder), undefined);
+  // Mitten im Chat dazunehmen, und vor dem ersten tool call noch aendern
+  for (const name of ["Wrong", "Notes"]) {
+    await page.evaluate((name) => (window.pickedFolder = "D:\\Projects\\" + name), name);
+    await folder.click();
+    await folder.getByText(name).waitFor();
+  }
+  assert.equal(await page.evaluate(() => window.saved.folder), "D:\\Projects\\Notes");
+  await message.fill("What is in notes.md?");
+  await message.press("Enter");
+  await lines.getByText("notes.md").waitFor();
+  assert.equal(await lines.count(), 1); // live, waehrend der loop laeuft
+  assert.equal(await page.getByText("discarded").count(), 0);
+  await page.evaluate(() => window.nextStep());
+  await page.locator(".markdown strong", { hasText: "done" }).waitFor();
+  await page.evaluate(() => window.finishReply());
+  await button("Send").waitFor();
+  assert.deepEqual(await lines.allInnerTexts(), ["read notes.md · 2.1 KB", "read docs/plan.md · 8 B", "read gone.md · file not found"]);
+  await lines.nth(1).click();
+  await page.locator(".toolcall pre", { hasText: "The plan" }).waitFor();
+  assert.equal(await folder.isDisabled(), true); // steht nach dem ersten tool call fest
+  await shot("tools");
+  await click("Switch theme");
+  await shot("tools-light");
+  await click("Switch theme");
+  // Die naechste Frage bringt die tool calls und tool results wieder mit, jedes an seiner Stelle.
+  await page.evaluate(() => (window.toolReason = "rounds"));
+  await message.fill("And now?");
+  await message.press("Enter");
+  await page.waitForFunction(() => window.sent.at(-1).content === "And now?");
+  const sent = await page.evaluate(() => window.sent.filter((m) => m.role !== "system"));
+  assert.deepEqual(
+    sent.map((m) => m.role),
+    ["user", "assistant", "user", "assistant", "tool", "assistant", "tool", "tool", "assistant", "user"],
+  );
+  assert.equal(sent[3].reasoning_content, "I need the notes.");
+  assert.equal(sent[7].content, "Error: file not found");
+  await page.waitForTimeout(100);
+  await page.evaluate(() => window.nextStep());
+  await page.waitForTimeout(100);
+  await page.evaluate(() => window.finishReply());
+  await page.getByText("Tool limit reached").waitFor();
+  assert.equal(await page.evaluate(() => window.saved.messages.at(-1).steps.length), 2);
+  await page.evaluate(() => (window.toolReply = null));
   assert.deepEqual(errors, []);
   console.log("UI journeys passed");
 } finally {
