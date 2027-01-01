@@ -1069,6 +1069,8 @@ code {
 /* Die Linie neben den Antworten: dasselbe Lila, aber nur zu 65 % sichtbar */
 .chat {
   --reply-line: color-mix(in srgb, var(--st-accent) 65%, transparent);
+  /* Alles, was mit dem freigegebenen Ordner zu tun hat: sein Name und die tool calls. Mehr Prozent ist kraeftiger. */
+  --folder-red: color-mix(in srgb, var(--st-danger-text) 72%, var(--st-ink-muted));
 }
 .contextUse {
   opacity: 0.8; /* nimmt dem Gelb das Leuchten */
@@ -1291,7 +1293,7 @@ article {
 }
 .toolcall b {
   font-weight: inherit;
-  color: var(--st-accent-text);
+  color: var(--folder-red);
 }
 .toolcall small {
   font-size: inherit;
@@ -1326,7 +1328,7 @@ article {
   cursor: pointer;
 }
 .folderpick[data-set] {
-  color: color-mix(in srgb, var(--st-danger-text) 72%, var(--st-ink-muted));
+  color: var(--folder-red);
 }
 .folderpick:hover:not(:disabled) {
   background: var(--st-surface-2);
