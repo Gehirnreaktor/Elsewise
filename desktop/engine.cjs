@@ -693,7 +693,9 @@ class Engine {
     const { repeat_penalty, repeat_last_n, ...params } = (await res.json()).default_generation_settings.params;
     return { ...params, repetition_penalty: repeat_penalty, penalty_last_n: repeat_last_n };
   }
-  async chat({ messages, maxTokens, temperature, effort, sampling }, emit) {
+  // loop macht aus der Frage eine Antwort. Ohne Werkzeuge ist das eine einzige Anfrage, mit Werkzeugen die Schleife aus
+  // harness.cjs. Sie laeuft ganz hier drin, damit Stop und alle Sperren bis zum Schluss gelten, auch zwischen zwei Anfragen.
+  async chat({ messages, maxTokens, temperature, effort, sampling }, emit, loop = ({ ask }) => ask(messages, emit)) {
     if (
       this.refreshOp ||
       !this.state.online ||
@@ -706,7 +708,6 @@ class Engine {
       );
     const body = {
       model: this.state.modelId,
-      messages,
       stream: true,
       stream_options: { include_usage: true },
       max_tokens: validInt(maxTokens, 1, 1048576, "output limit"),
@@ -753,16 +754,20 @@ class Engine {
       if (!live.signal.aborted && !controller.signal.aborted)
         timer = setTimeout(sample, 550);
     };
-    try {
+    // Eine Anfrage ans Modell. more kommt zusaetzlich in die Anfrage, zum Beispiel die Werkzeuge.
+    const ask = async (messages, emit, more) => {
       const res = await fetch(this.url + "/v1/chat/completions", {
         method: "POST",
         headers: { ...this.headers, "Content-Type": "application/json" },
-        body: JSON.stringify(body),
+        body: JSON.stringify({ ...body, messages, ...more }),
         signal: controller.signal,
         redirect: "error",
       });
-      if (res.ok) timer = setTimeout(sample, 400);
-      return await stream(res, emit);
+      if (res.ok) timer ??= setTimeout(sample, 400);
+      return stream(res, emit);
+    };
+    try {
+      return await loop({ ask, messages, emit, signal: controller.signal });
     } catch (e) {
       if (controller.signal.aborted) return { reason: "stopped" };
       throw e;
